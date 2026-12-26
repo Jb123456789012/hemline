@@ -1,0 +1,116 @@
+"use client";
+
+import { Download } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useToast } from "@/components/toast";
+import { Badge, Button, Notice } from "@/components/ui";
+import { api, errorText } from "@/lib/api";
+import type { ComfySetup, Settings } from "@/lib/types";
+
+const gb = (bytes: number) => (bytes / 1e9 >= 0.1 ? `${(bytes / 1e9).toFixed(1)} GB` : `${Math.max(1, Math.round(bytes / 1e6))} MB`);
+
+/** Installs or finishes ComfyUI with one button. Work continues on the PC if this page is closed. */
+export function ComfySetupPanel({ onSettings }: { onSettings: (settings: Settings) => void }) {
+  const { notify, fail } = useToast();
+  const [state, setState] = useState<ComfySetup | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const wasRunning = useRef(false);
+  const running = state?.job.running ?? false;
+
+  const receive = useCallback(
+    (next: ComfySetup) => {
+      setState(next);
+      setError(null);
+      if (wasRunning.current && !next.job.running && next.ready) {
+        notify("ComfyUI is ready");
+        void api.settings().then(onSettings).catch(() => undefined);
+      }
+      wasRunning.current = next.job.running;
+    },
+    [notify, onSettings],
+  );
+
+  const check = useCallback(() => api.comfySetup().then(receive), [receive]);
+
+  useEffect(() => {
+    check().catch((e: unknown) => setError(errorText(e)));
+  }, [check]);
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => void check().catch(() => undefined), 1500); // a phone may drop Wi-Fi briefly
+    return () => clearInterval(timer);
+  }, [running, check]);
+
+  async function act(action: () => Promise<unknown>) {
+    setBusy(true);
+    try {
+      await action();
+      await check();
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (error) return <Notice tone="bad">{error}</Notice>;
+  if (!state) return <div className="h-28 animate-pulse rounded-2xl bg-tile" />;
+
+  const { job } = state;
+  if (job.running) {
+    const percent = job.totalBytes ? Math.round((job.doneBytes / job.totalBytes) * 100) : 100;
+    return (
+      <div className="rounded-2xl bg-tile p-4" role="status">
+        <p className="text-sm font-semibold">{job.message}</p>
+        {job.totalBytes > 0 && (
+          <>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-line">
+              <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${Math.max(2, percent)}%` }} />
+            </div>
+            <p className="mt-2 text-sm text-muted tabular-nums">{gb(job.doneBytes)} of {gb(job.totalBytes)} downloaded</p>
+          </>
+        )}
+        <p className="mt-2 text-sm text-muted">You can leave this page. Keep the app running on your PC.</p>
+        <Button className="mt-3" busy={busy} onClick={() => void act(api.pauseComfySetup)}>Pause</Button>
+      </div>
+    );
+  }
+
+  if (state.ready) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-tile p-4 text-sm">
+        <Badge tone="good">Ready</Badge>
+        <span>{state.comfyRunning ? "ComfyUI is running." : "ComfyUI is set up. It starts by itself when it's needed."}</span>
+      </div>
+    );
+  }
+
+  const started = job.message === "Paused" || job.error !== null;
+  return (
+    <div className="rounded-2xl bg-tile p-4">
+      <p className="text-sm font-semibold">{state.needsInstall ? "Set up ComfyUI" : "Finish setting up ComfyUI"}</p>
+      <p className="mt-1 max-w-prose text-sm text-muted">
+        ComfyUI is the free program that helps straighten your clothes and draws realistic try-ons on your own graphics card.{" "}
+        {state.needsInstall ? "The app installs it for you, along with the AI models." : "It's on this PC. The app adds what's missing."}
+      </p>
+      {state.downloadBytes > 0 && (
+        <p className="mt-2 text-sm">
+          Downloads up to {gb(state.downloadBytes)} and uses {gb(state.diskBytes)} of disk space.
+        </p>
+      )}
+      {job.error && <div className="mt-3"><Notice tone="bad">{job.error}</Notice></div>}
+      {state.problem && <div className="mt-3"><Notice>{state.problem}</Notice></div>}
+      <div className="mt-3">
+        {state.problem ? (
+          <Button busy={busy} onClick={() => void act(check)}>Check again</Button>
+        ) : (
+          <Button variant="primary" busy={busy} icon={<Download className="size-4" aria-hidden />} onClick={() => void act(api.startComfySetup)}>
+            {started ? "Continue setup" : "Set up ComfyUI"}
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}

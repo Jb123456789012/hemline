@@ -1,0 +1,192 @@
+"use client";
+
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { cloth, fullName, Garment, itemName } from "@/components/garment";
+import { useItems } from "@/components/item-provider";
+import { buttonClass, Loading } from "@/components/ui";
+import { lastWorn, plainColor, swatch, titleCase } from "@/lib/format";
+import { CATEGORY_LABELS, isOnePiece, money } from "@/lib/looks";
+import { keep, useStore } from "@/lib/store";
+import { CATEGORIES, type Category, type Item } from "@/lib/types";
+
+const DAY = 86_400_000;
+const daysSince = (iso: string) => (Date.now() - new Date(iso).getTime()) / DAY;
+
+/** How many different outfits these clothes make: something for the whole body, with each pair of shoes. */
+function combinations(items: Item[]): number {
+  const count = (category: Category) => items.filter((item) => item.category === category && !isOnePiece(item)).length;
+  return (count("top") * count("bottom") + items.filter(isOnePiece).length) * Math.max(1, count("shoes"));
+}
+
+/** What one more piece of each kind would add, for the kind that adds the most. */
+function bestAddition(items: Item[]): { category: Category; more: number } | null {
+  const now = combinations(items);
+  const options = (["top", "bottom", "shoes"] as const).map((category) => ({
+    category,
+    more: combinations([...items, { ...(items[0] as Item), category, subCategory: "" }]) - now,
+  }));
+  const [best] = options.sort((a, b) => b.more - a.more);
+  return best && best.more > 1 ? best : null;
+}
+
+const ONE: Partial<Record<Category, string>> = { top: "One more top", bottom: "One more bottom", shoes: "One more pair of shoes" };
+
+export function Insights({ onShow }: { onShow: () => void }) {
+  const { data: items, error } = useStore("items");
+  if (!items) return <Loading error={error} />;
+  if (items.length < 3) {
+    return (
+      <div className="stage rounded-[1.75rem] px-6 py-16 text-center text-[#260d13]" style={cloth("green")}>
+        <h2 className="text-3xl font-medium">Get to know your closet</h2>
+        <p className="mx-auto mt-2 mb-6 max-w-sm">With a few more pieces, this shows what you wear most, what is waiting for a turn, and what each wear costs.</p>
+        <Link href="/scan" transitionTypes={["back"]} className={buttonClass("primary")}>Add clothes</Link>
+      </div>
+    );
+  }
+
+  const recent = items.filter((item) => item.lastWornAt && daysSince(item.lastWornAt) < 30).length;
+  const most = items.filter((item) => item.wearCount > 0).sort((a, b) => b.wearCount - a.wearCount).slice(0, 5);
+  const favorites = new Set(most.slice(0, 3).map((item) => item.id));
+  const waiting = items
+    .filter((item) => !item.inWash && !favorites.has(item.id) && (!item.lastWornAt || daysSince(item.lastWornAt) > 21))
+    .sort((a, b) => (a.lastWornAt ?? "").localeCompare(b.lastWornAt ?? "") || a.id - b.id)
+    .slice(0, 5);
+  const total = combinations(items);
+  const addition = total > 0 ? bestAddition(items) : null;
+
+  const show = (category: Category) => {
+    keep("closet.category", category);
+    onShow();
+  };
+
+  return (
+    <div className="grid gap-x-10 gap-y-11 lg:grid-cols-2">
+      <section className="lg:col-span-2">
+        <p className="font-display text-4xl leading-[1.1] font-medium text-balance md:text-5xl">
+          {recent === 0 ? `${items.length} pieces, and a fresh start.` : `You wore ${recent} of your ${items.length} pieces in the last 30 days.`}
+        </p>
+        <div className="mt-5 h-2 max-w-xl overflow-hidden rounded-full bg-tile" aria-hidden><div className="h-full rounded-full bg-accent" style={{ width: `${(recent / items.length) * 100}%` }} /></div>
+        {total > 0 && (
+          <p className="mt-4 max-w-prose text-muted">
+            Your clothes make {total.toLocaleString()} different {total === 1 ? "outfit" : "outfits"} before layers.{addition && ` ${ONE[addition.category]} would make ${addition.more.toLocaleString()} more.`}
+          </p>
+        )}
+      </section>
+      <Shelf title="Worn the most" items={most} empty="Press Wear today on a look, and your favorites show up here." note={(item) => `${item.wearCount} ${item.wearCount === 1 ? "wear" : "wears"}`} />
+      <Shelf title="Waiting for a turn" items={waiting} empty="Everything has been out lately. Well done." note={(item) => (item.lastWornAt ? lastWorn(item.lastWornAt).replace(/^Last worn /, "").replace(/^Worn /, "") : "Not yet")} />
+      <Colors items={items} />
+      <Kinds items={items} onShow={show} />
+      <Value items={items} />
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="min-w-0">
+      <h2 className="mb-4 text-2xl font-medium">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+function Shelf({ title, items, note, empty }: { title: string; items: Item[]; note: (item: Item) => string; empty: string }) {
+  const { open, openFrom } = useItems();
+  return (
+    <Section title={title}>
+      {items.length === 0 ? <p className="text-muted">{empty}</p> : (
+        <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+          {items.map((item, n) => {
+            const from = `insight-${title}-${item.id}`;
+            return (
+              <li key={item.id} className={n > 2 ? "hidden sm:block" : ""}>
+                <button type="button" aria-label={`${fullName(item)}, ${note(item)}`} onClick={() => open(item, from)} className="block w-full text-left">
+                  <span className="stage block aspect-[4/5] rounded-2xl p-2.5 transition active:scale-95" style={cloth(item.primaryColor)}>{openFrom !== from && <Garment item={item} />}</span>
+                  <span className="mt-1.5 block truncate text-sm font-semibold">{itemName(item)}</span>
+                  <span className="block truncate text-sm text-muted">{note(item)}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+/** The closet as one band of its own colors. */
+function Colors({ items }: { items: Item[] }) {
+  const counts = new Map<string, number>();
+  for (const item of items) if (item.primaryColor) counts.set(plainColor(item.primaryColor), (counts.get(plainColor(item.primaryColor)) ?? 0) + 1);
+  const colors = [...counts].filter(([color]) => swatch(color)).sort((a, b) => b[1] - a[1]);
+  if (colors.length === 0) return null;
+  return (
+    <Section title="Your colors">
+      <div className="flex h-14 gap-0.5 overflow-hidden rounded-2xl" aria-hidden>
+        {colors.map(([color, count]) => <span key={color} title={`${titleCase(color)}: ${count}`} className="border border-ink/10 first:rounded-l-2xl last:rounded-r-2xl" style={{ flexGrow: count, flexBasis: 0, backgroundColor: swatch(color) ?? undefined }} />)}
+      </div>
+      <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm">
+        {colors.map(([color, count]) => (
+          <li key={color} className="inline-flex items-center gap-2">
+            <span aria-hidden className="size-3 rounded-full border border-ink/20" style={{ backgroundColor: swatch(color) ?? undefined }} />
+            {titleCase(color)} <span className="text-muted tabular-nums">{count}</span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function Kinds({ items, onShow }: { items: Item[]; onShow: (category: Category) => void }) {
+  const counts = CATEGORIES.map((category) => ({ category, count: items.filter((item) => item.category === category).length }));
+  const longest = Math.max(...counts.map(({ count }) => count));
+  return (
+    <Section title="What you own">
+      <ul className="-my-1">
+        {counts.map(({ category, count }) => (
+          <li key={category}>
+            <button type="button" disabled={count === 0} onClick={() => onShow(category)} className="grid min-h-11 w-full grid-cols-[6.5rem_1fr] items-center gap-3 rounded-xl text-left transition hover:text-accent disabled:cursor-default">
+              <span className="font-medium">{CATEGORY_LABELS[category]}</span>
+              <span className="flex items-center gap-2.5">
+                <span className="h-3 rounded-r-[4px] bg-accent" style={{ width: `${(count / longest) * 82}%` }} aria-hidden />
+                <span className="text-sm text-muted tabular-nums">{count}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function Value({ items }: { items: Item[] }) {
+  const priced = items.filter((item) => item.price > 0);
+  const perWear = priced.filter((item) => item.wearCount > 0).sort((a, b) => a.price / a.wearCount - b.price / b.wearCount);
+  const best = perWear.slice(0, 3);
+  return (
+    <section className="min-w-0 lg:col-span-2">
+      <h2 className="mb-2 text-2xl font-medium">Money well spent</h2>
+      {priced.length === 0 ? (
+        <p className="max-w-prose text-muted">Add what you paid when you edit an item, and this shows what each wear has cost you so far.</p>
+      ) : (
+        <>
+          <p className="text-muted">{money(priced.reduce((sum, item) => sum + item.price, 0))} across {priced.length} {priced.length === 1 ? "piece" : "pieces"} with a price.</p>
+          {best.length > 0 && (
+            <ul className="mt-4 grid gap-3 sm:grid-cols-3">
+              {best.map((item) => (
+                <li key={item.id} className="flex items-center gap-3">
+                  <span className="stage block size-16 shrink-0 rounded-2xl p-2" style={cloth(item.primaryColor)}><Garment item={item} /></span>
+                  <span className="min-w-0">
+                    <span className="block text-lg font-semibold">{money(item.price / item.wearCount)} a wear</span>
+                    <span className="block truncate text-sm text-muted">{fullName(item)}, worn {item.wearCount} {item.wearCount === 1 ? "time" : "times"}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
+  );
+}

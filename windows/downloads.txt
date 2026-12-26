@@ -1,0 +1,5 @@
+# What Hemline Setup downloads: name | what people see | address | bytes | checksum
+# Node.js checksums: https://nodejs.org/dist/<version>/SHASUMS256.txt. Python: "packageHash" in the NuGet catalog.
+node | Downloading what the app runs on | https://nodejs.org/dist/v24.24.0/win-x64/node.exe | 91081032 | sha256:48d1892809ac34d21aed7b21b3fbf6d6a4273b34a6637215e02f2d8fcefcb38e
+python | Downloading what the app runs on | https://api.nuget.org/v3-flatcontainer/python/3.12.10/python.3.12.10.nupkg | 14515433 | sha512:bbda4dcf688a94211b62d50968a91b38f305d0b8d1ecd90269f74a86f8a0a4fcebb7ca162a0753a47691eb3df0c964009bd3d8194c6fd19afae8d5fd01e1cc0f
+model | Downloading the part that cuts clothes out of photos | https://github.com/danielgatis/rembg/releases/download/v0.0.0/ben3.onnx | 434057333 | sha256:798ff57f5cd8eef08eb8475f663369644ace44af14e2f3f261146e2322379af2

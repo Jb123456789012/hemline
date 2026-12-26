@@ -1,0 +1,287 @@
+"use client";
+
+import { Check, MapPin, Plus, Trash2, X } from "lucide-react";
+import Link from "next/link";
+import { startTransition, useState, type FormEvent, type ReactNode } from "react";
+import { cloth, fullName, Garment, lookColor } from "@/components/garment";
+import { FlatLay, OutfitCard } from "@/components/outfit-card";
+import { PlaceSearch } from "@/components/place-search";
+import { useToast } from "@/components/toast";
+import { Button, buttonClass, Field, IconButton, inputClass, Loading, Notice, Sheet } from "@/components/ui";
+import { WeatherIcon } from "@/components/weather-icon";
+import { api, errorText } from "@/lib/api";
+import { addDays, dateRange, dayKey, daysUntil, fromKey, shortDate } from "@/lib/format";
+import { stillNeeded } from "@/lib/looks";
+import { put, reload, useStore } from "@/lib/store";
+import type { DayWeather, Extra, Place, Trip } from "@/lib/types";
+
+const city = (trip: Trip) => trip.place.split(",")[0] ?? trip.place;
+
+function countdown(trip: Trip): string {
+  const days = daysUntil(trip.startDay);
+  if (daysUntil(trip.endDay) < 0) return "Past trip";
+  if (days <= 0) return "Under way";
+  return days === 1 ? "Tomorrow" : `In ${days} days`;
+}
+
+export function Trips() {
+  const { data: trips, error } = useStore("trips");
+  const { data: items } = useStore("items");
+  const [adding, setAdding] = useState(false);
+  const [openId, setOpenId] = useState<number | null>(null);
+  if (!trips || !items) return <Loading error={error} />;
+  const opened = trips.find((trip) => trip.id === openId);
+  const ready = stillNeeded(items).length === 0;
+  const add = ready ? (
+    <Button variant="primary" icon={<Plus className="size-4" aria-hidden />} onClick={() => startTransition(() => setAdding(true))}>Plan a trip</Button>
+  ) : (
+    <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>Add clothes first</Link>
+  );
+
+  return (
+    <>
+      {trips.length === 0 ? (
+        <div className="stage rounded-[1.75rem] px-6 py-16 text-center text-[#260d13]" style={cloth("tan")}>
+          <h2 className="text-3xl font-medium">Pack without the pile</h2>
+          <p className="mx-auto mt-2 mb-6 max-w-sm">Say where and when. You get a look for each day, from as few pieces as possible, and a list to tick off while you pack.</p>
+          {add}
+        </div>
+      ) : (
+        <>
+          <div className="mb-5">{add}</div>
+          <ul className="grid gap-4 md:grid-cols-2">
+            {trips.map((trip) => {
+              const total = trip.items.length + trip.extras.length;
+              const packed = trip.packedIds.length + trip.extras.filter((extra) => extra.packed).length;
+              return (
+                <li key={trip.id}>
+                  <button type="button" onClick={() => startTransition(() => setOpenId(trip.id))} className={`stage block w-full overflow-hidden rounded-[1.75rem] p-5 text-left text-[#260d13] transition active:scale-[0.98] sm:p-6 ${daysUntil(trip.endDay) < 0 ? "opacity-70" : ""}`} style={cloth(trip.items[0]?.primaryColor ?? "tan")}>
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="truncate font-display text-3xl font-medium">{city(trip)}</span>
+                      <span className="shrink-0 text-sm font-semibold">{countdown(trip)}</span>
+                    </span>
+                    <span className="mt-1 block text-sm">{dateRange(trip.startDay, trip.endDay)}, {trip.items.length} pieces</span>
+                    <span className="mt-4 flex h-24 gap-2">
+                      {trip.items.slice(0, 5).map((item) => <span key={item.id} className="min-w-0 flex-1"><Garment item={item} /></span>)}
+                    </span>
+                    {daysUntil(trip.endDay) >= 0 && <span className="mt-4 block text-sm font-semibold tabular-nums">{packed === total ? "All packed" : `${packed} of ${total} packed`}</span>}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
+      {adding && (
+        <NewTrip
+          onClose={() => startTransition(() => setAdding(false))}
+          onAdded={(trip) => {
+            put("trips", (list) => [trip, ...list]);
+            void reload("trips");
+            void reload("plan");
+            startTransition(() => {
+              setAdding(false);
+              setOpenId(trip.id);
+            });
+          }}
+        />
+      )}
+      {opened && <TripSheet key={opened.id} trip={opened} onClose={() => startTransition(() => setOpenId(null))} />}
+    </>
+  );
+}
+
+function NewTrip({ onClose, onAdded }: { onClose: () => void; onAdded: (trip: Trip) => void }) {
+  const today = dayKey(new Date());
+  const [place, setPlace] = useState<Place | null>(null);
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!place) return;
+    setBusy(true);
+    setError(null);
+    try {
+      onAdded(await api.addTrip({ place: place.name, lat: place.lat, lon: place.lon, startDay: start, endDay: end, note: note.trim() }));
+    } catch (e) {
+      setError(errorText(e));
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet title="Plan a trip" onClose={onClose}>
+      <form onSubmit={(event) => void submit(event)} className="space-y-5">
+        {place ? (
+          <div>
+            <p className="mb-1.5 text-sm font-medium">Where to?</p>
+            <p className="flex min-h-12 items-center gap-2.5 rounded-2xl bg-tile pl-4 font-medium">
+              <MapPin className="size-4 shrink-0 text-accent" aria-hidden />
+              <span className="min-w-0 flex-1 truncate">{place.name}</span>
+              <IconButton label="Choose another place" onClick={() => setPlace(null)}><X className="size-4" aria-hidden /></IconButton>
+            </p>
+          </div>
+        ) : (
+          <PlaceSearch label="Where to?" onChoose={(found) => { setPlace(found); return true; }} />
+        )}
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="First day">
+            <input type="date" required min={today} value={start} onChange={(e) => { setStart(e.target.value); if (end && end < e.target.value) setEnd(e.target.value); }} className={`${inputClass} px-3`} />
+          </Field>
+          <Field label="Last day">
+            <input type="date" required min={start || today} max={start ? dayKey(addDays(fromKey(start), 20)) : undefined} value={end} onChange={(e) => setEnd(e.target.value)} className={`${inputClass} px-3`} />
+          </Field>
+        </div>
+        <Field label="What will you be doing?" hint="Leave it empty if you don't know yet.">
+          <input value={note} maxLength={200} placeholder="Beach days, one nice dinner" onChange={(e) => setNote(e.target.value)} className={inputClass} />
+        </Field>
+        {error && <Notice tone="bad">{error}</Notice>}
+        <Button type="submit" variant="primary" className="w-full" busy={busy} disabled={!place || !start || !end}>{busy ? "Checking the weather and packing" : "Pack for me"}</Button>
+      </form>
+    </Sheet>
+  );
+}
+
+const degrees = (weather: DayWeather) => `${weather.usual ? "about " : ""}${weather.high}°`;
+
+function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
+  const { notify, fail } = useToast();
+  const [openDay, setOpenDay] = useState<string | null>(null);
+  const [extra, setExtra] = useState("");
+  const [removing, setRemoving] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const over = daysUntil(trip.endDay) < 0;
+  const day = trip.days.find((entry) => entry.day === openDay);
+  const guessed = trip.days.some((entry) => entry.weather?.usual);
+  const total = trip.items.length + trip.extras.length;
+  const packed = trip.packedIds.length + trip.extras.filter((entry) => entry.packed).length;
+  const daysWorn = (id: number) => trip.days.filter((entry) => entry.look?.itemIds.includes(id)).length;
+
+  function change(patch: { packedIds?: number[]; extras?: Extra[] }) {
+    put("trips", (trips) => trips.map((t) => (t.id === trip.id ? { ...t, ...patch } : t))); // the tick answers at once
+    api.updateTrip(trip.id, patch).catch((error: unknown) => {
+      fail(error);
+      void reload("trips");
+    });
+  }
+
+  const tickItem = (id: number) => change({ packedIds: trip.packedIds.includes(id) ? trip.packedIds.filter((x) => x !== id) : [...trip.packedIds, id] });
+  const tickExtra = (index: number) => change({ extras: trip.extras.map((entry, n) => (n === index ? { ...entry, packed: !entry.packed } : entry)) });
+
+  function addExtra(event: FormEvent) {
+    event.preventDefault();
+    if (!extra.trim()) return;
+    change({ extras: [...trip.extras, { name: extra.trim(), packed: false }] });
+    setExtra("");
+  }
+
+  async function swap(target: string) {
+    const next = await api.repackDay(trip.id, target);
+    put("trips", (trips) => trips.map((t) => (t.id === trip.id ? next : t)));
+    if (next.notice) notify(next.notice);
+    void reload("plan");
+  }
+
+  async function remove() {
+    setBusy(true);
+    try {
+      await api.deleteTrip(trip.id);
+      onClose();
+      put("trips", (trips) => trips.filter((t) => t.id !== trip.id));
+      void reload("plan");
+      notify("Trip deleted");
+    } catch (error) {
+      fail(error);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet title={city(trip)} onClose={onClose} wide>
+      <p className="text-muted">{dateRange(trip.startDay, trip.endDay)}{trip.note ? `. ${trip.note}` : ""}</p>
+      {trip.notice && <div className="mt-3"><Notice>{trip.notice}</Notice></div>}
+      <ul className="-mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-7 sm:scroll-px-7 sm:px-7">
+        {trip.days.map((entry) => (
+          <li key={entry.day} className="w-36 shrink-0 snap-start sm:w-40">
+            <button type="button" disabled={!entry.look} onClick={() => startTransition(() => setOpenDay(entry.day))} className="group block w-full text-left">
+              <span className="mb-1.5 flex items-center justify-between gap-1 px-1 text-sm">
+                <span className="font-semibold">{fromKey(entry.day).toLocaleDateString(undefined, { weekday: "short" })} <span className="font-normal text-muted">{fromKey(entry.day).getDate()}</span></span>
+                {entry.weather && <span className="inline-flex items-center gap-1 text-muted tabular-nums"><WeatherIcon name={entry.weather.icon} />{degrees(entry.weather)}</span>}
+              </span>
+              <span className="stage relative block aspect-[4/5] overflow-hidden rounded-3xl transition-transform duration-300 group-active:scale-[0.97]" style={cloth(entry.look ? lookColor(entry.look) : "")}>
+                {entry.look && <FlatLay key={entry.look.id} outfit={entry.look} still />}
+              </span>
+              <span className="mt-1.5 block truncate px-1 text-sm text-muted">{entry.look?.name ?? "No look"}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {guessed && !over && <p className="mt-3 text-sm text-muted">&ldquo;About&rdquo; means last year&apos;s weather on that date. The forecast takes over when it reaches your trip.</p>}
+
+      <div className="mt-8 flex items-baseline justify-between gap-3">
+        <h3 className="text-2xl font-medium">Packing list</h3>
+        <span className="text-sm text-muted tabular-nums" role="status">{packed === total ? "All packed" : `${packed} of ${total}`}</span>
+      </div>
+      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-tile" aria-hidden><div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${total ? (packed / total) * 100 : 0}%` }} /></div>
+      <div className="mt-4 grid gap-x-8 gap-y-6 md:grid-cols-2">
+        <ul className="space-y-1">
+          {trip.items.map((item) => (
+            <li key={item.id}>
+              <Tick checked={trip.packedIds.includes(item.id)} onChange={() => tickItem(item.id)}>
+                <span className="stage block size-14 shrink-0 rounded-2xl p-1.5" style={cloth(item.primaryColor)}><Garment item={item} /></span>
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{fullName(item)}</span>
+                  <span className="block text-sm text-muted">{daysWorn(item.id) === 1 ? "For 1 day" : `For ${daysWorn(item.id)} days`}</span>
+                </span>
+              </Tick>
+            </li>
+          ))}
+        </ul>
+        <div>
+          <ul className="space-y-1">
+            {trip.extras.map((entry, index) => (
+              <li key={`${entry.name}-${index}`} className="flex items-center">
+                <div className="min-w-0 flex-1"><Tick checked={entry.packed} onChange={() => tickExtra(index)}><span className="font-medium">{entry.name}</span></Tick></div>
+                <IconButton label={`Remove ${entry.name}`} onClick={() => change({ extras: trip.extras.filter((_, n) => n !== index) })}><X className="size-4" aria-hidden /></IconButton>
+              </li>
+            ))}
+          </ul>
+          <form onSubmit={addExtra} className="mt-3 flex gap-2">
+            <input aria-label="Something else to pack" value={extra} maxLength={60} placeholder="Passport, book" onChange={(e) => setExtra(e.target.value)} className={inputClass} />
+            <Button type="submit" disabled={!extra.trim()}>Add</Button>
+          </form>
+        </div>
+      </div>
+
+      <div className="mt-8 border-t border-line pt-4">
+        {removing ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="mr-auto font-medium">Delete this trip and its looks?</p>
+            <Button variant="danger" busy={busy} onClick={() => void remove()}>Delete</Button>
+            <Button onClick={() => setRemoving(false)}>Keep it</Button>
+          </div>
+        ) : (
+          <Button variant="quiet" className="-ml-3" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setRemoving(true)}>Delete trip</Button>
+        )}
+      </div>
+      {day?.look && (
+        <Sheet title={shortDate(day.day)} onClose={() => startTransition(() => setOpenDay(null))}>
+          <OutfitCard key={day.look.id} outfit={day.look} onSwap={daysUntil(day.day) > 0 ? () => swap(day.day) : undefined} />
+        </Sheet>
+      )}
+    </Sheet>
+  );
+}
+
+function Tick({ checked, onChange, children }: { checked: boolean; onChange: () => void; children: ReactNode }) {
+  return (
+    <button type="button" role="checkbox" aria-checked={checked} onClick={onChange} className={`flex min-h-12 w-full items-center gap-3 rounded-2xl py-1 pr-2 text-left transition active:scale-[0.99] ${checked ? "opacity-55" : ""}`}>
+      <span className={`flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition ${checked ? "border-accent bg-accent text-accent-ink" : "border-line"}`}>{checked && <Check className="size-3.5" strokeWidth={3} aria-hidden />}</span>
+      {children}
+    </button>
+  );
+}

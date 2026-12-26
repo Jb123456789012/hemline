@@ -1,0 +1,173 @@
+"use client";
+
+import { Copy, ShieldCheck, Smartphone } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { useToast } from "@/components/toast";
+import { Button, buttonClass, IconButton, Loading, Notice, Segmented } from "@/components/ui";
+import { api, errorText } from "@/lib/api";
+import { NAME } from "@/lib/brand";
+import { refresh, useStore } from "@/lib/store";
+import type { PhoneAddress, SecureAnswer } from "@/lib/types";
+import { Section } from "./section";
+
+const WHERE: Record<PhoneAddress["kind"], { label: string; detail: string }> = {
+  secure: { label: "Anywhere", detail: "Works at home and away, on phones that have Tailscale turned on." },
+  tailscale: { label: "Anywhere", detail: "Works at home and away, on phones that have Tailscale turned on." },
+  wifi: { label: "At home", detail: "Works while the phone is on the same Wi-Fi as this PC." },
+};
+
+/** The port the app itself is on. The secure address has another one. */
+function appPort() {
+  const { protocol, port } = window.location;
+  return protocol === "http:" && port ? port : "3000";
+}
+
+export function PhonePage() {
+  const { notify, fail } = useToast();
+  const [addresses, setAddresses] = useState<PhoneAddress[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [kind, setKind] = useState<PhoneAddress["kind"]>("wifi");
+  const [turningOn, setTurningOn] = useState(false);
+  const { data: status } = useStore("status");
+  const [refusal, setRefusal] = useState<SecureAnswer | null>(null);
+
+  const load = useCallback(async () => {
+    const found = await api.phoneAddresses(appPort());
+    setAddresses(found);
+    // The secure one can do the most.
+    const best = found.find((address) => address.kind === "secure") ?? found.find((address) => address.kind === "wifi") ?? found[0];
+    if (best) setKind(best.kind);
+  }, []);
+  useEffect(() => {
+    load().catch((e: unknown) => setError(errorText(e)));
+  }, [load]);
+
+  async function turnOn() {
+    setTurningOn(true);
+    try {
+      const answer = await api.secureAddress(appPort());
+      setRefusal(answer.ok ? null : answer);
+      if (answer.ok) {
+        await load();
+        notify("The secure address is on");
+      }
+    } catch (e) {
+      fail(e);
+    } finally {
+      setTurningOn(false);
+    }
+  }
+
+  if (!addresses) return <Section title="On your phone"><Loading error={error} /></Section>;
+  const best = (["wifi", "secure", "tailscale"] as const).flatMap((k) => addresses.filter((address) => address.kind === k).slice(0, 1));
+  // The secure address makes the other one from Tailscale unnecessary.
+  const choices = best.filter((address) => address.kind !== "tailscale" || !best.some((other) => other.kind === "secure"));
+  const shown = choices.find((address) => address.kind === kind) ?? choices[0];
+  const secure = addresses.find((address) => address.kind === "secure");
+  const others = addresses.filter((address) => address.kind === "wifi" && address !== shown);
+
+  return (
+    <Section title="On your phone" intro={shown ? "Point your phone's camera at the code and tap the link. Everything stays on this PC, so keep it on while you use the app." : undefined}>
+      {!shown ? (
+        status?.phonesOff ? <LetPhonesIn onDone={load} /> : <p className="text-muted">This PC isn&apos;t connected to a network right now.</p>
+      ) : (
+        <div className="grid items-start gap-8 md:grid-cols-[auto_1fr]">
+          <div className="mx-auto w-full max-w-72">
+            {choices.length > 1 && <Segmented label="Where" value={shown.kind} onChange={setKind} className="mb-4" options={choices.map((address) => ({ value: address.kind, label: WHERE[address.kind].label }))} />}
+            <Code address={shown} />
+            <p className="mt-3 flex items-center justify-center gap-1 pl-11 text-center text-sm font-medium break-all">
+              {shown.url.replace(/^https?:\/\//, "")}
+              <IconButton label="Copy the address" onClick={() => void navigator.clipboard?.writeText(shown.url).then(() => notify("Address copied"))}><Copy className="size-4" aria-hidden /></IconButton>
+            </p>
+            <p className="text-center text-sm text-muted">{WHERE[shown.kind].detail}</p>
+            {others.length > 0 && kind === "wifi" && <p className="mt-2 text-center text-sm text-muted">Not opening? Try {others.map((address) => address.url.replace("http://", "")).join(" or ")}.</p>}
+          </div>
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-2xl font-medium">Use the guided camera</h2>
+              {secure ? (
+                <>
+                  <p className="mt-2 text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at the secure address, which is on. Open it once, enter the password if you have one, and add its icon again.</p>
+                  <a href={secure.url} className={buttonClass("secondary", "mt-3 pointer-fine:hidden")}>Open it on this phone</a>
+                </>
+              ) : addresses.some((address) => address.kind === "tailscale") ? (
+                <>
+                  <p className="mt-2 text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, and Tailscale can give this app one for free. Only devices on your Tailscale can open it.</p>
+                  <Button variant="primary" className="mt-3" busy={turningOn} icon={<ShieldCheck className="size-4" aria-hidden />} onClick={() => void turnOn()}>Turn on the secure address</Button>
+                  {refusal && (
+                    <div className="mt-3">
+                      <Notice>
+                        {refusal.message}
+                        {refusal.link && <> <a href={refusal.link} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Open that page</a>, switch it on, then press the button again.</>}
+                      </Notice>
+                    </div>
+                  )}
+                </>
+              ) : (
+                <p className="mt-2 text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, which this PC gets from Tailscale. See below.</p>
+              )}
+            </div>
+            <div>
+              <h2 className="text-2xl font-medium">Give it an icon</h2>
+              <dl className="mt-3 space-y-3">
+                <div><dt className="font-semibold">iPhone or iPad</dt><dd className="text-muted">In Safari, tap the Share button, then Add to Home Screen.</dd></div>
+                <div><dt className="font-semibold">Android</dt><dd className="text-muted">In Chrome, open the menu with three dots, then tap Add to Home screen.</dd></div>
+              </dl>
+            </div>
+            <div>
+              <h2 className="text-2xl font-medium">If it doesn&apos;t open</h2>
+              <p className="mt-2 text-muted">Check that the phone is on the same Wi-Fi. If Windows asks whether Node.js may use the network, choose Allow.</p>
+            </div>
+            <div>
+              <h2 className="text-2xl font-medium">Use it away from home</h2>
+              <p className="mt-2 text-muted">
+                {choices.some((address) => address.kind !== "wifi")
+                  ? "Tailscale is on, so choose Anywhere above. The phone needs the Tailscale app, signed in to the same account."
+                  : "Install Tailscale, which is free for personal use, on this PC and on the phone, and sign in to the same account on both. A second code then appears here."}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </Section>
+  );
+}
+
+/** For the installed app, which starts closed to phones when Windows' question about them was turned down. */
+function LetPhonesIn({ onDone }: { onDone: () => Promise<void> }) {
+  const { fail } = useToast();
+  const [waiting, setWaiting] = useState(false);
+
+  useEffect(() => {
+    if (!waiting) return;
+    // The app restarts once they said yes, so it doesn't answer for a few seconds.
+    const timer = setInterval(() => {
+      api.status().then(async ({ phonesOff }) => {
+        if (phonesOff) return;
+        await onDone();
+        void refresh("status");
+      }).catch(() => {});
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [waiting, onDone]);
+
+  return (
+    <div className="max-w-prose">
+      <p className="text-muted">Only this PC can open {NAME} right now. To use it on your phone, let the phones on your own Wi-Fi in.</p>
+      <Button variant="primary" className="mt-5" icon={<Smartphone className="size-4" aria-hidden />} onClick={() => api.letPhonesIn().then(() => setWaiting(true)).catch(fail)}>Let my phone in</Button>
+      {waiting && <p role="status" className="mt-4 text-muted">Look for the {NAME} window on this PC, press Continue, and choose Yes. The code then appears here.</p>}
+    </div>
+  );
+}
+
+/** Always dark on white, or cameras can't read it. */
+function Code({ address }: { address: PhoneAddress }) {
+  const size = address.code.length;
+  const margin = 4;
+  const squares = address.code.flatMap((row, y) => [...row].flatMap((on, x) => (on === "1" ? [`M${x + margin} ${y + margin}h1v1h-1z`] : []))).join("");
+  return (
+    <svg viewBox={`0 0 ${size + margin * 2} ${size + margin * 2}`} role="img" aria-label={`QR code for ${address.url}`} shapeRendering="crispEdges" className="aspect-square w-full rounded-[1.75rem] bg-white">
+      <path d={squares} fill="#260d13" />
+    </svg>
+  );
+}

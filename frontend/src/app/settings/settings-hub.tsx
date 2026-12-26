@@ -1,0 +1,84 @@
+"use client";
+
+import { Archive, CloudSun, Gift, Heart, Images, MonitorDown, Smartphone, Sparkles, UsersRound, WandSparkles } from "lucide-react";
+import { useState } from "react";
+import { Signature } from "@/components/brand";
+import { useInstall } from "@/components/service-worker";
+import { Button, Row, Sheet } from "@/components/ui";
+import { PersonDot, useWardrobe } from "@/components/wardrobe-gate";
+import { fromKey, listed } from "@/lib/format";
+import releases from "@/lib/releases.json";
+import { useStore } from "@/lib/store";
+
+/** Of the app that is running. The first in the list is the newest. */
+const VERSION = releases[0]?.version ?? "";
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const GROUP = "rounded-[1.75rem] bg-panel p-2 sm:p-3";
+
+/** Everything about the person and the app, each with its current state, so few pages need opening. */
+export function SettingsHub() {
+  const wardrobe = useWardrobe();
+  const { data: settings } = useStore("settings");
+  const { data: status } = useStore("status");
+  const { data: photos } = useStore("avatars");
+  const { data: items } = useStore("items");
+  const { data: saved } = useStore("favorites");
+  const install = useInstall();
+  const [news, setNews] = useState(false);
+  if (!wardrobe?.session.person) return null;
+  const { person, people, hasPassword } = wardrobe.session;
+
+  const ai = !status || !settings ? "" : !status.aiReady ? "Not connected. The built-in stylist does the choosing" : status.providers.gemini ? "Google Gemini is connected" : status.providers.openrouter ? "OpenRouter is connected" : "Running on this PC";
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <header className="flex items-center gap-4">
+        <PersonDot name={person.name} className="size-16 text-2xl md:size-20 md:text-3xl" />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[2.75rem] leading-[1.05] font-medium md:text-6xl">{person.name}</h1>
+          <p className="mt-1 min-h-[1.5em] text-muted">{items && saved && `${count(items.length, "piece", "pieces")}, ${count(saved.length, "saved look", "saved looks")}`}</p>
+        </div>
+      </header>
+      {people.length > 1 && <Button className="mt-4 w-full sm:w-auto" icon={<UsersRound className="size-4" aria-hidden />} onClick={wardrobe.openPeople}>Switch person</Button>}
+
+      <div className={`mt-7 ${GROUP}`}>
+        <Row href="/settings/style" icon={Heart} title="My style" detail={person.style?.line || (person.taste.styles.length ? listed(person.taste.styles) : "Pick outfits you like, in about a minute")} />
+        <Row href="/settings/photos" icon={Images} title="My photos" detail={!photos ? "\u00a0" : photos.length ? `${count(photos.length, "photo", "photos")} to try looks on` : "Add one to see looks on yourself"} />
+      </div>
+
+      <h2 className="mt-9 mb-3 text-2xl font-medium">Settings</h2>
+      <div className={GROUP}>
+        <Row href="/settings/ai" icon={Sparkles} title="AI helper" detail={ai || "\u00a0"} />
+        <Row href="/settings/weather" icon={CloudSun} title="Weather" detail={!settings ? "\u00a0" : settings.weatherLocationName ? `${settings.weatherLocationName.split(",")[0]}, in °${settings.tempUnit}` : "Set your city"} />
+        <Row href="/settings/tryon" icon={WandSparkles} title="Try-on and flattening" detail={!settings ? "\u00a0" : settings.vtonMode === "mock" ? "Collage beside your photo" : "Photorealistic, on this PC"} />
+        <Row href="/settings/people" icon={UsersRound} title="People and password" detail={`${count(people.length, "person", "people")}, ${hasPassword ? "password on" : "no password"}`} />
+      </div>
+      <div className={`mt-3 ${GROUP}`}>
+        <Row href="/settings/phone" icon={Smartphone} title="Open on your phone" detail="Scan a code with its camera" />
+        {install && <Row icon={MonitorDown} title="Install the app here" detail="Its own window and icon, without the browser" onClick={() => void install()} />}
+        <Row href="/settings/backup" icon={Archive} title="Backup" detail="Keep a copy, or move to another PC" />
+        <Row href="/settings/share" icon={Gift} title="Give it to a friend" detail="A copy of the app, without your things" />
+      </div>
+      <div className="mt-12 text-center">
+        <Signature line className="mb-3" />
+        <Button variant="quiet" title="What's new" onClick={() => setNews(true)}>Version {VERSION}</Button>
+        {status?.version && status.version !== VERSION && <p className="text-sm text-muted">Version {status.version} is ready. Restart the app on the PC to get it.</p>}
+      </div>
+      {news && (
+        <Sheet title="What's new" onClose={() => setNews(false)}>
+          <ol className="space-y-6 pt-1">
+            {releases.map((release) => (
+              <li key={release.version}>
+                <h3 className="text-xl font-medium">Version {release.version}</h3>
+                <p className="text-sm text-muted">{fromKey(release.date).toLocaleDateString(undefined, { dateStyle: "long" })}</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-muted">
+                  {release.changes.map((change) => <li key={change}>{change}</li>)}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </Sheet>
+      )}
+    </div>
+  );
+}

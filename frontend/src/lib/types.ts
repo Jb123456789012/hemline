@@ -1,0 +1,378 @@
+export const CATEGORIES = ["top", "bottom", "outerwear", "shoes", "accessory"] as const;
+export const SEASONS = ["spring", "summer", "fall", "winter"] as const;
+export const FORMALITIES = ["casual", "smart-casual", "formal", "athletic"] as const;
+
+export const WARMTH = ["Very light", "Light", "Medium", "Warm", "Heavy"] as const;
+
+export type Category = (typeof CATEGORIES)[number];
+export type Season = (typeof SEASONS)[number];
+export type Formality = (typeof FORMALITIES)[number];
+export type Provider = "gemini" | "openrouter" | "lmstudio";
+export type CloudProvider = Exclude<Provider, "lmstudio">;
+export type VtonMode = "mock" | "catvton" | "leffa" | "custom_workflow";
+
+export interface ClothingTags {
+  category: Category;
+  subCategory: string;
+  primaryColor: string;
+  secondaryColors: string[];
+  brand: string;
+  size: string;
+  /** The words on it, as written. */
+  printText: string;
+  /** What its graphic or logo shows. */
+  printAbout: string;
+  season: Season[];
+  warmthScore: number;
+  formality: Formality;
+  notes: string;
+  /** What they paid, or 0 when they haven't said. */
+  price: number;
+}
+
+export interface Item extends ClothingTags {
+  id: number;
+  imageUrl: string;
+  cutoutUrl: string;
+  thumbUrl: string;
+  hasFlat: boolean;
+  /** Flattened by an earlier version, which showed the AI's drawing instead of the real photo. */
+  flatIsDrawing: boolean;
+  flattenFailed: boolean;
+  showFlat: boolean;
+  inWash: boolean;
+  /** Added without a photo, with a drawing that comes with the app. */
+  isBasic: boolean;
+  /** Whether AI has looked for words and graphics on it. */
+  printRead: boolean;
+  wearCount: number;
+  lastWornAt: string | null;
+  createdAt: string;
+}
+
+export const CAN_FLATTEN: readonly Category[] = ["top", "bottom", "outerwear"];
+
+export type Turn = 90 | 270;
+
+export interface FlattenStatus {
+  running: boolean;
+  itemIds: number[]; // still to do
+  currentId: number | null;
+  done: number;
+  total: number;
+  message: string; // set while ComfyUI is starting or something else goes first
+  error: string | null;
+}
+
+export interface Draft {
+  id: string;
+  imageUrl: string;
+  cutoutUrl: string;
+  cutoutOk: boolean;
+  warning: string | null;
+  tags: ClothingTags | null;
+  /** From the outline and colors alone, for when there is no AI. */
+  guess: ClothingTags | null;
+  provider: Provider | null;
+  model: string | null;
+}
+
+export interface Avatar {
+  id: number;
+  label: string;
+  imageUrl: string;
+  isDefault: boolean;
+  createdAt: string;
+}
+
+export type WeatherIcon = "sun" | "cloud-sun" | "cloud" | "fog" | "rain" | "snow" | "storm";
+
+export interface Weather {
+  location: string;
+  tempUnit: "F" | "C";
+  temperature: number;
+  feelsLike: number;
+  high: number;
+  low: number;
+  condition: string;
+  icon: WeatherIcon;
+  isDay: boolean;
+  precipitation: number;
+  precipitationUnit: string;
+  precipitationChance: number;
+  windSpeed: number;
+  windUnit: string;
+}
+
+/** A day in the forecast. `usual` means it's what the same date was like last year. */
+export interface DayWeather {
+  day: string;
+  tempUnit: "F" | "C";
+  high: number;
+  low: number;
+  condition: string;
+  icon: WeatherIcon;
+  precipitationChance: number | null;
+  usual: boolean;
+}
+
+export type LookKind = "picks" | "own" | "plan" | "trip";
+
+export interface Outfit {
+  id: number;
+  name: string;
+  occasion: string;
+  mood: string;
+  weatherSnapshot: Weather | DayWeather | null;
+  stylistReasoning: string;
+  itemIds: number[];
+  items: Item[];
+  tryOnRenderUrl: string | null;
+  isFavorite: boolean;
+  kind: LookKind;
+  aiProvider: Provider | "builtin" | "";
+  aiModel: string;
+  createdAt: string;
+}
+
+export interface OutfitPatch {
+  isFavorite?: boolean;
+  isRejected?: boolean;
+  name?: string;
+  itemIds?: number[];
+}
+
+export interface GenerateResult {
+  outfits: Outfit[];
+  provider: Provider | "builtin";
+  model: string;
+  latencyMs: number;
+  notice: string | null;
+}
+
+export interface LookReview {
+  verdict: "great" | "good" | "mixed" | "unfinished";
+  lines: string[];
+  name: string;
+}
+
+export interface PlannedLook {
+  id: number;
+  outfit: Outfit;
+}
+
+export interface PlanDay {
+  day: string;
+  weather: DayWeather | null;
+  /** Where they are that day, when it isn't home. */
+  trip: string | null;
+  looks: PlannedLook[];
+}
+
+export interface DiaryDay {
+  day: string;
+  looks: Outfit[];
+  items: Item[];
+}
+
+export interface Extra {
+  name: string;
+  packed: boolean;
+}
+
+export interface Trip {
+  id: number;
+  place: string;
+  startDay: string;
+  endDay: string;
+  note: string;
+  days: { day: string; weather: DayWeather | null; look: Outfit | null }[];
+  items: Item[];
+  packedIds: number[];
+  extras: Extra[];
+  notice: string | null;
+}
+
+export interface NewTrip {
+  place: string;
+  lat: number;
+  lon: number;
+  startDay: string;
+  endDay: string;
+  note: string;
+}
+
+export interface SecureAnswer {
+  ok: boolean;
+  message: string;
+  /** A page that puts it right. */
+  link: string | null;
+}
+
+export interface PhoneAddress {
+  kind: "secure" | "wifi" | "tailscale";
+  url: string;
+  /** Rows of the QR code, "1" for a dark square. */
+  code: string[];
+}
+
+export interface KeyInfo {
+  id: string;
+  masked: string;
+}
+
+export interface Settings {
+  geminiApiKeys: KeyInfo[];
+  geminiModel: string;
+  openrouterApiKeys: KeyInfo[];
+  openrouterFreeModels: string[];
+  lmStudioUrl: string;
+  lmStudioModel: string;
+  providerPriority: Provider[];
+  providerEnabled: Record<Provider, boolean>;
+  comfyUiUrl: string;
+  autoFlatten: boolean;
+  vtonMode: VtonMode;
+  customWorkflowName: string;
+  weatherLat: number | null;
+  weatherLon: number | null;
+  weatherLocationName: string;
+  tempUnit: "F" | "C";
+}
+
+export type SettingsPatch = Partial<
+  Omit<Settings, "geminiApiKeys" | "openrouterApiKeys" | "customWorkflowName" | "providerEnabled">
+> & { providerEnabled?: Partial<Record<Provider, boolean>> };
+
+/** Whose clothes to show when picking outfits. */
+export type Who = "women" | "men" | "mix";
+
+/** One comparison of two outfits, by the names of their pictures. */
+export interface Pick {
+  a: string;
+  b: string;
+  choice: "a" | "b" | "both" | "neither";
+}
+
+export interface Taste {
+  who: Who | "";
+  picks: Pick[];
+  styles: string[];
+  notes: string;
+  runs: "cold" | "hot" | "";
+}
+
+export interface Look {
+  id: string;
+  picture: string;
+  alt: string;
+}
+
+/** What someone's picks say about them. */
+export interface PersonStyle {
+  line: string;
+  leans: { name: string; share: number }[];
+  colors: string[];
+  often: string[];
+  rarely: string[];
+  warmth: string;
+  favorites: Look[];
+  more: boolean;
+}
+
+export interface StyleRound {
+  /** Two outfits to compare. Empty once there is nothing left to ask. */
+  looks: Look[];
+  /** Set when the question is about the weather. */
+  celsius: number | null;
+  /** Pictures the next round could show. */
+  ahead: string[];
+  style: PersonStyle | null;
+}
+
+export interface Person {
+  id: number;
+  name: string;
+  setUp: boolean;
+  taste: Taste;
+  /** Null until they have picked outfits. */
+  style: PersonStyle | null;
+}
+
+export type PersonPatch = Partial<Omit<Person, "id" | "style">>;
+
+export interface Session {
+  signedIn: boolean;
+  hasPassword: boolean;
+  people: Person[];
+  /** Whose wardrobe this device shows. Null until someone is chosen. */
+  person: Person | null;
+}
+
+export interface Status {
+  /** Of the files on the PC. Newer than the running app until that is restarted. */
+  version: string;
+  /** Whether "Give it to a friend" hands over the setup program. Otherwise it's a zip of the source. */
+  hasSetupFile: boolean;
+  /** Only this PC can open the app. Switched in the Windows app, by the clock. */
+  phonesOff: boolean;
+  aiReady: boolean;
+  providers: Record<Provider, boolean>;
+  itemCount: number;
+  avatarCount: number;
+  locationSet: boolean;
+  vtonMode: VtonMode;
+}
+
+export interface ProviderTest {
+  ok: boolean;
+  latencyMs: number | null;
+  model: string | null;
+  message: string;
+  keys: { masked: string; ok: boolean; message: string }[];
+}
+
+export interface ComfySetup {
+  job: { running: boolean; message: string; error: string | null; doneBytes: number; totalBytes: number };
+  ready: boolean;
+  comfyRunning: boolean;
+  needsInstall: boolean;
+  downloadBytes: number;
+  diskBytes: number;
+  location: string;
+  device: string;
+  problem: string | null;
+}
+
+export interface ComfyTest {
+  ok: boolean;
+  message: string;
+  latencyMs?: number;
+  version?: string;
+  device?: string;
+  vramTotalGb?: number;
+  vramFreeGb?: number;
+}
+
+export interface Place {
+  name: string;
+  lat: number;
+  lon: number;
+}
+
+export interface TryOnJob {
+  id: string;
+  outfitId: number;
+  mode: VtonMode;
+  status: "running" | "done" | "failed" | "cancelled";
+  progress: number;
+  message: string;
+  renderUrl: string | null;
+  note: string | null;
+}
+
+export const PROVIDER_LABELS: Record<Provider, string> = {
+  gemini: "Google Gemini",
+  openrouter: "OpenRouter",
+  lmstudio: "Local AI",
+};

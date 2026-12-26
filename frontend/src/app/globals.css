@@ -1,0 +1,326 @@
+@import "tailwindcss";
+
+/* Both are open fonts (SIL OFL), served from this PC like everything else. */
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("../fonts/bodoni-moda.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Instrument Sans";
+  src: url("../fonts/instrument-sans.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+/* Oxblood and powder blue frame the clothes, which bring the rest of the color. */
+:root {
+  --canvas: #ffffff;
+  --panel: #f7f3f3;
+  --tile: #ece4e4;
+  --rack: #e6dfde; /* behind clothes when their color isn't known */
+  --tone: 0.88; /* how light the color behind clothes is */
+  --raised: #ffffff;
+  --line: #ddd1d2;
+  --ink: #260d13;
+  --muted: #705a5e;
+  --accent: #5c1226;
+  --accent-ink: #ffffff;
+  --accent-soft: #d8e7f7;
+  --bar: #5c1226;
+  --bar-ink: #e9d3d8;
+  --bar-on: #cfe2f6;
+  --good: #14704a;
+  --good-soft: #dcf1e6;
+  --warn: #7d5006;
+  --warn-soft: #faedcf;
+  --bad: #b3301a;
+  --bad-soft: #fde5de;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #15080c;
+    --panel: #221116;
+    --tile: #352027;
+    --rack: #bdb1b1;
+    --tone: 0.76;
+    --raised: #573641;
+    --line: #46303a;
+    --ink: #f8eeee;
+    --muted: #bda6ab;
+    --accent: #bcd7f4;
+    --accent-ink: #1d0b11;
+    --accent-soft: #4d1829;
+    --bar: #4d1525;
+    --bar-ink: #dfc3ca;
+    --bar-on: #bcd7f4;
+    --good: #72d3a5;
+    --good-soft: #173a2b;
+    --warn: #efc06a;
+    --warn-soft: #3d2d12;
+    --bad: #ffa28c;
+    --bad-soft: #4c2015;
+    color-scheme: dark;
+  }
+}
+
+.door {
+  --canvas: #5c1226;
+  --panel: #6d1a31;
+  --tile: #74213a;
+  --line: #8f4157;
+  --ink: #ffffff;
+  --muted: #e9c9d1;
+  --accent: #cfe2f6;
+  --accent-ink: #3f0b19;
+  --accent-soft: #3f0b19;
+  color-scheme: dark;
+}
+
+/* The installed app opens on its oxblood launch screen, so the first screen carries on in it. */
+@media (display-mode: standalone) {
+  .launch {
+    --canvas: #5c1226;
+    --ink: #ffffff;
+    --accent: #cfe2f6;
+    --accent-ink: #3f0b19;
+  }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-tile: var(--tile);
+  --color-rack: var(--rack);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-bar: var(--bar);
+  --color-bar-ink: var(--bar-ink);
+  --color-bar-on: var(--bar-on);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --font-sans: "Instrument Sans", system-ui, sans-serif;
+  --font-display: "Bodoni Moda", "Bodoni 72", Didot, Georgia, serif;
+}
+
+@layer base {
+  /* Or a row that scrolls sideways inside one would stretch it. */
+  fieldset {
+    min-width: 0;
+  }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  button, select, summary, [role="button"] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  dialog::backdrop {
+    background: rgb(28 8 14 / 0.55);
+  }
+}
+
+@layer components {
+  /* A lit studio wall in the color of the clothes in front of it, set through --cloth. */
+  .stage {
+    background-color: var(--rack);
+    background-image: radial-gradient(110% 80% at 28% 8%, rgb(255 255 255 / 0.42), transparent 62%);
+  }
+  @supports (color: oklch(from red l c h)) {
+    .stage {
+      background-color: oklch(from var(--cloth, var(--rack)) var(--tone) min(c * 0.55, 0.047) h);
+    }
+  }
+  .garment {
+    filter: drop-shadow(0 0.5rem 0.6rem rgb(38 13 19 / 0.2));
+  }
+
+  /* New content settles in. A delay in --wait staggers a row. */
+  .appear {
+    animation: appear 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) var(--wait, 0ms) both;
+  }
+  .rise {
+    animation: rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) var(--wait, 0ms) both;
+  }
+  /* The hanger hangs from its hook, so that's what it swings on. */
+  .hanger {
+    transform-origin: 51% 9%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .settle, .group:hover .hanger {
+      animation: settle 1.5s ease-out both;
+    }
+    .sway {
+      animation: sway 1.1s ease-in-out infinite alternate;
+    }
+  }
+  /* A band of light passes over a photo while it is being worked on. */
+  .sweep::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, transparent 38%, rgb(207 226 246 / 0.75) 50%, transparent 62%);
+    animation: sweep 1.9s ease-in-out infinite;
+  }
+  /* The camera took a photo. */
+  .flash {
+    animation: flash 0.35s ease-out both;
+  }
+  .toast {
+    animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@keyframes appear {
+  from { opacity: 0; scale: 0.97; }
+}
+@keyframes rise {
+  from { opacity: 0; translate: 0 1rem; }
+}
+@keyframes settle {
+  0% { rotate: 0deg; }
+  15% { rotate: 11deg; }
+  38% { rotate: -7deg; }
+  60% { rotate: 4deg; }
+  80% { rotate: -1.5deg; }
+  100% { rotate: 0deg; }
+}
+@keyframes sway {
+  from { rotate: -9deg; }
+  to { rotate: 9deg; }
+}
+@keyframes flash {
+  from { opacity: 0.9; }
+  to { opacity: 0; }
+}
+@keyframes sweep {
+  from { transform: translateY(-70%); }
+  to { transform: translateY(70%); }
+}
+
+/* ---- Moving between screens ----
+   Tabs change at once. A page opened from another page slides in the way you went, and a picture
+   travels to its larger self. */
+/* Taps still count while something moves. */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-group(*) {
+  animation-duration: 0.42s;
+  animation-timing-function: cubic-bezier(0.22, 0.8, 0.2, 1);
+}
+::view-transition-old(root), ::view-transition-new(root) {
+  animation-duration: 0.26s;
+}
+/* Only where it stays in view: a sheet covers it. */
+:root:active-view-transition-type(forward, back, rearrange) .bar {
+  view-transition-name: bar;
+}
+/* React starts a transition for every new page. For a tab it ends at once. */
+:root:active-view-transition-type(tab)::view-transition-group(*),
+:root:active-view-transition-type(tab)::view-transition-new(*) {
+  animation: none;
+}
+:root:active-view-transition-type(tab, forward, back)::view-transition-old(root) {
+  display: none;
+}
+/* New pages are drawn last, so without this they would cover the bar. */
+::view-transition-group(bar) {
+  z-index: 10;
+  animation: none;
+}
+::view-transition-old(bar) {
+  display: none;
+}
+::view-transition-new(bar) {
+  animation: none;
+}
+/* The page you leave goes at once, so two pages never show through each other. */
+::view-transition-old(.to-left), ::view-transition-old(.to-right) {
+  display: none;
+}
+::view-transition-new(.to-left) {
+  --from: 1.5rem;
+  animation: vt-slide 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+::view-transition-new(.to-right) {
+  --from: -1.5rem;
+  animation: vt-slide 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+/* Solid almost at once, so what's behind a sheet doesn't show through it. */
+::view-transition-new(.sheet-in) {
+  animation: vt-fade 0.08s ease-out both, vt-rise 0.42s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+::view-transition-old(.sheet-out) {
+  animation: vt-fade 0.12s ease-in 0.06s both reverse, vt-rise 0.18s ease-in both reverse;
+}
+/* Pictures travel over the sheet they land in. */
+::view-transition-group(.carry), ::view-transition-group(.carry-photo) {
+  z-index: 5;
+}
+/* Both ends show the same picture, so only one of them travels, without fading. */
+::view-transition-old(.carry), ::view-transition-old(.carry-photo) {
+  display: none;
+}
+::view-transition-new(.carry), ::view-transition-new(.carry-photo) {
+  width: 100%;
+  height: 100%;
+  animation: none;
+  mix-blend-mode: normal;
+  object-fit: contain;
+}
+::view-transition-new(.carry-photo) {
+  object-fit: cover;
+  border-radius: 1.5rem;
+}
+@keyframes vt-fade {
+  from { opacity: 0; }
+}
+@keyframes vt-slide {
+  from { translate: var(--from); }
+}
+@keyframes vt-rise {
+  from { translate: 0 5rem; }
+}
+
+/* Older browsers still get a sheet that slides in. */
+@supports not (view-transition-class: carry) {
+  .sheet[open] {
+    animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after, ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

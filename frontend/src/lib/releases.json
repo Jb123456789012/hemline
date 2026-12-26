@@ -1,0 +1,63 @@
+[
+  {
+    "version": "1.8",
+    "date": "2026-12-26",
+    "changes": [
+      "The app is called Hemline now",
+      "One setup file for friends, which installs everything by itself",
+      "Installed that way, it opens without a black window and has a hanger by the clock"
+    ]
+  },
+  {
+    "version": "1.7",
+    "date": "2026-12-26",
+    "changes": [
+      "A new hanger logo and app icon",
+      "The logo on the opening, setup and Today screens",
+      "Shared outfit pictures are signed with the app's name"
+    ]
+  },
+  {
+    "version": "1.6",
+    "date": "2026-12-26",
+    "changes": [
+      "Words and graphics on clothes are written down, and part of the name",
+      "Search finds them, even with a small typing mistake",
+      "One button reads the clothes you already have"
+    ]
+  },
+  {
+    "version": "1.5",
+    "date": "2026-12-26",
+    "changes": [
+      "Pick outfits you like instead of describing your style",
+      "Three quick weather questions replace \"Outside, I'm usually\"",
+      "The version number, and this list"
+    ]
+  },
+  {
+    "version": "1.4",
+    "date": "2026-12-26",
+    "changes": ["A guided camera that says what to change and takes the photo by itself", "A close-up of the label fills in brand and size", "Tabs change at once, without a fade"]
+  },
+  {
+    "version": "1.3",
+    "date": "2026-12-26",
+    "changes": ["Week planner, trips with packing lists, and a calendar of what you wore", "Basics without photos, laundry, insights, and mix and match", "Backup, and a copy of the app for a friend"]
+  },
+  {
+    "version": "1.2",
+    "date": "2026-12-25",
+    "changes": ["A new look in oxblood and powder blue"]
+  },
+  {
+    "version": "1.1",
+    "date": "2026-12-24",
+    "changes": ["A wardrobe for each person, behind one password", "Clothes are flattened by themselves in the background", "Try-ons that stay closer to the real clothes"]
+  },
+  {
+    "version": "1.0",
+    "date": "2026-12-24",
+    "changes": ["The first version"]
+  }
+]

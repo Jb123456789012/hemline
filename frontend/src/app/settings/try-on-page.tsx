@@ -1,0 +1,151 @@
+"use client";
+
+import { FileUp } from "lucide-react";
+import { useRef, useState, type ChangeEvent } from "react";
+import { useToast } from "@/components/toast";
+import { Badge, Button, Switch } from "@/components/ui";
+import { api, errorText } from "@/lib/api";
+import type { ComfyTest, VtonMode } from "@/lib/types";
+import { ComfySetupPanel } from "./comfy-setup";
+import { TextSetting } from "./ai-page";
+import { Section, WithSettings, type CardProps } from "./section";
+
+interface Mode {
+  value: VtonMode;
+  title: string;
+  detail: string;
+}
+
+const MODES: Mode[] = [
+  { value: "mock", title: "Collage", detail: "Lays the outfit out beside your photo. Works right away." },
+  { value: "custom_workflow", title: "Photorealistic", detail: "Shows you wearing the outfit. Needs ComfyUI, set up above." },
+];
+const OTHER_MODES: Mode[] = [
+  { value: "catvton", title: "CatVTON", detail: "Fits one garment at a time. You add the CatVTON nodes yourself." },
+  { value: "leffa", title: "Leffa", detail: "Fits one garment at a time. You add the Leffa, CatVTON and ControlNet Aux nodes yourself." },
+];
+
+export function TryOnPage() {
+  return (
+    <Section title="Try-on" intro="See a look on your own photo. The same tool also smooths and straightens the pictures of your clothes. It all runs on this PC's graphics card.">
+      <WithSettings>{(props) => <TryOn {...props} />}</WithSettings>
+    </Section>
+  );
+}
+
+function TryOn({ settings, onSettings, save }: CardProps) {
+  const { notify, fail } = useToast();
+  const [result, setResult] = useState<ComfyTest | null>(null);
+  const [pinging, setPinging] = useState(false);
+  const [installing, setInstalling] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+
+  async function ping() {
+    setPinging(true);
+    setResult(null);
+    try {
+      setResult(await api.pingComfy());
+    } catch (error) {
+      setResult({ ok: false, message: errorText(error) });
+    } finally {
+      setPinging(false);
+    }
+  }
+
+  async function install(action: () => ReturnType<typeof api.uploadWorkflow>) {
+    setInstalling(true);
+    try {
+      onSettings(await action());
+      notify("Workflow ready");
+    } catch (error) {
+      fail(error);
+    } finally {
+      setInstalling(false);
+    }
+  }
+
+  function upload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (file) void install(() => api.uploadWorkflow(file));
+  }
+
+  const choices = (modes: Mode[]) => (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {modes.map((mode) => (
+        <label
+          key={mode.value}
+          className="flex cursor-pointer gap-3 rounded-2xl border border-line p-3.5 has-checked:border-accent has-checked:bg-accent-soft has-focus-visible:outline-2 has-focus-visible:outline-accent"
+        >
+          <input
+            type="radio"
+            name="vton-mode"
+            className="mt-0.5 size-4 accent-accent"
+            checked={settings.vtonMode === mode.value}
+            onChange={() => {
+              setResult(null);
+              void save({ vtonMode: mode.value });
+            }}
+          />
+          <span>
+            <span className="block text-sm font-semibold">{mode.title}</span>
+            <span className="mt-0.5 block text-sm text-muted">{mode.detail}</span>
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+
+  return (
+      <div className="space-y-7">
+        <ComfySetupPanel onSettings={onSettings} />
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">Smooth out new clothes automatically</p>
+            <p className="mt-1 max-w-prose text-sm text-muted">Runs in the background and pauses when adding clothes, looks or a try-on need the graphics card. You can switch any item back to your photo.</p>
+          </div>
+          <Switch label="Smooth out new clothes automatically" checked={settings.autoFlatten} onChange={(autoFlatten) => void save({ autoFlatten })} />
+        </div>
+        <fieldset>
+          <legend className="mb-2.5 font-medium">When I try a look on</legend>
+          {choices(MODES)}
+        </fieldset>
+
+        <details className="group" open={OTHER_MODES.some((mode) => mode.value === settings.vtonMode) || undefined}>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent">Advanced</summary>
+          <div className="mt-2 space-y-5">
+            <fieldset>
+              <legend className="mb-2 text-sm font-medium">Other try-on models</legend>
+              {choices(OTHER_MODES)}
+            </fieldset>
+            <div>
+              <p className="text-sm">
+                <span className="font-medium">Photorealistic workflow: </span>
+                {settings.customWorkflowName || "Qwen Image Edit 2509 (built in)"}
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button busy={installing} onClick={() => void install(() => api.useWorkflowPreset("qwen_image_edit"))}>Use the built-in one</Button>
+                <Button busy={installing} icon={<FileUp className="size-4" aria-hidden />} onClick={() => input.current?.click()}>Upload your own</Button>
+              </div>
+              <input ref={input} type="file" accept=".json,application/json" hidden onChange={upload} />
+              <p className="mt-3 text-xs text-muted">
+                For your own: in ComfyUI, title one Load Image node &ldquo;Person&rdquo; and the other &ldquo;Garment&rdquo;, then use Export (API).
+              </p>
+            </div>
+            <TextSetting label="ComfyUI address" type="url" value={settings.comfyUiUrl} onSave={(comfyUiUrl) => save({ comfyUiUrl })} />
+            <div className="flex flex-wrap items-center gap-3">
+              <Button busy={pinging} onClick={() => void ping()}>Test connection</Button>
+              {result && (
+                <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
+                  <Badge tone={result.ok ? "good" : "bad"}>{result.ok ? "Pass" : "Fail"}</Badge>
+                  {result.latencyMs !== undefined && <span className="tabular-nums">{result.latencyMs} ms</span>}
+                  {result.device && <span className="text-muted">{result.device}, {result.vramFreeGb} of {result.vramTotalGb} GB free</span>}
+                </div>
+              )}
+            </div>
+            {result && !result.ok && <p className="text-sm text-muted">{result.message}</p>}
+          </div>
+        </details>
+      </div>
+  );
+}

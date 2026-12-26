@@ -1,0 +1,21 @@
+node_modules/
+.next/
+.venv/
+__pycache__/
+.pytest_cache/
+*.log
+
+# Personal data: your closet, photos, encrypted API keys and the key that unlocks them
+/data/
+/storage/
+.env
+
+# Pictures of the app with someone's own clothes in it. The ones for the instructions are in docs/.
+/*.jpg
+/*.png
+
+# The setup program, made by windows/build.ps1
+/dist/
+
+# ComfyUI and its models, if the app installed them
+/comfyui/

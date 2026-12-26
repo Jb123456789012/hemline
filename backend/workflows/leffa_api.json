@@ -1,0 +1,19 @@
+{
+  "1": { "class_type": "LoadImage", "_meta": { "title": "Person" }, "inputs": { "image": "{{person_image}}" } },
+  "2": { "class_type": "LoadImage", "_meta": { "title": "Garment" }, "inputs": { "image": "{{garment_image}}" } },
+  "3": { "class_type": "LoadAutoMasker", "_meta": { "title": "Load AutoMask Generator" }, "inputs": { "catvton_path": "zhengchong/CatVTON" } },
+  "4": { "class_type": "AutoMasker", "_meta": { "title": "Auto Mask" }, "inputs": { "pipe": ["3", 0], "target_image": ["1", 0], "cloth_type": "{{cloth_type}}" } },
+  "5": { "class_type": "ImageToMask", "_meta": { "title": "Mask" }, "inputs": { "image": ["4", 0], "channel": "red" } },
+  "6": {
+    "class_type": "DensePosePreprocessor",
+    "_meta": { "title": "DensePose" },
+    "inputs": { "image": ["1", 0], "model": "densepose_r50_fpn_dl.torchscript", "cmap": "Viridis (MagicAnimate)", "resolution": 768 }
+  },
+  "7": { "class_type": "CXH_Leffa_Viton_Load", "_meta": { "title": "Load Leffa" }, "inputs": { "model": "franciszzj/Leffa", "viton_type": "hd" } },
+  "8": {
+    "class_type": "CXH_Leffa_Viton_Run",
+    "_meta": { "title": "Try On" },
+    "inputs": { "pipe": ["7", 0], "model": ["1", 0], "cloth": ["2", 0], "pose": ["6", 0], "mask": ["5", 0], "steps": 30, "cfg": 2.5, "seed": "{{seed}}" }
+  },
+  "9": { "class_type": "SaveImage", "_meta": { "title": "Save" }, "inputs": { "images": ["8", 0], "filename_prefix": "wardrobe/leffa" } }
+}

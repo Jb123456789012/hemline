@@ -1,0 +1,17 @@
+{
+  "1": { "class_type": "LoadImage", "_meta": { "title": "Person" }, "inputs": { "image": "{{person_image}}" } },
+  "2": { "class_type": "LoadImage", "_meta": { "title": "Garment" }, "inputs": { "image": "{{garment_image}}" } },
+  "3": { "class_type": "LoadAutoMasker", "_meta": { "title": "Load AutoMask Generator" }, "inputs": { "catvton_path": "zhengchong/CatVTON" } },
+  "4": { "class_type": "AutoMasker", "_meta": { "title": "Auto Mask" }, "inputs": { "pipe": ["3", 0], "target_image": ["1", 0], "cloth_type": "{{cloth_type}}" } },
+  "5": {
+    "class_type": "LoadCatVTONPipeline",
+    "_meta": { "title": "Load CatVTON" },
+    "inputs": { "sd15_inpaint_path": "booksforcharlie/stable-diffusion-inpainting", "catvton_path": "zhengchong/CatVTON", "mixed_precision": "bf16" }
+  },
+  "6": {
+    "class_type": "CatVTON",
+    "_meta": { "title": "Try On" },
+    "inputs": { "pipe": ["5", 0], "target_image": ["1", 0], "refer_image": ["2", 0], "mask_image": ["4", 0], "seed": "{{seed}}", "steps": 40, "cfg": 2.5 }
+  },
+  "7": { "class_type": "SaveImage", "_meta": { "title": "Save" }, "inputs": { "images": ["6", 0], "filename_prefix": "wardrobe/catvton" } }
+}

@@ -1,0 +1,42 @@
+# Builds Hemline-Setup.exe on a clean Windows PC, installs it there like a friend would, and tries it.
+# A tag such as v1.8 also puts the file on the Releases page.
+name: Hemline Setup
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  setup:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build
+        shell: powershell
+        run: windows\build.ps1
+      - name: Install it and try it
+        shell: powershell
+        run: windows\try.ps1
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Hemline-Setup
+          path: |
+            dist
+            logs
+      - name: Put it on the Releases page
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $release = (Get-Content frontend\src\lib\releases.json -Raw -Encoding UTF8 | ConvertFrom-Json)[0]
+          if ("v$($release.version)" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME, but the app is version $($release.version)." }
+          $notes = @("To install or update, download **Hemline-Setup.exe** below and open it. The [front page](https://github.com/$env:GITHUB_REPOSITORY#install-it) shows each step.", "", "**What's new**", "") + @($release.changes | ForEach-Object { "- $_" })
+          Set-Content notes.md $notes -Encoding UTF8
+          gh release create $env:GITHUB_REF_NAME dist\Hemline-Setup.exe --title "Hemline $($release.version)" --notes-file notes.md

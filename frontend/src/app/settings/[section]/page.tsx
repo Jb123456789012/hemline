@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import type { ComponentType } from "react";
+import { Screen } from "@/components/screen";
+import { BackupPage } from "../backup-page";
+import { PeoplePage } from "../people-page";
+import { PhonePage } from "../phone-page";
+import { PhotosPage } from "../photos-page";
+import { SharePage } from "../share-page";
+import { AiPage } from "../ai-page";
+import { StylePage } from "../style-page";
+import { TryOnPage } from "../try-on-page";
+import { WeatherPage } from "../weather-page";
+
+const SECTIONS: Record<string, { title: string; Page: ComponentType }> = {
+  style: { title: "My style", Page: StylePage },
+  photos: { title: "My photos", Page: PhotosPage },
+  ai: { title: "AI helper", Page: AiPage },
+  weather: { title: "Weather", Page: WeatherPage },
+  tryon: { title: "Try-on", Page: TryOnPage },
+  people: { title: "People", Page: PeoplePage },
+  phone: { title: "On your phone", Page: PhonePage },
+  backup: { title: "Backup", Page: BackupPage },
+  share: { title: "Give it to a friend", Page: SharePage },
+};
+
+export const dynamicParams = false;
+export const generateStaticParams = () => Object.keys(SECTIONS).map((section) => ({ section }));
+
+type Props = { params: Promise<{ section: string }> };
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  return { title: SECTIONS[(await params).section]?.title };
+}
+
+export default async function SettingsSectionPage({ params }: Props) {
+  const section = SECTIONS[(await params).section];
+  if (!section) notFound();
+  return (
+    <Screen>
+      <section.Page />
+    </Screen>
+  );
+}

@@ -1,0 +1,81 @@
+"use client";
+
+import { ExternalLink } from "lucide-react";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { api, errorText } from "@/lib/api";
+import type { Settings } from "@/lib/types";
+import { Button, buttonClass, inputClass, Notice } from "./ui";
+
+/** Connects Google's free AI in three steps, and checks that it answers before saying so. */
+export function GeminiKey({ onConnected }: { onConnected: (settings: Settings) => void }) {
+  const [key, setKey] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function connect(event: FormEvent) {
+    event.preventDefault();
+    if (!key.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const before = (await api.settings()).geminiApiKeys.map((k) => k.id);
+      const settings = await api.addKeys("gemini", key);
+      const added = settings.geminiApiKeys.find((k) => !before.includes(k.id));
+      const answer = await api.testProvider("gemini");
+      if (answer.ok) {
+        onConnected(settings);
+        return;
+      }
+      // A key that doesn't work would only get in the way later.
+      if (added) await api.removeKey("gemini", added.id);
+      setError(answer.message);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={(event) => void connect(event)}>
+      <ol className="space-y-6">
+        <Step n={1} title="Open Google AI Studio">
+          <p className="text-muted">Sign in with any Google account. It&apos;s free and asks for no card.</p>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className={buttonClass("secondary", "mt-3")}>
+            Open AI Studio <ExternalLink className="size-4" aria-hidden />
+          </a>
+        </Step>
+        <Step n={2} title="Create a key and copy it">
+          <p className="text-muted">Press Create API key. A key is a long code that lets this app use Google&apos;s AI for you.</p>
+        </Step>
+        <Step n={3} title="Paste it here">
+          <div className="mt-2 flex flex-col gap-2.5 sm:flex-row">
+            <input type="password" aria-label="Gemini API key" autoComplete="off" spellCheck={false} className={inputClass} value={key} placeholder="Paste the key" onChange={(e) => setKey(e.target.value)} />
+            <Button type="submit" variant="primary" busy={busy} disabled={!key.trim()}>{busy ? "Checking" : "Connect"}</Button>
+          </div>
+        </Step>
+      </ol>
+      {error && <div role="alert" className="mt-4"><Notice tone="bad">{error}</Notice></div>}
+    </form>
+  );
+}
+
+export function AiPrivacy() {
+  return (
+    <p className="mt-7 max-w-prose text-sm text-muted">
+      Pictures of your clothes, your clothing list, your style and any plans you type are sent to the AI you connect, and a free plan may use them to improve its products. Photos of you never leave this PC.
+    </p>
+  );
+}
+
+function Step({ n, title, children }: { n: number; title: string; children: ReactNode }) {
+  return (
+    <li className="flex gap-4">
+      <span aria-hidden className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-soft font-semibold text-accent">{n}</span>
+      <div className="min-w-0 flex-1 pt-1">
+        <p className="text-lg leading-snug font-semibold">{title}</p>
+        {children}
+      </div>
+    </li>
+  );
+}

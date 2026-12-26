@@ -1,0 +1,51 @@
+# For developers
+
+## Run it from the source
+
+Download the code and double-click `start.bat`. The first start sets everything up, which takes a few minutes and about 1.5 GB of disk space. If Python 3.12 or newer, or Node.js 20 or newer, is missing, it offers to install it. After changing the code, open `start.bat` again; after changing the packages, run `install.bat`.
+
+`.env` is optional. Copy `.env.example` to `.env` to pre-fill settings on the first launch.
+
+```powershell
+npm run dev:all
+```
+
+This starts both servers with auto-reload. To run the backend tests:
+
+```powershell
+cd backend; .venv\Scripts\python -m pip install -r requirements-dev.txt; .venv\Scripts\python -m pytest
+```
+
+- `backend/app`: FastAPI. `ai/router.py` handles provider, key and model rotation; `ai/rules.py` is the built-in stylist; `ai/lookbook.py` holds the outfits people compare and learns from their picks; `styling.py` gathers what a request for looks needs; `share.py` packs the app for a friend; `comfyui_client.py`, `tryon.py` and `dress.py` run try-on; `comfy_setup.py` and `comfy_process.py` install and start ComfyUI.
+- `backend/workflows`: the ComfyUI workflows.
+- `backend/constraints.txt`: the package versions the app was tested with. Renew it with `pip freeze` after an update.
+- `frontend/src`: the Next.js app, which passes `/api` and `/storage` requests to the backend on port 8765.
+
+The version number and its list of changes are in `frontend/src/lib/releases.json`, newest first.
+
+The outfit pictures in `frontend/public/looks` were made with an AI picture model, FLUX.1 [schnell]. No real people or brands are in them.
+
+The fonts, Bodoni Moda and Instrument Sans, are included under the SIL Open Font License. The license texts are in `frontend/src/fonts`.
+
+## The setup program
+
+```powershell
+powershell -ExecutionPolicy Bypass -File windows\build.ps1
+```
+
+This makes `dist\Hemline-Setup.exe`. It needs Node.js, and Hemline has to be closed if it runs from the same folder. **You > Give it to a friend** hands this file over when it's there and matches the version.
+
+- `windows/Setup.cs` installs: it downloads Node.js, Python and the background removal model from the addresses in `windows/downloads.txt`, checks each against its checksum, and installs the Python packages from PyPI. The app itself is inside the file, already built.
+- `windows/Tray.cs` is the hanger by the clock. It starts `scripts/run.mjs` and ends everything with it.
+- The program goes to `%LOCALAPPDATA%\Programs\Hemline` and the data to `%LOCALAPPDATA%\Hemline`, so no administrator is needed. Only the firewall rule for phones asks for one.
+- `Hemline-Setup.exe --folder C:\Some\Folder` installs a copy to try things with, without icons or changes to Windows. It uses the ports 3099 and 8799.
+- `--quiet` installs without a window and writes to `setup.log` in the data folder.
+
+`.github/workflows/setup.yml` builds it on a clean Windows PC at GitHub, installs it there, tries it with `windows/try.ps1` and runs the backend tests. For a tag such as `v1.8` it also puts the file on the Releases page.
+
+## Licenses of the parts
+
+This project has no license of its own yet, so all rights are reserved.
+
+
+Background removal uses BEN3 by Prama LLC, downloaded through [rembg](https://github.com/danielgatis/rembg). It is MIT-licensed, but its image encoder is under Meta's DINOv3 license, which bans military and weapons uses and must be included if you pass the model file on.

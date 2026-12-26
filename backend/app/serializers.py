@@ -1,0 +1,82 @@
+"""Database rows to API shapes."""
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from sqlalchemy.orm import Session
+
+from .models import ClothingItem, Outfit, UserAvatar
+from .schemas import AvatarOut, ItemOut, OutfitOut
+
+
+def storage_url(path: str) -> str:
+    return f"/storage/{path}"
+
+
+def item_out(item: ClothingItem) -> ItemOut:
+    return ItemOut.model_validate(
+        {
+            "id": item.id,
+            "category": item.category,
+            "subCategory": item.sub_category,
+            "primaryColor": item.primary_color,
+            "secondaryColors": item.secondary_colors,
+            "brand": item.brand,
+            "size": item.size,
+            "printText": item.print_text,
+            "printAbout": item.print_about,
+            "printRead": item.print_read,
+            "season": item.season,
+            "warmthScore": item.warmth_score,
+            "formality": item.formality,
+            "notes": item.notes,
+            "price": item.price,
+            "imageUrl": storage_url(item.image_path),
+            "cutoutUrl": storage_url(item.picture_path),
+            "thumbUrl": storage_url(item.picture_path.removesuffix(".png") + "_thumb.webp"),
+            "hasFlat": bool(item.flat_path),
+            "flatIsDrawing": item.flat_is_drawing,
+            "flattenFailed": item.flatten_state == "failed",
+            "showFlat": bool(item.flat_path) and item.show_flat,
+            "inWash": item.in_wash,
+            "isBasic": item.is_basic,
+            "wearCount": item.wear_count,
+            "lastWornAt": item.last_worn_at,
+            "createdAt": item.created_at,
+        }
+    )
+
+
+def avatar_out(avatar: UserAvatar) -> AvatarOut:
+    return AvatarOut(
+        id=avatar.id,
+        label=avatar.label,
+        image_url=storage_url(avatar.image_path),
+        is_default=avatar.is_default,
+        created_at=avatar.created_at,
+    )
+
+
+def outfits_out(session: Session, outfits: Sequence[Outfit]) -> list[OutfitOut]:
+    wanted = {item_id for outfit in outfits for item_id in outfit.item_ids}
+    rows = session.query(ClothingItem).filter(ClothingItem.id.in_(wanted)).all() if wanted else []
+    items = {row.id: item_out(row) for row in rows}
+    return [
+        OutfitOut(
+            id=o.id,
+            name=o.name,
+            occasion=o.occasion,
+            mood=o.mood,
+            weather_snapshot=o.weather_snapshot,
+            stylist_reasoning=o.stylist_reasoning,
+            item_ids=o.item_ids,
+            items=[items[i] for i in o.item_ids if i in items],  # deleted items drop out
+            try_on_render_url=storage_url(o.try_on_render_path) if o.try_on_render_path else None,
+            is_favorite=o.is_favorite,
+            kind=o.kind,
+            ai_provider=o.ai_provider,
+            ai_model=o.ai_model,
+            created_at=o.created_at,
+        )
+        for o in outfits
+    ]

@@ -1,0 +1,28 @@
+{
+  "1": { "class_type": "UnetLoaderGGUF", "_meta": { "title": "Qwen Image Edit" }, "inputs": { "unet_name": "Qwen-Image-Edit-2509-Q4_K_M.gguf" } },
+  "2": { "class_type": "CLIPLoader", "_meta": { "title": "Text Encoder" }, "inputs": { "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors", "type": "qwen_image", "device": "default" } },
+  "3": { "class_type": "VAELoader", "_meta": { "title": "VAE" }, "inputs": { "vae_name": "qwen_image_vae.safetensors" } },
+  "4": { "class_type": "LoraLoaderModelOnly", "_meta": { "title": "Lightning 4 steps" }, "inputs": { "model": ["1", 0], "lora_name": "Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16.safetensors", "strength_model": 1.0 } },
+  "5": { "class_type": "ModelSamplingAuraFlow", "_meta": { "title": "Sampling" }, "inputs": { "model": ["4", 0], "shift": 3.0 } },
+  "6": { "class_type": "CFGNorm", "_meta": { "title": "CFGNorm" }, "inputs": { "model": ["5", 0], "strength": 1.0 } },
+  "7": { "class_type": "LoadImage", "_meta": { "title": "Person" }, "inputs": { "image": "{{person_image}}" } },
+  "8": { "class_type": "LoadImage", "_meta": { "title": "Outfit" }, "inputs": { "image": "{{outfit_image}}" } },
+  "9": { "class_type": "FluxKontextImageScale", "_meta": { "title": "Scale" }, "inputs": { "image": ["7", 0] } },
+  "10": {
+    "class_type": "TextEncodeQwenImageEditPlus",
+    "_meta": { "title": "Prompt" },
+    "inputs": {
+      "clip": ["2", 0], "vae": ["3", 0], "image1": ["9", 0], "image2": ["8", 0],
+      "prompt": "Dress the person in image 1 in everything shown in image 2: {{outfit_description}}. If image 2 has shoes, replace the person's shoes with those exact shoes. Remove what they are wearing now, so none of it shows. Each garment is the same color on its front, sides and sleeves as in image 2. Keep the same face, hair, body shape, pose and background. Match the color, pattern, material and cut of every garment. Realistic full-body photo with natural folds and lighting."
+    }
+  },
+  "11": { "class_type": "TextEncodeQwenImageEditPlus", "_meta": { "title": "Negative" }, "inputs": { "clip": ["2", 0], "vae": ["3", 0], "image1": ["9", 0], "image2": ["8", 0], "prompt": "" } },
+  "12": { "class_type": "VAEEncode", "_meta": { "title": "Encode" }, "inputs": { "pixels": ["9", 0], "vae": ["3", 0] } },
+  "13": {
+    "class_type": "KSampler",
+    "_meta": { "title": "Sampler" },
+    "inputs": { "model": ["6", 0], "positive": ["10", 0], "negative": ["11", 0], "latent_image": ["12", 0], "seed": "{{seed}}", "steps": 4, "cfg": 1.0, "sampler_name": "euler", "scheduler": "simple", "denoise": 1.0 }
+  },
+  "14": { "class_type": "VAEDecode", "_meta": { "title": "Decode" }, "inputs": { "samples": ["13", 0], "vae": ["3", 0] } },
+  "15": { "class_type": "SaveImage", "_meta": { "title": "Save" }, "inputs": { "images": ["14", 0], "filename_prefix": "wardrobe/qwen" } }
+}
