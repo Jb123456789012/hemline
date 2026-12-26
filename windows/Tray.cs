@@ -41,6 +41,7 @@ namespace Hemline
         readonly List<EventWaitHandle> signals = new List<EventWaitHandle>();
         Job job;
         Process server;
+        StreamWriter log;
         Form note;
         string problem = "";
         bool ready, wanted, asking, leaving;
@@ -130,9 +131,10 @@ namespace Hemline
             ready = false;
             problem = "";
             if (wanted) Note("Opening Hemline", "The first time takes a little longer.");
-            if (File.Exists(places.Log)) File.Copy(places.Log, Path.Combine(places.Data, "hemline.old.log"), true);
             Directory.CreateDirectory(places.Data);
-            var log = new StreamWriter(places.Log, false, new UTF8Encoding(false)) { AutoFlush = true };
+            try { if (File.Exists(places.Log)) File.Copy(places.Log, Path.Combine(places.Data, "hemline.old.log"), true); }
+            catch (IOException) { } // someone is reading it, and the app matters more
+            StreamWriter log = this.log = new StreamWriter(new FileStream(places.Log, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete), new UTF8Encoding(false)) { AutoFlush = true };
             var info = new ProcessStartInfo(places.Node, "\"" + places.Starter + "\" --no-open") { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8, WorkingDirectory = places.App };
             Commands.Clean(info, Starting.Environment(places));
             var process = new Process { StartInfo = info, EnableRaisingEvents = true };
@@ -197,6 +199,8 @@ namespace Hemline
             server = null;
             if (job != null) job.Dispose();
             job = null;
+            if (log != null) lock (log) log.Dispose(); // now, because the next start uses the same file
+            log = null;
         }
 
         void Restart()
@@ -242,14 +246,17 @@ namespace Hemline
             bool works = false;
             using (var heard = new ManualResetEvent(false))
             {
-                ui.Invoke((Action)(() =>
+                try
                 {
-                    wanted = false; // the page that asked for it comes back by itself
-                    trial = good => { trial = null; works = good; heard.Set(); };
-                    Start();
-                }));
-                heard.WaitOne(180000);
-                ui.Invoke((Action)(() => trial = null));
+                    ui.Invoke((Action)(() =>
+                    {
+                        wanted = false; // the page that asked for it comes back by itself
+                        trial = good => { trial = null; works = good; heard.Set(); };
+                        Start();
+                    }));
+                    heard.WaitOne(180000);
+                }
+                finally { ui.Invoke((Action)(() => trial = null)); }
             }
             return works;
         }

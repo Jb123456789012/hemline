@@ -89,11 +89,13 @@ try {
     Confirm-That "it answers at the PC's own address" (Test-Answers "http://${address}:3000/api/health")
 
     Write-Host "Update from inside the app"
-    Publish-Pretend "99.0"
-    Restart-Hemline
-    Confirm-That "it finds the new version" ((Invoke-RestMethod "$app/api/update").newest -eq "99.0")
-    Invoke-RestMethod "$app/api/update" -Method Post | Out-Null
-    Wait-Until "the new version answers" { (Get-Update).current -eq "99.0" }
+    foreach ($next in "98.1", "98.2", "98.3", "98.4", "99.0") { # several, because a restart can go wrong now and then
+        Publish-Pretend $next
+        Restart-Hemline
+        Confirm-That "it finds version $next" ((Invoke-RestMethod "$app/api/update").newest -eq $next)
+        Invoke-RestMethod "$app/api/update" -Method Post | Out-Null
+        Wait-Until "version $next is in place" { $now = Get-Update; if ($now.phase -eq "failed") { throw $now.message }; $now.current -eq $next -and $now.phase -eq "none" }
+    }
     Wait-Until "Windows lists the new version" { (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Hemline).DisplayVersion -eq "99.0" } 20
     Publish-Pretend "99.1" -Broken
     Restart-Hemline

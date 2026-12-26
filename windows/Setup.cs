@@ -159,7 +159,7 @@ namespace Hemline
             Say("Starting the new version", 0);
             CloseApp();
             Swap();
-            if (StartApp != null && !StartApp())
+            if (StartApp != null && !Works())
             {
                 CloseApp();
                 Repair(places);
@@ -173,6 +173,12 @@ namespace Hemline
         }
 
         // --- Steps ---
+
+        bool Works()
+        {
+            try { return StartApp(); }
+            catch (Exception e) { Log("The new version didn't start: " + e); return false; }
+        }
 
         void Say(string text, long size)
         {

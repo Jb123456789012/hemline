@@ -1,10 +1,11 @@
 "use client";
 
-import { Archive, CloudSun, Gift, Heart, Images, MonitorDown, Smartphone, Sparkles, UsersRound, WandSparkles } from "lucide-react";
+import { Archive, CloudSun, Gift, HandHeart, Heart, Images, MonitorDown, Smartphone, Sparkles, UsersRound, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import { Signature } from "@/components/brand";
+import { DONATE, NAME } from "@/lib/brand";
 import { useInstall } from "@/components/service-worker";
-import { Button, Row, Sheet } from "@/components/ui";
+import { Button, buttonClass, Row, Sheet } from "@/components/ui";
 import { LookForUpdate, UpdateCard } from "@/components/update";
 import { PersonDot, useWardrobe } from "@/components/wardrobe-gate";
 import { fromKey, listed } from "@/lib/format";
@@ -63,6 +64,12 @@ export function SettingsHub() {
         <Row href="/settings/share" icon={Gift} title="Give it to a friend" detail="A copy of the app, without your things" />
       </div>
       <div className="mt-12 text-center">
+        {DONATE && (
+          <div className="mb-10">
+            <p className="mx-auto max-w-sm text-muted">{NAME} is free. If you enjoy it, you can help keep it going.</p>
+            <a href={DONATE} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "mt-3")}><HandHeart className="size-4" aria-hidden /> Donate</a>
+          </div>
+        )}
         <Signature line className="mb-3" />
         <Button variant="quiet" title="What's new" onClick={() => setNews(true)}>Version {VERSION}</Button>
         <LookForUpdate />
