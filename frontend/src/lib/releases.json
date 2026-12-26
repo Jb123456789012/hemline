@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.10",
+    "date": "2026-12-26",
+    "changes": [
+      "A Donate button at the bottom of You, for anyone who wants to help keep Hemline going"
+    ]
+  },
+  {
     "version": "1.9",
     "date": "2026-12-26",
     "changes": [

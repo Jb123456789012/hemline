@@ -3,7 +3,7 @@ export const NAME = "Hemline";
 export const LINE = "Scan it. Plan it. Wear it.";
 export const ABOUT = "Your closet, a daily stylist and virtual try-on, running on your own PC.";
 /** The page where people can give something, such as https://ko-fi.com/name. The button shows once this is filled in. */
-export const DONATE: string = "";
+export const DONATE: string = "https://ko-fi.com/jb123456789012";
 
 /**
  * A hanger drawn like a letter of the headline font: one thick arm, thin strokes and a ball at the hook.
