@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 from dotenv import dotenv_values
 
+MAC = sys.platform == "darwin"
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 ROOT_DIR = Path(os.environ.get("WARDROBE_ROOT", BACKEND_DIR.parent)).resolve()
 
@@ -28,7 +30,7 @@ DRAFTS_DIR = STORAGE_DIR / "drafts"
 WORKFLOWS_DIR = BACKEND_DIR / "workflows"
 
 HEALTHY = {"status": "ok", "app": "virtual-wardrobe"}  # how this app tells itself from others on this PC
-# Set by the Windows app (windows/Tray.cs) while phones are switched off there. Then only this PC can open the pages.
+# Set by the Windows app (windows/Tray.cs) and the Mac app (mac/App.swift) while phones are switched off there. Then only this PC can open the pages.
 PHONES_OFF = os.environ.get("HEMLINE_LOCAL") == "1"
 MAX_UPLOAD_BYTES = 40 * 1024 * 1024
 REMBG_MODEL = os.environ.get("REMBG_MODEL", "ben3")

@@ -13,6 +13,7 @@ from app import phone, share
 
 
 def test_the_setup_program_is_shared_when_there_is_one(client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(share.config, "MAC", False)
     setup = tmp_path / "Hemline.exe"
     monkeypatch.setenv("HEMLINE_SETUP", str(setup))
     assert not client.get("/api/status").json()["hasSetupFile"]
@@ -20,6 +21,15 @@ def test_the_setup_program_is_shared_when_there_is_one(client: TestClient, monke
     assert client.get("/api/status").json()["hasSetupFile"]
     answer = client.get("/api/share")
     assert answer.content == b"MZ setup" and "Hemline-Setup.exe" in answer.headers["content-disposition"]
+
+
+def test_a_mac_points_to_the_download_page_instead(client: TestClient, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setattr(share.config, "MAC", True)
+    program = tmp_path / "Hemline"
+    program.write_bytes(b"program")
+    monkeypatch.setenv("HEMLINE_SETUP", str(program))
+    status = client.get("/api/status").json()
+    assert status["mac"] and not status["hasSetupFile"]
 
 
 def test_phones_stay_out_while_they_are_switched_off(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -49,7 +59,7 @@ def test_shared_app_has_everything_it_needs_and_nothing_private(client: TestClie
         names = [name.removeprefix(f"{share.NAME}/") for name in archive.namelist()]
     for needed in ("start.bat", "install.bat", "scripts/run.mjs", "backend/app/main.py", "backend/requirements.txt", "frontend/src/app/layout.tsx", "frontend/public/sw.js", "frontend/package-lock.json"):
         assert needed in names
-    allowed = ("scripts/", "windows/", "docs/", "backend/app/", "backend/workflows/", "frontend/src/", "frontend/public/")
+    allowed = ("scripts/", "windows/", "mac/", "docs/", "backend/app/", "backend/workflows/", "frontend/src/", "frontend/public/")
     assert all(name in share._FILES or name.startswith(allowed) for name in names)
     assert "frontend/src/lib/releases.json" in names
     names = [name for name in names if not name.startswith(("frontend/public/looks/", "docs/"))]  # pictures that come with the app

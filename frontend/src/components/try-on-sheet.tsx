@@ -115,7 +115,7 @@ export function TryOnSheet({ outfit, onClose }: { outfit: Outfit; onClose: () =>
           {needsPhoto && (
             <div>
               <p className="text-lg font-semibold">First, a photo of you</p>
-              <p className="mt-1 mb-4 text-muted">Head to toe, facing the camera, on your own. It never leaves this PC.</p>
+              <p className="mt-1 mb-4 text-muted">Head to toe, facing the camera, on your own. It never leaves this computer.</p>
               <input ref={camera} type="file" accept="image/*" hidden onChange={(event) => void addPhoto(event)} />
               <Button variant="primary" className="w-full" busy={adding} icon={<ImagePlus className="size-5" aria-hidden />} onClick={() => camera.current?.click()}>Add a photo</Button>
             </div>

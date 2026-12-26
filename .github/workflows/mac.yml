@@ -1,0 +1,68 @@
+# Builds Hemline for Mac and tries it on GitHub's own Macs. It publishes nothing.
+name: Try Hemline for Mac
+on:
+  push:
+    branches: [mac]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build
+        shell: bash
+        run: mkdir -p dist && bash mac/build.sh 2>&1 | tee dist/build.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: Hemline-Mac
+          path: dist
+  try:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: Hemline-Mac
+          path: dist
+      - name: Install it and try it
+        shell: bash
+        run: mkdir -p logs && bash mac/try.sh 2>&1 | tee logs/try.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: logs-${{ matrix.os }}
+          path: logs
+  # Only while the Mac version is being made: puts the logs on a branch of their own, where they can be read. Remove before merging.
+  results:
+    needs: [build, try]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: /tmp/results
+      - run: |
+          rm -rf /tmp/results/Hemline-Mac/stage-mac
+          git checkout --orphan mac-results && git rm -rfq . && git clean -fdxq && cp -R /tmp/results/. .
+          echo "${{ github.sha }} build: ${{ needs.build.result }}, try: ${{ needs.try.result }}" > result.txt
+          git config user.name github-actions && git config user.email github-actions@github.com
+          git add -A && git commit -qm "Results" && git push -f origin mac-results

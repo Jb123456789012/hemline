@@ -51,7 +51,7 @@ async def turn_on_secure_address(port: Annotated[int, Query(ge=1, le=65535)] = 3
 
 @router.post("/phone/allow", status_code=204)
 async def let_phones_in() -> None:
-    """Passes the wish on to the Windows app, which asks at the PC and then restarts this one. See windows/Tray.cs."""
+    """Passes the wish on to the Windows or Mac app, which restarts this one. Windows asks at the PC first."""
     program = os.environ.get("HEMLINE_SETUP")
     if not (config.PHONES_OFF and program and Path(program).is_file()):
         raise HTTPException(409, "Phones can already open the app.")

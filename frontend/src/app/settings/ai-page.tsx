@@ -95,7 +95,7 @@ function Providers({ settings, onSettings, save }: CardProps) {
 const TITLES: Record<Provider, string> = {
   gemini: "Google Gemini",
   openrouter: "OpenRouter",
-  lmstudio: "LM Studio on this PC",
+  lmstudio: "LM Studio on this computer",
 };
 
 function summary(provider: Provider, settings: Settings): string {

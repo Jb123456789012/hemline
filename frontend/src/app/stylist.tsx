@@ -259,7 +259,7 @@ function Choosing() {
         <Mark className="hanger sway w-11 text-accent" />
         {around ? `Building looks around your ${nameInText(around)}` : "Looking through your closet"}
       </p>
-      <p className="mt-1.5 min-h-[1.5em] text-muted">{status?.aiReady && "Usually a few seconds. An AI on your own PC can take a few minutes."}</p>
+      <p className="mt-1.5 min-h-[1.5em] text-muted">{status?.aiReady && "Usually a few seconds. An AI on your own computer can take a few minutes."}</p>
     </section>
   );
 }

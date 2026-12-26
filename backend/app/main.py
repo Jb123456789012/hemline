@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import asyncio
 
-# Use the Windows certificate store. Antivirus and work networks often re-sign HTTPS
+# Use the certificates that Windows or the Mac trusts. Antivirus and work networks often re-sign HTTPS
 # traffic, and Python's bundled certificates reject that.
 import truststore
 

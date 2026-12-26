@@ -86,6 +86,7 @@ async def status(request: Request, session: Db, person_id: PersonId) -> dict[str
         "version": share.version(),
         "hasSetupFile": share.setup_file() is not None,
         "phonesOff": config.PHONES_OFF,
+        "mac": config.MAC,
         "aiReady": any(ready.values()),
         "providers": ready,
         "itemCount": session.query(ClothingItem).filter(ClothingItem.person_id == person_id).count(),

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import ipaddress
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -16,7 +17,7 @@ import psutil
 from . import config
 
 _TAILSCALE_RANGE = ipaddress.ip_network("100.64.0.0/10")
-_VIRTUAL = re.compile("vethernet|virtualbox|vmware|docker|wsl|hyper-v", re.I)
+_VIRTUAL = re.compile("vethernet|virtualbox|vmware|docker|wsl|hyper-v|^bridge|^vmenet", re.I)
 _HTTPS_PORTS = (443, 8443, 10000, 10443)
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
@@ -45,12 +46,25 @@ class SecureError(Exception):
         self.link = link
 
 
+_TAILSCALE_PLACES = (
+    ("/Applications/Tailscale.app/Contents/MacOS/Tailscale", "/usr/local/bin/tailscale", "/opt/homebrew/bin/tailscale")
+    if config.MAC
+    else (r"C:\Program Files\Tailscale\tailscale.exe",)
+)
+
+
+def _tailscale_program() -> str | None:
+    # On a Mac the app itself is also the command, once TAILSCALE_BE_CLI says so.
+    found = shutil.which("tailscale")
+    return next((place for place in ((found,) if found else _TAILSCALE_PLACES) if Path(place).exists()), None)
+
+
 def _tailscale(*arguments: str, timeout: float = 4) -> str:
-    program = shutil.which("tailscale") or r"C:\Program Files\Tailscale\tailscale.exe"
-    if not Path(program).exists():
-        raise SecureError("Tailscale isn't installed on this PC.")
+    program = _tailscale_program()
+    if program is None:
+        raise SecureError("Tailscale isn't installed on this computer.")
     try:
-        answer = subprocess.run([program, *arguments], capture_output=True, timeout=timeout, creationflags=_NO_WINDOW)
+        answer = subprocess.run([program, *arguments], capture_output=True, timeout=timeout, creationflags=_NO_WINDOW, env={**os.environ, "TAILSCALE_BE_CLI": "1"})
         said, failed = answer.stdout + b"\n" + answer.stderr, answer.returncode != 0
     except subprocess.TimeoutExpired as exc:  # it waits for the page it asks to open
         said, failed = (exc.stdout or b"") + b"\n" + (exc.stderr or b""), True
@@ -79,7 +93,7 @@ def turn_on_secure(port: int) -> None:
     taken = {str(number) for number in config.get("TCP") or {}}
     free = next((number for number in _HTTPS_PORTS if str(number) not in taken), None)
     if free is None:
-        raise SecureError("Other apps on this PC already use all of Tailscale's usual secure addresses.")
+        raise SecureError("Other apps on this computer already use all of Tailscale's usual secure addresses.")
     _tailscale("serve", "--bg", f"--https={free}", f"http://127.0.0.1:{port}", timeout=10)
     if not _secure_urls(port, _serve_config()):
         raise SecureError("Tailscale took the setting, but the address isn't there yet. Try again in a minute.")
@@ -114,6 +128,8 @@ def addresses(port: int) -> list[Address]:
                 continue
             if address.is_loopback or address.is_link_local:
                 continue
+            if name.startswith("utun") and address not in _TAILSCALE_RANGE:
+                continue  # another VPN on a Mac
             url = f"http://{address}:{port}"
             (away if address in _TAILSCALE_RANGE else home).append(url)
     urls += [("wifi", url) for url in home] + [("tailscale", url) for url in away]

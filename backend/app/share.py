@@ -12,6 +12,7 @@ import zipfile
 from collections.abc import Iterator
 from pathlib import Path
 
+from . import config
 from .config import BACKEND_DIR
 
 APP_DIR = BACKEND_DIR.parent  # where the code is, whatever folder the data is kept in
@@ -20,7 +21,7 @@ _FILES = (
     "install.bat", "start.bat", "reset-password.bat", "README.md", ".env.example", "package.json", "backend/requirements.txt", "backend/constraints.txt", "backend/windows-runtime.txt",
     "frontend/package.json", "frontend/package-lock.json", "frontend/next.config.ts", "frontend/tsconfig.json",
 )
-_FOLDERS = ("scripts", "windows", "docs", "backend/app", "backend/workflows", "frontend/src", "frontend/public")
+_FOLDERS = ("scripts", "windows", "mac", "docs", "backend/app", "backend/workflows", "frontend/src", "frontend/public")
 
 
 def version() -> str:
@@ -33,6 +34,8 @@ def version() -> str:
 
 def setup_file() -> Path | None:
     """The setup program, if this PC has the one for this version. The installed app is a copy of it."""
+    if config.MAC:
+        return None  # the page gives the address to download it from instead
     if installed := os.environ.get("HEMLINE_SETUP"):
         path = Path(installed)
         return path if path.is_file() else None

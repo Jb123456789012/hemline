@@ -228,6 +228,8 @@ async def survey(client: httpx.AsyncClient, settings: Settings) -> Survey:
         result.problem = f"ComfyUI at {settings.comfyUiUrl} is on another computer, so it has to be set up there."
     elif running and install is None:
         result.problem = "ComfyUI is running, but its folder couldn't be found. Close it and check again."
+    elif config.MAC:
+        result.problem = "Realistic try-on and smoothing don't work on a Mac yet. The collage preview does."
     elif install is None and not WINDOWS:
         result.problem = "Automatic installation works on Windows only. Install ComfyUI yourself, then check again."
     elif result.gpu is None:

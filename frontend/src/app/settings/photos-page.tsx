@@ -40,7 +40,7 @@ export function PhotosPage() {
   }
 
   return (
-    <Section title="My photos" intro="Looks are tried on in these. They never leave this PC.">
+    <Section title="My photos" intro="Looks are tried on in these. They never leave this computer.">
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={add} />
       {photos.length > 0 && (
         <ul className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">

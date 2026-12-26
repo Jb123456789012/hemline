@@ -13,7 +13,7 @@ import { Section } from "./section";
 const WHERE: Record<PhoneAddress["kind"], { label: string; detail: string }> = {
   secure: { label: "Anywhere", detail: "Works at home and away, on phones that have Tailscale turned on." },
   tailscale: { label: "Anywhere", detail: "Works at home and away, on phones that have Tailscale turned on." },
-  wifi: { label: "At home", detail: "Works while the phone is on the same Wi-Fi as this PC." },
+  wifi: { label: "At home", detail: "Works while the phone is on the same Wi-Fi as this computer." },
 };
 
 /** The port the app itself is on. The secure address has another one. */
@@ -67,9 +67,9 @@ export function PhonePage() {
   const others = addresses.filter((address) => address.kind === "wifi" && address !== shown);
 
   return (
-    <Section title="On your phone" intro={shown ? "Point your phone's camera at the code and tap the link. Everything stays on this PC, so keep it on while you use the app." : undefined}>
+    <Section title="On your phone" intro={shown ? "Point your phone's camera at the code and tap the link. Everything stays on this computer, so keep it on while you use the app." : undefined}>
       {!shown ? (
-        status?.phonesOff ? <LetPhonesIn onDone={load} /> : <p className="text-muted">This PC isn&apos;t connected to a network right now.</p>
+        status?.phonesOff ? <LetPhonesIn mac={status.mac} onDone={load} /> : <p className="text-muted">This computer isn&apos;t connected to a network right now.</p>
       ) : (
         <div className="grid items-start gap-8 md:grid-cols-[auto_1fr]">
           <div className="mx-auto w-full max-w-72">
@@ -104,7 +104,7 @@ export function PhonePage() {
                   )}
                 </>
               ) : (
-                <p className="mt-2 text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, which this PC gets from Tailscale. See below.</p>
+                <p className="mt-2 text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, which this computer gets from Tailscale. See below.</p>
               )}
             </div>
             <div>
@@ -116,14 +116,14 @@ export function PhonePage() {
             </div>
             <div>
               <h2 className="text-2xl font-medium">If it doesn&apos;t open</h2>
-              <p className="mt-2 text-muted">Check that the phone is on the same Wi-Fi. If Windows asks whether Node.js may use the network, choose Allow.</p>
+              <p className="mt-2 text-muted">Check that the phone is on the same Wi-Fi. If {status?.mac ? "the Mac" : "Windows"} asks whether Node.js may use the network, choose Allow.{status?.mac && " A Mac that is asleep doesn't answer."}</p>
             </div>
             <div>
               <h2 className="text-2xl font-medium">Use it away from home</h2>
               <p className="mt-2 text-muted">
                 {choices.some((address) => address.kind !== "wifi")
                   ? "Tailscale is on, so choose Anywhere above. The phone needs the Tailscale app, signed in to the same account."
-                  : "Install Tailscale, which is free for personal use, on this PC and on the phone, and sign in to the same account on both. A second code then appears here."}
+                  : "Install Tailscale, which is free for personal use, on this computer and on the phone, and sign in to the same account on both. A second code then appears here."}
               </p>
             </div>
           </div>
@@ -134,7 +134,7 @@ export function PhonePage() {
 }
 
 /** For the installed app, which starts closed to phones when Windows' question about them was turned down. */
-function LetPhonesIn({ onDone }: { onDone: () => Promise<void> }) {
+function LetPhonesIn({ mac, onDone }: { mac: boolean; onDone: () => Promise<void> }) {
   const { fail } = useToast();
   const [waiting, setWaiting] = useState(false);
 
@@ -153,9 +153,9 @@ function LetPhonesIn({ onDone }: { onDone: () => Promise<void> }) {
 
   return (
     <div className="max-w-prose">
-      <p className="text-muted">Only this PC can open {NAME} right now. To use it on your phone, let the phones on your own Wi-Fi in.</p>
+      <p className="text-muted">Only this computer can open {NAME} right now. To use it on your phone, let the phones on your own Wi-Fi in.</p>
       <Button variant="primary" className="mt-5" icon={<Smartphone className="size-4" aria-hidden />} onClick={() => api.letPhonesIn().then(() => setWaiting(true)).catch(fail)}>Let my phone in</Button>
-      {waiting && <p role="status" className="mt-4 text-muted">Look for the {NAME} window on this PC, press Continue, and choose Yes. The code then appears here.</p>}
+      {waiting && <p role="status" className="mt-4 text-muted">{mac ? `${NAME} restarts, which takes a few seconds.` : `Look for the ${NAME} window on this computer, press Continue, and choose Yes.`} The code then appears here.</p>}
     </div>
   );
 }

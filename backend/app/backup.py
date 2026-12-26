@@ -29,7 +29,7 @@ _SHARED_SETTINGS = ("weatherLat", "weatherLon", "weatherLocationName", "tempUnit
 _SETTINGS = "AppSettings"
 _UPLOAD = re.compile(r"[0-9a-f]{32}")
 NOT_A_BACKUP = "That file isn't a Hemline backup."
-NO_ROOM = "There isn't enough free disk space on the PC for that backup."
+NO_ROOM = "There isn't enough free disk space on the computer for that backup."
 
 
 class BackupError(RuntimeError):

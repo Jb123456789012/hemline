@@ -92,6 +92,7 @@ def test_only_a_real_comfyui_is_recognized(tmp_path: Path) -> None:
 
 
 def test_setup_adds_only_what_is_missing(server: FileServer, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(comfy_setup.config, "MAC", False)
     install = portable(tmp_path / "ComfyUI")
     (install.base / "custom_nodes" / "ComfyUI-GGUF").mkdir(parents=True)
     (install.base / "custom_nodes" / "ComfyUI-GGUF" / "nodes.py").touch()
@@ -142,8 +143,15 @@ def test_setup_adds_only_what_is_missing(server: FileServer, tmp_path: Path, mon
 def test_unsuitable_pc_is_told_before_downloading(
     client: Any, monkeypatch: pytest.MonkeyPatch, gpu: Gpu | None, expected: str
 ) -> None:
+    monkeypatch.setattr(comfy_setup.config, "MAC", False)
     monkeypatch.setattr(comfy_setup, "nvidia_gpu", lambda: gpu)
     assert expected in client.get("/api/comfyui/setup").json()["problem"]
+    assert client.post("/api/comfyui/setup").status_code == 409
+
+
+def test_a_mac_is_told_that_try_on_comes_later(client: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(comfy_setup.config, "MAC", True)
+    assert "Mac" in client.get("/api/comfyui/setup").json()["problem"]
     assert client.post("/api/comfyui/setup").status_code == 409
 
 

@@ -1,7 +1,7 @@
-"""New versions: finds them on the app's own Releases page, fetches the new app files and hands them to the Windows app.
+"""New versions: finds them on the app's own Releases page, fetches the new app files and hands them to the Windows or Mac app.
 
-Only for the app that Hemline Setup installed. The Windows program on the PC puts the files in place (windows/Tray.cs
-and Setup.cs) and stays the same itself. It says how far it is in a small file, because this server is restarted along
+Only for the installed app. The Windows program (windows/Tray.cs and Setup.cs) or the Mac one (mac/App.swift and
+Installer.swift) puts the files in place and stays the same itself. It says how far it is in a small file, because this server is restarted along
 the way. When a new version can't do without a newer Windows program, people are asked to get the setup file again.
 """
 from __future__ import annotations
@@ -27,8 +27,8 @@ log = logging.getLogger(__name__)
 PROJECT = "Jb123456789012/hemline"
 # Another address only for trying an update out, see docs/developers.md.
 RELEASES = os.environ.get("HEMLINE_RELEASES", f"https://api.github.com/repos/{PROJECT}/releases/latest")
-FILE = f"Hemline-update-{os.environ.get('HEMLINE_EDITION', '1')}.zip"
-SETUP_FILE = "Hemline-Setup.exe"
+FILE = f"Hemline-update-{'mac-' if config.MAC else ''}{os.environ.get('HEMLINE_EDITION', '1')}.zip"
+SETUP_FILE = "Hemline.dmg" if config.MAC else "Hemline-Setup.exe"
 SETUP_ADDRESS = f"https://github.com/{PROJECT}/releases/latest/download/{SETUP_FILE}"
 FOLDER = config.ROOT_DIR / "update"
 PACKAGE = FOLDER / "app.zip"
@@ -39,7 +39,7 @@ AFTER_A_FAILURE = 1800
 AT_LEAST = 30  # seconds between two looks, also when someone presses the button
 STARTS_WITHIN = 120
 IS_SILENT_AFTER = 60
-OFFLINE = "Hemline couldn't look for a new version. Check that the PC is on the internet, then try again."
+OFFLINE = "Hemline couldn't look for a new version. Check that the computer is on the internet, then try again."
 STOPPED = "The update stopped halfway. Hemline still works as before. Try again."
 
 
@@ -150,7 +150,7 @@ class Updates:
         if release is None:
             raise UpdateError("You already have the newest version.")
         if not release.url:
-            raise UpdateError("This version needs the setup file. Download it on the PC and open it.")
+            raise UpdateError("This version needs the setup file. Download it on the computer, open it and drag Hemline to Applications." if config.MAC else "This version needs the setup file. Download it on the computer and open it.")
         NOTE.unlink(missing_ok=True)
         self.state = State("downloading", message="Downloading the new version")
         self._task = asyncio.create_task(self._run(release, installed))
@@ -170,7 +170,7 @@ class Updates:
             self.state = State("failed", message=str(exc))
         except (httpx.HTTPError, OSError) as exc:
             log.warning("The update failed: %s", exc)
-            self.state = State("failed", message="The download stopped. Check that the PC is on the internet, then try again.")
+            self.state = State("failed", message="The download stopped. Check that the computer is on the internet, then try again.")
 
     async def _fetch(self, release: Release) -> None:
         FOLDER.mkdir(parents=True, exist_ok=True)

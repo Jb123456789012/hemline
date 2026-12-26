@@ -23,6 +23,7 @@ const isBusy = (update: Update) => update.phase === "downloading" || update.phas
 export function UpdateCard({ canWait = false, className = "" }: { canWait?: boolean; className?: string }) {
   const { fail } = useToast();
   const { data: update } = useStore("update");
+  const mac = useStore("status").data?.mac ?? false;
   const [later, setLater] = useState<string | null>(() => (typeof window === "undefined" ? null : localStorage.getItem(LATER)));
   const [starting, setStarting] = useState(false);
   const [silentSince, setSilentSince] = useState<number | null>(null);
@@ -74,7 +75,7 @@ export function UpdateCard({ canWait = false, className = "" }: { canWait?: bool
                 <div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${restarting ? 100 : Math.max(3, update.progress * 100)}%` }} />
               </div>
               <p role="status" className="mt-3">
-                {!restarting ? `${update.message}. You can keep using ${NAME}.` : Date.now() - silentSince < PATIENCE ? `Restarting ${NAME}. This page comes back by itself.` : `This takes longer than it should. On the PC, open ${NAME} with the hanger on the desktop.`}
+                {!restarting ? `${update.message}. You can keep using ${NAME}.` : Date.now() - silentSince < PATIENCE ? `Restarting ${NAME}. This page comes back by itself.` : `This takes longer than it should. On the computer, open ${NAME} ${mac ? "from Applications" : "with the hanger on the desktop"}.`}
               </p>
             </>
           ) : (
@@ -82,7 +83,7 @@ export function UpdateCard({ canWait = false, className = "" }: { canWait?: bool
               {update.phase === "failed" ? <p role="alert" className="mt-1">{update.message}</p> : update.changes.length > 0 ? (
                 <ul className="mt-2 list-disc space-y-1 pl-5">{update.changes.slice(0, 4).map((change) => <li key={change}>{change}</li>)}</ul>
               ) : null}
-              {update.setupFile && <p className="mt-3">This one needs the setup file. Download it on the PC and open it. Your clothes and settings stay.</p>}
+              {update.setupFile && <p className="mt-3">This one needs the setup file. Download it on the computer and open it{mac && `, then drag ${NAME} to Applications`}. Your clothes and settings stay.</p>}
               <div className="mt-4 flex flex-wrap gap-2.5">
                 {update.setupFile ? <a href={update.setupFile} className={buttonClass("primary")}>Download it</a> : <Button variant="primary" busy={starting} onClick={() => void start()}>{update.phase === "failed" ? "Try again" : "Update now"}</Button>}
                 {canWait && <Button variant="quiet" onClick={putOff}>Later</Button>}

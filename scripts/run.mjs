@@ -13,7 +13,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const backend = join(root, "backend");
 const frontend = join(root, "frontend");
 const windows = process.platform === "win32";
-// Installed by Hemline-Setup.exe: already built, with its own Python and Node.js, and watched by windows/Tray.cs.
+const mac = process.platform === "darwin";
+// The installed app: already built, with its own Python and Node.js, and watched by windows/Tray.cs or mac/App.swift.
 const installed = existsSync(join(frontend, "server.js"));
 const python = process.env.HEMLINE_PYTHON ?? join(backend, ".venv", windows ? "Scripts/python.exe" : "bin/python");
 const next = join(frontend, "node_modules", "next", "dist", "bin", "next");
@@ -34,7 +35,14 @@ function stop(code) {
     if (windows) spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { stdio: "ignore" });
     else child.kill("SIGTERM");
   }
-  process.exit(code);
+  const alive = () => children.filter((child) => child.pid && child.exitCode === null && child.signalCode === null);
+  if (windows || !alive().length) process.exit(code);
+  // They get a moment to finish. The next start needs their ports, so none may stay behind.
+  const began = Date.now();
+  setInterval(() => {
+    if (alive().length && Date.now() - began > 5000) for (const child of alive()) child.kill("SIGKILL");
+    if (!alive().length) process.exit(code);
+  }, 50);
 }
 
 function fail(message) {
@@ -43,6 +51,7 @@ function fail(message) {
 }
 
 function start(name, command, args, cwd, env = {}) {
+  if (stopping) return;
   const child = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "inherit", "inherit"] });
   child.on("error", (error) => fail(`The ${name} could not start: ${error.message}`));
   child.on("exit", (code) => !stopping && fail(`The ${name} stopped unexpectedly (code ${code}). The messages above say why.`));
@@ -98,6 +107,7 @@ async function waitFor(url, name) {
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   fail(`The ${name} did not answer within three minutes.`);
+  await new Promise(() => {}); // until everything has stopped
 }
 
 function phoneAddresses() {
@@ -117,12 +127,18 @@ process.on("SIGINT", () => stop(0));
 process.on("SIGTERM", () => stop(0));
 process.on("SIGHUP", () => stop(0));
 
+// A Mac doesn't end these programs when the Mac app that started them crashes, so they watch it themselves.
+if (mac && process.env.HEMLINE_SETUP) {
+  const parent = process.ppid;
+  setInterval(() => process.ppid !== parent && stop(0), 1000).unref();
+}
+
 if (process.argv.includes("--check-closed")) {
   // Setup replaces files that a running app has open.
   if (await isRunning()) fail("Hemline is open. Close its window, then run this again.");
   process.exit(0);
 }
-if (!existsSync(python) || !(installed || existsSync(next))) fail(installed ? "Some of Hemline's files are missing. Run Hemline-Setup.exe again." : "The app isn't installed yet. Run install.bat first.");
+if (!existsSync(python) || !(installed || existsSync(next))) fail(installed ? `Some of Hemline's files are missing. ${mac ? "Download Hemline again and drag it to Applications." : "Run Hemline-Setup.exe again."}` : "The app isn't installed yet. Run install.bat first.");
 if (await isRunning()) {
   console.log("\nHemline is already running in another window. Opening it.\n");
   openBrowser();
@@ -130,14 +146,14 @@ if (await isRunning()) {
 }
 for (const [port, name] of [[WEB_PORT, "app"], [API_PORT, "backend"]]) {
   if (await portIsFree(port)) continue;
-  fail(`Port ${port}, which the ${name} needs, is in use by another program. Close that program, or restart the PC, and try again.`);
+  fail(`Port ${port}, which the ${name} needs, is in use by another program. Close that program, or restart the computer, and try again.`);
 }
 if (!dev && !installed) buildIfNeeded();
 
 start(
   "backend",
   python,
-  ["-m", "uvicorn", "app.main:app", "--host", HOST, "--port", String(API_PORT), "--no-access-log", ...(dev ? ["--reload", "--reload-dir", "app"] : [])],
+  ["-m", "uvicorn", "app.main:app", "--host", mac ? "127.0.0.1" : HOST, "--port", String(API_PORT), "--no-access-log", ...(dev ? ["--reload", "--reload-dir", "app"] : [])],
   backend,
   { PYTHONUTF8: "1" },
 );
@@ -149,7 +165,7 @@ await waitFor(`http://127.0.0.1:${WEB_PORT}/api/health`, "frontend");
 const { lan, tailscale } = phoneAddresses();
 const line = "-".repeat(60);
 console.log(`\n${line}\nHemline is running.\n`);
-console.log(`  On this PC:          http://localhost:${WEB_PORT}`);
+console.log(`  On this computer:    http://localhost:${WEB_PORT}`);
 if (HOST !== "127.0.0.1") for (const address of lan) console.log(`  Phone, same Wi-Fi:   http://${address}:${WEB_PORT}`);
 if (HOST !== "127.0.0.1") for (const address of tailscale) console.log(`  Phone, Tailscale:    http://${address}:${WEB_PORT}`);
 if (!installed) console.log(`\nKeep this window open. Press Ctrl+C or close it to stop.\n${line}\n`);

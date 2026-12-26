@@ -329,8 +329,10 @@ export interface Status {
   version: string;
   /** Whether "Give it to a friend" hands over the setup program. Otherwise it's a zip of the source. */
   hasSetupFile: boolean;
-  /** Only this PC can open the app. Switched in the Windows app, by the clock. */
+  /** Only this computer can open the app. Switched in the Windows app, by the clock, or the Mac app, in the menu bar. */
   phonesOff: boolean;
+  /** It runs on a Mac. The page itself may be open on a phone. */
+  mac: boolean;
   aiReady: boolean;
   providers: Record<Provider, boolean>;
   itemCount: number;

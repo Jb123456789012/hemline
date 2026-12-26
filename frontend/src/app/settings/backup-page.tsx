@@ -33,7 +33,7 @@ export function BackupPage() {
   }
 
   return (
-    <Section title="Backup" intro="One file with everyone's clothes, photos, looks, plans and trips. Keep it on another drive, or use it to move to a new PC.">
+    <Section title="Backup" intro="One file with everyone's clothes, photos, looks, plans and trips. Keep it on another drive, or use it to move to a new computer.">
       <div className="space-y-9">
         <div>
           <a href="/api/backup" download className={buttonClass("primary", "w-full sm:w-auto")}><Download className="size-5" aria-hidden /> Download a backup</a>

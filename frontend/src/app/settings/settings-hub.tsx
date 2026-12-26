@@ -31,7 +31,7 @@ export function SettingsHub() {
   if (!wardrobe?.session.person) return null;
   const { person, people, hasPassword } = wardrobe.session;
 
-  const ai = !status || !settings ? "" : !status.aiReady ? "Not connected. The built-in stylist does the choosing" : status.providers.gemini ? "Google Gemini is connected" : status.providers.openrouter ? "OpenRouter is connected" : "Running on this PC";
+  const ai = !status || !settings ? "" : !status.aiReady ? "Not connected. The built-in stylist does the choosing" : status.providers.gemini ? "Google Gemini is connected" : status.providers.openrouter ? "OpenRouter is connected" : "Running on this computer";
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -54,13 +54,13 @@ export function SettingsHub() {
       <div className={GROUP}>
         <Row href="/settings/ai" icon={Sparkles} title="AI helper" detail={ai || "\u00a0"} />
         <Row href="/settings/weather" icon={CloudSun} title="Weather" detail={!settings ? "\u00a0" : settings.weatherLocationName ? `${settings.weatherLocationName.split(",")[0]}, in °${settings.tempUnit}` : "Set your city"} />
-        <Row href="/settings/tryon" icon={WandSparkles} title="Try-on and flattening" detail={!settings ? "\u00a0" : settings.vtonMode === "mock" ? "Collage beside your photo" : "Photorealistic, on this PC"} />
+        <Row href="/settings/tryon" icon={WandSparkles} title="Try-on and flattening" detail={!settings ? "\u00a0" : settings.vtonMode === "mock" ? "Collage beside your photo" : "Photorealistic, on this computer"} />
         <Row href="/settings/people" icon={UsersRound} title="People and password" detail={`${count(people.length, "person", "people")}, ${hasPassword ? "password on" : "no password"}`} />
       </div>
       <div className={`mt-3 ${GROUP}`}>
         <Row href="/settings/phone" icon={Smartphone} title="Open on your phone" detail="Scan a code with its camera" />
         {install && <Row icon={MonitorDown} title="Install the app here" detail="Its own window and icon, without the browser" onClick={() => void install()} />}
-        <Row href="/settings/backup" icon={Archive} title="Backup" detail="Keep a copy, or move to another PC" />
+        <Row href="/settings/backup" icon={Archive} title="Backup" detail="Keep a copy, or move to another computer" />
         <Row href="/settings/share" icon={Gift} title="Give it to a friend" detail="A copy of the app, without your things" />
       </div>
       <div className="mt-12 text-center">
@@ -74,9 +74,9 @@ export function SettingsHub() {
         <Button variant="quiet" title="What's new" onClick={() => setNews(true)}>Version {VERSION}</Button>
         <LookForUpdate />
         {status?.version && status.version !== VERSION && (update?.installed ? (
-          <p className="text-sm text-muted">The PC has version {status.version}. <button type="button" className="font-semibold text-accent underline underline-offset-4" onClick={() => window.location.reload()}>Show it here</button></p>
+          <p className="text-sm text-muted">The computer has version {status.version}. <button type="button" className="font-semibold text-accent underline underline-offset-4" onClick={() => window.location.reload()}>Show it here</button></p>
         ) : (
-          <p className="text-sm text-muted">Version {status.version} is ready. Restart the app on the PC to get it.</p>
+          <p className="text-sm text-muted">Version {status.version} is ready. Restart the app on the computer to get it.</p>
         ))}
       </div>
       {news && (
