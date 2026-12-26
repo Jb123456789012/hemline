@@ -61,13 +61,13 @@ export function SettingsHub() {
         <Row href="/settings/tour" icon={Compass} title={`How ${NAME} works`} detail="A tour in about a minute" />
         <Row href="/settings/phone" icon={Smartphone} title="Open on your phone" detail="Scan a code with its camera" />
         {install && <Row icon={MonitorDown} title="Install the app here" detail="Its own window and icon, without the browser" onClick={() => void install()} />}
-        <Row href="/settings/backup" icon={Archive} title="Backup" detail="Keep a copy, or move to another PC" />
-        <Row href="/settings/share" icon={Gift} title="Give it to a friend" detail="A copy of the app, without your things" />
+        <Row href="/settings/backup" icon={Archive} title="Backup" detail="Keep a copy, or move PCs" />
+        <Row href="/settings/share" icon={Gift} title="Give it to a friend" detail="The app, without your things" />
       </div>
       <div className="mt-12 text-center">
         {DONATE && (
           <div className="mb-10">
-            <p className="mx-auto max-w-sm text-muted">{NAME} is free. If you enjoy it, you can help keep it going.</p>
+            <p className="mx-auto max-w-sm text-balance text-muted">{NAME} is free. If you enjoy it, you can help keep it going.</p>
             <a href={DONATE} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "mt-3")}><HandHeart className="size-4" aria-hidden /> Donate</a>
           </div>
         )}

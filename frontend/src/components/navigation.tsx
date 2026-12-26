@@ -52,8 +52,8 @@ export function Navigation() {
   const here = tapped.from === pathname ? tapped.index : tabOf(pathname);
 
   return (
-    <header className="bar pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:pointer-events-auto md:sticky md:top-0 md:bottom-auto md:bg-canvas md:px-0 md:pb-0">
-      <div className="mx-auto flex max-w-7xl items-center justify-between md:px-8 md:py-3">
+    <header className="bar pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-(--under-bar) md:pointer-events-auto md:sticky md:top-0 md:bottom-auto md:bg-canvas md:px-0 md:pb-0">
+      <div className="relative mx-auto flex max-w-7xl items-center justify-between md:px-8 md:py-3">
         <Link href="/" className="group hidden min-h-11 items-center md:flex">
           <Logo />
         </Link>

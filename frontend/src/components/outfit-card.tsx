@@ -72,7 +72,7 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
 
   return (
     <article className="rise flex flex-col" style={{ "--wait": `${wait}ms` } as CSSProperties}>
-      <div className="stage relative h-[min(58dvh,33rem)] min-h-80 overflow-hidden rounded-[1.75rem] lg:h-[31rem]" style={cloth(lookColor(outfit))}>
+      <div className="stage relative h-[var(--look,clamp(20rem,100svh-var(--bar-top)-16rem,33rem))] overflow-hidden rounded-[1.75rem] lg:h-[var(--look,31rem)]" style={cloth(lookColor(outfit))}>
         {onYou && tryOn.image ? (
           !tryOn.isOpen && (
             <ViewTransition name={`tryon-${outfit.id}`} share={CARRY_PHOTO} default="none">

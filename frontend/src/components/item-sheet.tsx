@@ -92,9 +92,10 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
 
   return (
     <Sheet title={itemName(item)} onClose={() => (edited ? setAsking("leave") : onClose())} wide>
-      <div className="grid gap-6 *:min-w-0 sm:grid-cols-[1.1fr_1fr] sm:gap-8">
-        <div>
-          <div className="stage relative aspect-square rounded-3xl sm:aspect-[4/5]" style={cloth(item.primaryColor)}>
+      {/* On a phone everything is in one column, with what you do most right under the picture. */}
+      <div className="grid gap-5 *:min-w-0 sm:grid-cols-[1.1fr_1fr] sm:gap-8">
+        <div className="max-sm:contents">
+          <div className={`stage relative min-w-0 rounded-3xl max-sm:order-1 sm:aspect-[4/5] ${editing ? "max-sm:h-36" : "max-sm:h-[clamp(11rem,38svh,22rem)]"}`} style={cloth(item.primaryColor)}>
             <ViewTransition name={from} share={CARRY} default="none">
               {/* The small picture is already loaded, so it stands in until the sharp one is. */}
               <div className="absolute inset-6 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url("${item.thumbUrl}")` }}>
@@ -107,17 +108,17 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
           {item.hasFlat && (
             <Segmented
               label="Picture"
-              className="mt-3"
+              className="max-sm:order-2 max-sm:-mt-2 sm:mt-3"
               value={item.showFlat ? "flat" : "photo"}
               onChange={(value) => void choose(value === "flat")}
               options={[{ value: "flat", label: "Flattened" }, { value: "photo", label: "My photo" }]}
             />
           )}
           {item.flattenFailed && !flattening && canFlatten && (
-            <p className="mt-3 text-sm text-muted">This one couldn&apos;t be flattened without changing how it looks. Try again, or scan it laid flat with the sleeves or legs spread out.</p>
+            <p className="text-sm text-muted max-sm:order-5 sm:mt-3">This one couldn&apos;t be flattened without changing how it looks. Try again, or scan it laid flat with the sleeves or legs spread out.</p>
           )}
           {/* These can change the details, so not while you are editing them. */}
-          {!editing && <div className="mt-2 flex gap-1">
+          {!editing && <div className="min-w-0 flex gap-1 max-sm:order-6 max-sm:rounded-3xl max-sm:bg-panel max-sm:p-1.5 sm:mt-2">
             {canFlatten && (
               <Tool label={flattening === "now" ? "Flattening" : flattening ? "In line" : item.hasFlat ? "Reflatten" : "Flatten"} icon={Sparkles} busy={flattening === "now" || busy === "flatten"} disabled={busy !== null || flattening !== null} onClick={() => void run("flatten", () => flatten.start([item.id]))} />
             )}
@@ -129,6 +130,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
         </div>
 
         {editing ? (
+          <div className="max-sm:order-3">
           <TagForm full initial={item} pinned="sheet" onEdit={() => setEdited(true)} onSubmit={(tags) => void save(tags)}>
             {asking === "leave" ? (
               <div className="w-full rounded-2xl bg-warn-soft p-4" role="alert">
@@ -154,10 +156,11 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
               </>
             )}
           </TagForm>
+          </div>
         ) : (
-          <div className="flex flex-col">
-            <Details item={item} />
-            <div className="mt-auto flex flex-wrap gap-2 pt-6">
+          <div className="flex flex-col max-sm:contents">
+            <div className="min-w-0 max-sm:order-4"><Details item={item} /></div>
+            <div className="min-w-0 mt-auto flex flex-wrap gap-2 max-sm:order-3 sm:pt-6">
               <Button variant="primary" className="w-full" icon={<WandSparkles className="size-4" aria-hidden />} onClick={() => onStyle(item)}>Build looks around it</Button>
               <Button className="flex-1 px-3 whitespace-nowrap" busy={busy === "wear"} aria-pressed={wornToday} title={wornToday ? "Tap to undo" : undefined} icon={wornToday ? <Check className="size-4" aria-hidden /> : undefined} onClick={() => void wear()}>
                 {wornToday ? "Worn today" : "Wear today"}

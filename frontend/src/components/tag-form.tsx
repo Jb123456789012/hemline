@@ -22,9 +22,9 @@ interface TagFormProps {
 }
 
 const PINNED = {
-  sheet: "bottom-0 -mx-5 px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:mx-0 sm:px-0 sm:pb-1",
+  sheet: "bottom-0 -mx-5 -mb-(--sheet-end) px-5 pb-(--sheet-end) sm:mx-0 sm:px-0",
   // Above the tab bar on phones.
-  page: "bottom-0 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-4",
+  page: "bottom-(--bar-top) pb-5 md:pb-4",
 } as const;
 
 const EDGE = "-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0";
@@ -125,7 +125,7 @@ export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full 
           </Field>
         </div>
       </div>
-      <div className={`sticky flex flex-wrap items-center gap-2 bg-canvas pt-3 ${PINNED[pinned]}`}>{children}</div>
+      <div className={`sticky z-1 flex flex-wrap items-center gap-2 bg-canvas pt-3 ${PINNED[pinned]}`}>{children}</div>
     </form>
   );
 }

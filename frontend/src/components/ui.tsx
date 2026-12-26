@@ -317,7 +317,7 @@ export function Sheet({ title, onClose, children, wide = false }: SheetProps) {
         onClick={(event) => {
           if (event.target === ref.current) close();
         }}
-        className={`sheet m-0 mt-auto max-h-[94dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-[1.75rem] bg-canvas p-0 text-ink sm:m-auto sm:rounded-[1.75rem] ${
+        className={`sheet m-0 mt-auto max-h-[94dvh] [--look:clamp(15rem,94svh-23rem,33rem)] w-full max-w-none scroll-pt-16 scroll-pb-24 overflow-y-auto overscroll-contain rounded-t-[1.75rem] bg-canvas p-0 text-ink dark:border-t dark:border-line sm:m-auto sm:rounded-[1.75rem] sm:dark:border ${
           wide ? "sm:max-w-4xl" : "sm:max-w-lg"
         }`}
       >
@@ -339,8 +339,13 @@ export function Sheet({ title, onClose, children, wide = false }: SheetProps) {
           </IconButton>
         </div>
         {/* The room at the top is for the outline of what comes first, which the title would cover. */}
-        <div className="px-5 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:px-7 sm:pb-7">{children}</div>
+        <div className="px-5 pt-1 pb-(--sheet-end) sm:px-7">{children}</div>
       </dialog>
     </ViewTransition>
   );
+}
+
+/** The main button of a sheet, which stays in view while the rest scrolls behind it. */
+export function SheetFoot({ children }: { children: ReactNode }) {
+  return <div className="sticky bottom-0 z-1 -mx-5 mt-2 -mb-(--sheet-end) bg-canvas px-5 pt-3 pb-(--sheet-end) sm:-mx-7 sm:px-7">{children}</div>;
 }

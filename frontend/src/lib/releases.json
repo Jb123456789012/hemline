@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.13",
+    "date": "2026-12-26",
+    "changes": [
+      "Every page of the tour fits your phone, so there is nothing to scroll",
+      "A tidier look on phones for Today, Plan, Mix and match, Add, Closet and You: buttons stay in reach and pictures fit the screen",
+      "The app opens faster, and it no longer freezes for a moment when two devices open it at once"
+    ]
+  },
+  {
     "version": "1.12",
     "date": "2026-12-26",
     "changes": [

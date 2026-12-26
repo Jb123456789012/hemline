@@ -37,7 +37,7 @@ export function Insights({ onShow }: { onShow: () => void }) {
   if (!items) return <Loading error={error} />;
   if (items.length < 3) {
     return (
-      <div className="stage rounded-[1.75rem] px-6 py-16 text-center text-[#260d13]" style={cloth("green")}>
+      <div className="stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("green")}>
         <h2 className="text-3xl font-medium">Get to know your closet</h2>
         <p className="mx-auto mt-2 mb-6 max-w-sm">With a few more pieces, this shows what you wear most, what is waiting for a turn, and what each wear costs.</p>
         <Link href="/scan" transitionTypes={["back"]} className={buttonClass("primary")}>Add clothes</Link>

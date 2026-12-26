@@ -53,16 +53,17 @@ function Progress({ steps }: { steps: Step[] }) {
 /** All of them, at the end of the tour. */
 export function StepList() {
   const steps = useFirstSteps();
-  if (!steps) return <div className="min-h-[25.5rem]" aria-busy />;
+  if (!steps) return <div className="min-h-80" aria-busy />;
   return (
-    <>
-      <p className="mb-2 text-muted">{doneOf(steps)} of {steps.length} done</p>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <p className="mb-2 text-muted max-md:short:hidden">{doneOf(steps)} of {steps.length} done</p>
       <Progress steps={steps} />
-      <ul className="mt-3 rounded-[1.75rem] bg-panel p-2">
+      {/* The rows share the height there is. */}
+      <ul className="mt-3 flex min-h-0 flex-col rounded-[1.75rem] bg-panel p-2 max-md:max-h-[25rem] max-md:flex-1">
         {steps.map((step) => (
-          <li key={step.id}>
+          <li key={step.id} className="flex min-h-12 flex-1 items-center *:min-h-0 *:py-1 md:min-h-[3.25rem] max-md:short:min-h-11 max-md:short:[&_.size-11]:size-9">
             {step.done ? (
-              <p className="flex min-h-14 items-center gap-4 px-3 py-1.5 text-muted">
+              <p className="flex items-center gap-4 px-3 text-muted">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink"><Check className="size-5" aria-hidden /></span>
                 <span><span className="sr-only">Done: </span>{step.title}</span>
               </p>
@@ -72,7 +73,7 @@ export function StepList() {
           </li>
         ))}
       </ul>
-    </>
+    </div>
   );
 }
 

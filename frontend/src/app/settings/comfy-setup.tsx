@@ -1,6 +1,6 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Download, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Notice } from "@/components/ui";
@@ -56,7 +56,7 @@ export function ComfySetupPanel({ onSettings }: { onSettings: (settings: Setting
   }
 
   if (error) return <Notice tone="bad">{error}</Notice>;
-  if (!state) return <div className="h-28 animate-pulse rounded-2xl bg-tile" />;
+  if (!state) return <p role="status" className="flex min-h-14 items-center gap-3 rounded-2xl bg-tile p-4 text-sm text-muted"><LoaderCircle className="size-4 animate-spin" aria-hidden /> Checking ComfyUI</p>;
 
   const { job } = state;
   if (job.running) {

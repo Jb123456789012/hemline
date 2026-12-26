@@ -250,7 +250,7 @@ function Clothes() {
 
 function Empty({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
-    <div className="appear stage rounded-[1.75rem] px-6 py-16 text-center text-[#260d13]" style={cloth("light blue")}>
+    <div className="appear stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("light blue")}>
       <h2 className="text-3xl font-medium">{title}</h2>
       <p className="mx-auto mt-2 mb-6 max-w-sm">{text}</p>
       {children}
@@ -263,7 +263,7 @@ function SavedLooks() {
   // A look whose heart is taken off stays until you leave, so a slip is easy to fix.
   if (!data) return <Loading error={error} />;
   const mix = (
-    <Link href="/create" transitionTypes={["forward"]} className={buttonClass("primary", "w-full sm:w-auto")}>
+    <Link href="/create" transitionTypes={["forward"]} className={buttonClass("primary", data.length ? "w-full sm:w-auto" : "")}>
       <Dices className="size-5" aria-hidden /> Mix and match
     </Link>
   );

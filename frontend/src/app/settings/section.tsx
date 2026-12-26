@@ -20,12 +20,12 @@ export interface CardProps {
 export function Section({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href="/settings" transitionTypes={["back"]} className="-ml-2 inline-flex min-h-11 items-center gap-1 pr-3 font-semibold text-accent">
+      <Link href="/settings" transitionTypes={["back"]} className="-ml-2 inline-flex min-h-11 max-md:-mt-2 items-center gap-1 pr-3 font-semibold text-accent">
         <ChevronLeft className="size-5" aria-hidden /> You
       </Link>
       <h1 className="mt-1 text-[2.75rem] leading-[1.05] font-medium md:text-6xl">{title}</h1>
       {intro && <p className="mt-3 max-w-prose text-muted">{intro}</p>}
-      <div className="mt-7">{children}</div>
+      <div className="mt-6">{children}</div>
     </div>
   );
 }

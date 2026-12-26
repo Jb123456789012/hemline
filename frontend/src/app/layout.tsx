@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <ItemProvider>
               <TryOnProvider>
                 <Navigation />
-                <main className="mx-auto w-full max-w-7xl overflow-x-clip px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(7.5rem+env(safe-area-inset-bottom))] sm:px-8 md:pt-10 md:pb-20">
+                <main className="mx-auto w-full max-w-7xl overflow-x-clip px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(var(--bar-top)+1.25rem)] sm:px-8 md:pt-10 md:pb-20">
                   {children}
                 </main>
               </TryOnProvider>

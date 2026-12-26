@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+import httpx
 from dotenv import dotenv_values
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
@@ -32,6 +33,13 @@ HEALTHY = {"status": "ok", "app": "virtual-wardrobe"}  # how this app tells itse
 PHONES_OFF = os.environ.get("HEMLINE_LOCAL") == "1"
 MAX_UPLOAD_BYTES = 40 * 1024 * 1024
 REMBG_MODEL = os.environ.get("REMBG_MODEL", "ben3")
+
+
+def patience(url: str) -> httpx.Timeout:
+    """For asking whether another program is there. Windows takes two seconds to say that nothing listens on this PC,
+    and a whole screen can be waiting for that answer."""
+    on_this_pc = httpx.URL(url).host in ("localhost", "127.0.0.1", "::1")
+    return httpx.Timeout(5, connect=0.4 if on_this_pc else 2)
 
 
 def ensure_directories() -> None:

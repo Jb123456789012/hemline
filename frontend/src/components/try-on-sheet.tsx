@@ -2,7 +2,7 @@
 
 import { Download, ImagePlus, Maximize2, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState, ViewTransition, type ChangeEvent } from "react";
+import { useRef, useState, ViewTransition, type ChangeEvent, type CSSProperties } from "react";
 import { api, errorText } from "@/lib/api";
 import { reload, useStore } from "@/lib/store";
 import type { Outfit } from "@/lib/types";
@@ -61,7 +61,8 @@ export function TryOnSheet({ outfit, onClose }: { outfit: Outfit; onClose: () =>
   return (
     <Sheet title={outfit.name} onClose={onClose} wide>
       <div className="grid gap-5 sm:grid-cols-[1.2fr_1fr] sm:gap-7">
-        <div className="stage relative flex aspect-[4/5] items-center justify-center overflow-hidden rounded-3xl text-[#260d13]" style={cloth(lookColor(outfit))}>
+        {/* On a phone the buttons below it stay in view, and before the first try-on so do your photos. */}
+        <div className={`stage relative flex items-center justify-center overflow-hidden rounded-3xl text-[#260d13] sm:aspect-[4/5] sm:h-auto ${running || image ? "h-[clamp(13rem,94svh-9.5rem-var(--note),125vw-3.125rem)]" : "h-[clamp(11rem,94svh-21.5rem-var(--note),125vw-3.125rem)]"}`} style={{ ...cloth(lookColor(outfit)), "--note": isMock ? "3.5rem" : "0rem" } as CSSProperties}>
           {running ? (
             <>
               {photo && (
@@ -94,7 +95,7 @@ export function TryOnSheet({ outfit, onClose }: { outfit: Outfit; onClose: () =>
         </div>
         <div className="flex flex-col gap-4">
           {avatars && avatars.length > 0 && !running && (
-            <fieldset>
+            <fieldset className={image ? "max-sm:order-last" : ""}>
               <legend className="mb-2 font-medium">{isMock ? "Laid out next to" : "Put it on"}</legend>
               <div className="flex gap-2 overflow-x-auto p-0.5">
                 {avatars.map((avatar) => (

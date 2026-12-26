@@ -41,14 +41,14 @@ export function Trips() {
   return (
     <>
       {trips.length === 0 ? (
-        <div className="stage rounded-[1.75rem] px-6 py-16 text-center text-[#260d13]" style={cloth("tan")}>
+        <div className="stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("tan")}>
           <h2 className="text-3xl font-medium">Pack without the pile</h2>
-          <p className="mx-auto mt-2 mb-6 max-w-sm">Say where and when. You get a look for each day, from as few pieces as possible, and a list to tick off while you pack.</p>
+          <p className="mx-auto mt-2 mb-6 max-w-sm text-pretty">Say where and when. You get a look for each day, from as few pieces as possible, and a list to tick off while you pack.</p>
           {add}
         </div>
       ) : (
         <>
-          <div className="mb-5">{add}</div>
+          <div className="mb-5 grid sm:block">{add}</div>
           <ul className="grid gap-4 md:grid-cols-2">
             {trips.map((trip) => {
               const total = trip.items.length + trip.extras.length;
@@ -91,6 +91,9 @@ export function Trips() {
   );
 }
 
+/** iPhones give these their own width and height, unless told otherwise. */
+const DATE = `${inputClass} block min-w-0 appearance-none px-3 text-left`;
+
 function NewTrip({ onClose, onAdded }: { onClose: () => void; onAdded: (trip: Trip) => void }) {
   const today = dayKey(new Date());
   const [place, setPlace] = useState<Place | null>(null);
@@ -130,10 +133,10 @@ function NewTrip({ onClose, onAdded }: { onClose: () => void; onAdded: (trip: Tr
         )}
         <div className="grid grid-cols-2 gap-3">
           <Field label="First day">
-            <input type="date" required min={today} value={start} onChange={(e) => { setStart(e.target.value); if (end && end < e.target.value) setEnd(e.target.value); }} className={`${inputClass} px-3`} />
+            <input type="date" required min={today} value={start} onChange={(e) => { setStart(e.target.value); if (end && end < e.target.value) setEnd(e.target.value); }} className={DATE} />
           </Field>
           <Field label="Last day">
-            <input type="date" required min={start || today} max={start ? dayKey(addDays(fromKey(start), 20)) : undefined} value={end} onChange={(e) => setEnd(e.target.value)} className={`${inputClass} px-3`} />
+            <input type="date" required min={start || today} max={start ? dayKey(addDays(fromKey(start), 20)) : undefined} value={end} onChange={(e) => setEnd(e.target.value)} className={DATE} />
           </Field>
         </div>
         <Field label="What will you be doing?" hint="Leave it empty if you don't know yet.">

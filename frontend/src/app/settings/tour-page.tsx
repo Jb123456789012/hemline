@@ -16,6 +16,7 @@ import type { WeatherIcon as Weather } from "@/lib/types";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const onPhone = () => window.matchMedia("(pointer: coarse)").matches && window.innerWidth < 1024;
+const isAndroid = () => navigator.userAgent.includes("Android");
 const hasIcon = () => window.matchMedia("(display-mode: standalone)").matches;
 
 /** Counts up while its page is in view, and not at all for someone who prefers no movement. */
@@ -34,7 +35,8 @@ function Drawn({ name, color, className = "" }: { name: string; color: string; c
   return basic ? <Picture src={basicUrl(basic, color)} alt="" draggable={false} className={`garment object-contain ${className}`} /> : null;
 }
 
-const STAGE = "stage relative h-[min(100dvh-31rem,22rem)] min-h-44 overflow-hidden rounded-[1.75rem] md:h-[27rem]";
+/** On a phone it takes the height the words leave, so a page always fits the screen. */
+const STAGE = "stage relative overflow-hidden rounded-[1.75rem] [container:stage/size] md:h-[min(27rem,100svh-23.25rem)] md:min-h-60";
 const TAG = "rounded-full bg-white/90 px-3.5 py-1.5 text-sm font-semibold text-[#5c1226]";
 
 const FLOOR = "repeating-linear-gradient(90deg, rgb(62 33 14 / 0.28) 0 2px, transparent 2px 5.5rem), linear-gradient(120deg, #b98d63, #a3754b)";
@@ -46,11 +48,11 @@ function ScanScene({ on }: { on: boolean }) {
   return (
     <div className={STAGE} style={cloth("green")} aria-hidden>
       <span className={`absolute inset-0 transition-opacity duration-700 ${cut ? "opacity-0" : ""}`} style={{ background: FLOOR }} />
-      <span className="absolute inset-x-7 top-5 bottom-16 flex items-center justify-center transition-transform duration-700" style={{ transform: cut ? "none" : "rotate(-9deg) scale(0.92)" }}>
+      <span className="absolute inset-x-7 top-4 bottom-15 flex items-center justify-center transition-transform duration-700" style={{ transform: cut ? "none" : "rotate(-9deg) scale(0.92)" }}>
         <Drawn name="sweater" color="green" className="size-full" />
       </span>
       {turn === 1 && <span className="sweep absolute inset-0" />}
-      <span className={`absolute inset-x-4 bottom-4 flex flex-wrap justify-center gap-2 transition duration-500 ${cut ? "" : "translate-y-3 opacity-0"}`}>
+      <span className={`absolute inset-x-4 bottom-3.5 flex flex-wrap justify-center gap-2 transition duration-500 ${cut ? "" : "translate-y-3 opacity-0"}`}>
         {["Sweater", "Green"].map((tag) => <span key={tag} className={TAG}>{tag}</span>)}
       </span>
     </div>
@@ -63,13 +65,14 @@ const DAYS: { icon: Weather; weather: string; top: [string, string]; bottom: [st
   { icon: "rain", weather: "55° and rain", top: ["rain jacket", "yellow"], bottom: ["chinos", "navy"], shoes: ["boots", "black"] },
 ];
 
-function Laid({ look, raised = false }: { look: Pick<(typeof DAYS)[number], "top" | "bottom" | "shoes">; raised?: boolean }) {
+/** Beside each other where the stage is wide and low. A higher one has the shoes under the rest. */
+function Laid({ look }: { look: Pick<(typeof DAYS)[number], "top" | "bottom" | "shoes"> }) {
   return (
-    <span className={`absolute inset-x-5 top-5 flex justify-center gap-2 ${raised ? "bottom-20" : "bottom-5"}`}>
-      <span className="flex min-w-0 max-w-56 flex-[1.2] items-center"><Drawn name={look.top[0]} color={look.top[1]} className="size-full" /></span>
-      <span className="flex min-w-0 max-w-44 flex-1 flex-col gap-2">
-        <span className="min-h-0 flex-[2.2]"><Drawn name={look.bottom[0]} color={look.bottom[1]} className="size-full" /></span>
-        <span className="min-h-0 flex-1"><Drawn name={look.shoes[0]} color={look.shoes[1]} className="size-full" /></span>
+    <span className="absolute inset-x-5 top-4 bottom-17 flex justify-center gap-2.5 high:top-5 high:bottom-19 high:gap-2">
+      <span className="flex min-w-0 max-w-56 flex-[1.45] items-center high:flex-[1.2]"><Drawn name={look.top[0]} color={look.top[1]} className="size-full" /></span>
+      <span className="flex min-w-0 max-w-72 flex-[1.75] gap-2.5 high:max-w-44 high:flex-1 high:flex-col high:gap-2">
+        <span className="min-h-0 min-w-0 flex-1 high:flex-[2.2]"><Drawn name={look.bottom[0]} color={look.bottom[1]} className="size-full" /></span>
+        <span className="min-h-0 min-w-0 flex-[0.85] high:flex-1"><Drawn name={look.shoes[0]} color={look.shoes[1]} className="size-full not-high:object-bottom" /></span>
       </span>
     </span>
   );
@@ -82,7 +85,7 @@ function PlanScene({ on }: { on: boolean }) {
   return (
     <div className={`${STAGE} transition-colors duration-700`} style={cloth(day.top[1])} aria-hidden>
       <span key={day.weather} className="appear absolute inset-0">
-        <Laid look={day} raised />
+        <Laid look={day} />
         <span className={`${TAG} absolute bottom-4 left-1/2 inline-flex -translate-x-1/2 items-center gap-2 py-2 text-base whitespace-nowrap`}><WeatherIcon name={day.icon} className="size-5" /> {day.weather}</span>
       </span>
     </div>
@@ -95,12 +98,14 @@ function WearScene() {
   const [worn, setWorn] = useState(false);
   return (
     <div className={STAGE} style={cloth("pink")}>
-      <span aria-hidden><Laid look={{ top: ["blouse", "pink"], bottom: ["skirt", "burgundy"], shoes: ["heels", "black"] }} raised /></span>
+      <span aria-hidden><Laid look={{ top: ["blouse", "pink"], bottom: ["skirt", "burgundy"], shoes: ["heels", "black"] }} /></span>
       <button type="button" aria-label="Try the heart" aria-pressed={saved} onClick={() => setSaved(!saved)} className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-full bg-white/85 text-[#5c1226] transition active:scale-85">
         <Heart key={String(saved)} className={`appear size-5 ${saved ? "fill-current" : ""}`} aria-hidden />
       </button>
-      <Button variant="primary" aria-pressed={worn} className="absolute! bottom-4 left-1/2 min-w-40 -translate-x-1/2" icon={worn ? <Check className="size-4" aria-hidden /> : undefined} onClick={() => setWorn(!worn)}>{worn ? "Worn today" : "Wear today"}</Button>
-      <p role="status" className="absolute top-4 left-4 text-sm font-semibold text-[#5c1226]">{saved && worn ? "Just like that" : saved || worn ? "And the other one" : "Try the buttons"}</p>
+      <div className="absolute inset-x-4 bottom-3 flex items-center justify-between gap-3 pl-1 md:bottom-4">
+        <p role="status" className="text-sm font-semibold text-[#5c1226]">{saved && worn ? "Just like that" : saved || worn ? "And the other one" : "Try both buttons"}</p>
+        <Button variant="primary" aria-pressed={worn} className="min-w-38 bg-[#5c1226]! text-white!" icon={worn ? <Check className="size-4" aria-hidden /> : undefined} onClick={() => setWorn(!worn)}>{worn ? "Worn today" : "Wear today"}</Button>
+      </div>
     </div>
   );
 }
@@ -112,9 +117,9 @@ function TryOnScene({ on }: { on: boolean }) {
   const side = chosen ?? (turn % 2 ? "you" : "clothes");
   return (
     <div className={STAGE} style={cloth("yellow")}>
-      <span aria-hidden className={`absolute inset-0 transition-opacity duration-500 ${side === "clothes" ? "" : "opacity-0"}`}><Laid look={{ top: ["sweater", "yellow"], bottom: ["jeans", "light blue"], shoes: ["sneakers", "red"] }} raised /></span>
-      <Picture src="/looks/s07.webp" alt="" className={`absolute top-4 bottom-[4.75rem] left-1/2 h-[calc(100%-5.75rem)] w-auto max-w-none -translate-x-1/2 rounded-2xl transition-opacity duration-500 ${side === "you" ? "" : "opacity-0"}`} />
-      <Segmented label="Show" value={side} onChange={setChosen} options={[{ value: "you", label: "On you" }, { value: "clothes", label: "Clothes" }]} className="absolute! bottom-4 left-1/2 -translate-x-1/2 shadow-lg" />
+      <span aria-hidden className={`absolute inset-0 transition-opacity duration-500 ${side === "clothes" ? "" : "opacity-0"}`}><Laid look={{ top: ["sweater", "yellow"], bottom: ["jeans", "light blue"], shoes: ["sneakers", "red"] }} /></span>
+      <Picture src="/looks/s07.webp" alt="" className={`absolute top-3 left-1/2 h-[calc(100%-5rem)] w-auto max-w-none -translate-x-1/2 rounded-2xl md:top-4 md:h-[calc(100%-5.75rem)] transition-opacity duration-500 ${side === "you" ? "" : "opacity-0"}`} />
+      <Segmented label="Show" value={side} onChange={setChosen} options={[{ value: "you", label: "On you" }, { value: "clothes", label: "Clothes" }]} className="absolute! bottom-3 left-1/2 -translate-x-1/2 shadow-lg md:bottom-4" />
     </div>
   );
 }
@@ -122,7 +127,7 @@ function TryOnScene({ on }: { on: boolean }) {
 function PhoneScene() {
   return (
     <div className={STAGE} style={cloth("blue")} aria-hidden>
-      <span className="absolute top-8 left-1/2 block h-[34rem] w-60 -translate-x-1/2 rounded-[2.5rem] border-[7px] border-[#260d13] bg-linear-to-b from-[#f7e9ea] to-[#cfe2f6] p-6 shadow-2xl">
+      <span className="absolute top-6 left-1/2 block h-[34rem] w-60 -translate-x-1/2 rounded-[2.5rem] border-[7px] border-[#260d13] bg-linear-to-b from-[#f7e9ea] to-[#cfe2f6] p-6 shadow-2xl">
         <span className="grid grid-cols-3 gap-4">
           <span className="aspect-square rounded-2xl bg-white/60" />
           <span className="text-center text-[0.6875rem] font-semibold text-[#260d13]"><Picture src="/icons/icon.svg" alt="" className="mb-1 aspect-square w-full rounded-2xl shadow-lg" />{NAME}</span>
@@ -152,36 +157,36 @@ export function TourPage() {
   const chapters: Chapter[] = [
     {
       title: "Scan it.",
-      text: "Lay a piece flat and take a photo. The background disappears, and the piece hangs in your closet.",
-      tip: status?.aiReady ? "The AI helper fills in the type, color and brand. In a hurry? Tap basics you own instead." : "In a hurry? Tap basics you own instead. With the free AI helper under You, the type, color and brand fill themselves in.",
+      text: "Lay a piece flat and take a photo. The background disappears by itself.",
+      tip: "The free AI helper adds type, color and brand. In a hurry? Tap basics you own.",
       where: { icon: CirclePlus, label: "Add" },
       scene: (on) => <ScanScene on={on} />,
     },
     {
       title: "Plan it.",
-      text: "Today puts looks together from your own clothes, for the weather outside and the mood you pick.",
-      tip: <>Want to think ahead? <CalendarDays className="mb-0.5 inline size-4" aria-hidden /> Plan does your whole week at once, and packs for a trip.</>,
+      text: "Get looks from your own clothes, for the weather outside and your mood.",
+      tip: <>Thinking ahead? <CalendarDays className="mb-0.5 inline size-4" aria-hidden /> Plan does your whole week, and packs for a trip.</>,
       where: { icon: Sparkles, label: "Today" },
       scene: (on) => <PlanScene on={on} />,
     },
     {
       title: "Wear it.",
-      text: "Tap Wear today, and those clothes take a break before they come up again. The heart keeps a look for later.",
-      tip: `Not quite right? The three dots change a piece or turn the look down. ${NAME} learns from what you wear, keep and turn down.`,
+      text: "Tap Wear today, and those clothes take a break. The heart saves a look.",
+      tip: `Not quite right? The three dots change it, and ${NAME} learns your taste.`,
       where: { icon: Sparkles, label: "Today" },
       scene: () => <WearScene />,
     },
     {
       title: "See it on you.",
       text: "Add a photo of yourself, then tap Try it on under any look.",
-      tip: status?.vtonMode === "mock" ? "You get a collage beside your photo. If the PC has a strong NVIDIA graphics card, Try-on under You can make it look real." : "It takes a few minutes. You can do other things meanwhile, and a message tells you when it's ready.",
+      tip: status && (status.vtonMode === "mock" ? "You get a collage. With a strong NVIDIA graphics card in the PC, it can look real." : "It takes a few minutes. A message tells you when it's ready."),
       where: { icon: CircleUserRound, label: "You" },
       scene: (on) => <TryOnScene on={on} />,
     },
     {
       title: "Take it along.",
-      text: phone ? (hasIcon() ? `${NAME} is on your Home Screen, so your closet comes along.` : `Give ${NAME} its own icon. On an iPhone, tap Share in Safari, then Add to Home Screen. On Android, open the menu with three dots in Chrome.`) : "Point your phone's camera at the code, and your closet comes along.",
-      tip: `Your clothes and photos stay on ${phone ? "the" : "this"} PC, so keep it on while you use ${NAME}.`,
+      text: phone ? (hasIcon() ? `${NAME} is on your Home Screen, so your closet comes along.` : isAndroid() ? "In Chrome, open the menu with three dots, then tap Add to Home screen." : "In Safari, tap Share (maybe behind the three dots), then Add to Home Screen.") : "Point your phone's camera at the code, and your closet comes along.",
+      tip: `${phone && !hasIcon() ? "That makes an icon. " : ""}Your clothes stay on ${phone ? "the" : "this"} PC, so keep it on while you use ${NAME}.`,
       scene: () => <PhoneScene />,
     },
   ];
@@ -192,41 +197,40 @@ export function TourPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <Link href="/settings" transitionTypes={["back"]} className="-ml-2 inline-flex min-h-11 items-center gap-1 pr-3 font-semibold text-accent"><ChevronLeft className="size-5" aria-hidden /> You</Link>
+    // As high as the room between the top and the tab bar, so nothing needs scrolling.
+    <div className="mx-auto max-w-5xl max-md:flex max-md:h-[max(100svh-2.75rem-env(safe-area-inset-top)-var(--bar-top),26rem)] max-md:flex-col">
+      <Link href="/settings" transitionTypes={["back"]} className="-ml-2 inline-flex max-md:-mt-2 min-h-11 items-center gap-1 pr-3 font-semibold text-accent"><ChevronLeft className="size-5" aria-hidden /> You</Link>
       <h1 className="sr-only">How {NAME} works</h1>
       <div
         // Relative, or hidden text on a page further on would make the whole screen wide.
         ref={row}
         onScroll={(event) => setAt(Math.round(event.currentTarget.scrollLeft / event.currentTarget.clientWidth))}
-        className="relative -mx-5 mt-2 flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden [scrollbar-width:none] sm:-mx-8"
+        className="relative -mx-5 mt-1 flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain [scrollbar-width:none] max-md:grid max-md:min-h-0 max-md:flex-1 max-md:auto-cols-[100%] max-md:grid-flow-col max-md:grid-rows-[minmax(0,1fr)_auto] sm:-mx-8 md:mt-2"
       >
         {chapters.map(({ title, text, tip, where, scene }, n) => (
-          <section key={title} aria-label={title} inert={n !== at} className="grid w-full shrink-0 snap-center content-start gap-x-12 gap-y-6 px-5 sm:px-8 md:grid-cols-2 md:items-center">
+          <section key={title} aria-label={title} inert={n !== at} className="grid w-full shrink-0 snap-center gap-x-12 gap-y-5 px-5 max-md:row-span-2 max-md:grid-rows-subgrid sm:px-8 md:grid-cols-2 md:items-center short:gap-y-3">
             {scene(n === at)}
             <div>
-              {where && <p className="mb-2 inline-flex items-center gap-1.5 text-sm font-semibold text-accent"><where.icon className="size-4" aria-hidden /> Under {where.label}</p>}
-              <h2 className="text-5xl leading-none font-medium md:text-7xl">{title}</h2>
-              <p className="mt-3 text-lg leading-snug md:mt-5">{text}</p>
-              {tip && <p className="mt-3 text-muted">{tip}</p>}
+              {where && <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-accent md:mb-2 max-md:short:hidden"><where.icon className="size-4" aria-hidden /> Under {where.label}</p>}
+              <h2 className="text-[2.75rem] leading-none font-medium md:text-7xl max-md:short:text-4xl">{title}</h2>
+              <p className="mt-2.5 text-lg leading-snug text-pretty md:mt-5 max-md:short:text-base">{text}</p>
+              <p className="mt-2 min-h-[2lh] leading-snug text-pretty text-muted md:mt-3 md:leading-normal">{tip}</p>
               {n === last - 1 && !phone && <Link href="/settings/phone" transitionTypes={["forward"]} className={buttonClass("secondary", "mt-4")}><Smartphone className="size-4" aria-hidden /> Show the code</Link>}
             </div>
           </section>
         ))}
-        <section aria-label="Your turn" inert={at !== last} className="w-full shrink-0 snap-center px-5 sm:px-8">
-          <div className="mx-auto max-w-xl">
-            <h2 className="mb-3 text-5xl leading-none font-medium md:text-7xl">Your turn.</h2>
-            <StepList />
-          </div>
+        <section aria-label="Your turn" inert={at !== last} className="flex w-full shrink-0 snap-center flex-col px-5 max-md:row-span-2 sm:px-8 md:grid md:grid-cols-2 md:items-center md:gap-x-12">
+          <h2 className="mb-2.5 text-[2.75rem] leading-none font-medium md:order-1 md:text-7xl max-md:short:text-4xl">Your turn.</h2>
+          <StepList />
         </section>
       </div>
       <p role="status" className="sr-only">Page {at + 1} of {last + 1}: {chapters[at]?.title ?? "Your turn."}</p>
-      <div className="sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] mt-4 flex items-center justify-between gap-3 bg-canvas py-2 md:static md:mt-6">
-        <Button variant="quiet" className={at === 0 ? "invisible" : ""} onClick={() => show(at - 1)}>Back</Button>
+      <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:mt-6 short:mt-3">
+        <Button variant="quiet" className={`-ml-5 justify-self-start ${at === 0 ? "invisible" : ""}`} onClick={() => show(at - 1)}>Back</Button>
         <span className="flex gap-2" aria-hidden>
           {[...chapters, null].map((_, n) => <span key={n} className={`h-2 rounded-full transition-all duration-300 ${n === at ? "w-6 bg-accent" : "w-2 bg-line"}`} />)}
         </span>
-        {at === last ? <Link href="/" transitionTypes={["back"]} className={buttonClass("primary")}>Go to Today</Link> : <Button variant="primary" onClick={() => show(at + 1)}>Next</Button>}
+        {at === last ? <Link href="/" transitionTypes={["back"]} className={buttonClass("primary", "justify-self-end")}>Go to Today</Link> : <Button variant="primary" className="min-w-24 justify-self-end" onClick={() => show(at + 1)}>Next</Button>}
       </div>
     </div>
   );

@@ -294,7 +294,7 @@ export function Scanner() {
 
   return (
     <div
-      className="min-h-[70dvh]"
+      className="min-h-[70svh]"
       onDragOver={(event) => {
         event.preventDefault();
         setDragging(true);
@@ -309,7 +309,7 @@ export function Scanner() {
         <button
           type="button"
           onClick={camera.open}
-          className={`flex flex-col items-center justify-center gap-3 rounded-[1.75rem] bg-bar p-4 text-lg font-semibold text-white transition active:scale-[0.98] pointer-fine:hidden ${entries.length ? "min-h-24" : "min-h-52"}`}
+          className={`flex flex-col items-center justify-center gap-3 rounded-[1.75rem] bg-bar p-4 text-lg font-semibold text-white transition active:scale-[0.98] pointer-fine:hidden ${entries.length ? "min-h-24" : "min-h-40"}`}
         >
           <Camera className="size-8" strokeWidth={1.6} aria-hidden />
           Take a photo
@@ -318,7 +318,7 @@ export function Scanner() {
           type="button"
           onClick={() => galleryInput.current?.click()}
           className={`flex flex-col items-center justify-center gap-3 rounded-[1.75rem] bg-bar-on p-4 text-lg font-semibold text-[#4d1525] transition active:scale-[0.98] pointer-fine:col-span-2 ${
-            entries.length ? "min-h-24 pointer-fine:min-h-32" : "min-h-52 pointer-fine:min-h-72"
+            entries.length ? "min-h-24 pointer-fine:min-h-32" : "min-h-40 pointer-fine:min-h-72"
           } ${dragging ? "scale-[1.01] outline-3 outline-offset-4 outline-accent" : ""}`}
         >
           <Images className="size-8" strokeWidth={1.6} aria-hidden />
@@ -343,7 +343,7 @@ export function Scanner() {
         />
       )}
       {entries.length === 0 ? (
-        <section className="mt-9">
+        <section className="mt-7">
           <h2 className="text-3xl font-medium">{saved > 0 ? "All hung up" : "For the best results"}</h2>
           {saved > 0 ? (
             <>
@@ -410,7 +410,7 @@ export function Scanner() {
               </>
             ) : (
               <div className={entry === busiest && !current ? "" : "flex items-center gap-4"}>
-                <div className={`stage relative shrink-0 overflow-hidden ${entry === busiest && !current ? "mx-auto mb-4 h-[min(52dvh,28rem)] max-w-lg rounded-[1.75rem]" : "size-20 rounded-3xl"} ${entry === busiest ? "sweep" : ""}`} style={cloth("light blue")}>
+                <div className={`stage relative shrink-0 overflow-hidden ${entry === busiest && !current ? "mx-auto mb-4 h-[min(52svh,28rem)] max-w-lg rounded-[1.75rem]" : "size-20 rounded-3xl"} ${entry === busiest ? "sweep" : ""}`} style={cloth("light blue")}>
                   {entry.draft ? (
                     <Picture src={entry.draft.cutoutUrl} alt="" className="appear garment size-full object-contain p-[8%]" />
                   ) : entry.preview && (
@@ -470,7 +470,7 @@ function Review({ entry, draft, canTag, onTag, onRotate, onSave, onDiscard }: Re
   return (
     <div className="grid gap-6 *:min-w-0 sm:grid-cols-[1fr_1.15fr] sm:gap-9">
       <div>
-        <div className="stage relative flex aspect-square items-center justify-center rounded-[1.75rem] p-6 sm:aspect-[4/5]" style={cloth((draft.tags ?? draft.guess)?.primaryColor ?? "")}>
+        <div className="stage relative flex items-center justify-center rounded-[1.75rem] p-6 max-sm:h-[clamp(11rem,38svh,22rem)] sm:aspect-[4/5]" style={cloth((draft.tags ?? draft.guess)?.primaryColor ?? "")}>
           <Picture src={draft.cutoutUrl} alt="Scanned item with the background removed" className="appear garment size-full object-contain" />
           <RotateButtons disabled={turning || entry.stage === "saving"} onRotate={(degrees) => void rotate(degrees)} />
         </div>
