@@ -9,6 +9,7 @@ import { PhotosPage } from "../photos-page";
 import { SharePage } from "../share-page";
 import { AiPage } from "../ai-page";
 import { StylePage } from "../style-page";
+import { TourPage } from "../tour-page";
 import { TryOnPage } from "../try-on-page";
 import { WeatherPage } from "../weather-page";
 
@@ -21,6 +22,7 @@ const SECTIONS: Record<string, { title: string; Page: ComponentType }> = {
   people: { title: "People", Page: PeoplePage },
   phone: { title: "On your phone", Page: PhonePage },
   backup: { title: "Backup", Page: BackupPage },
+  tour: { title: "How it works", Page: TourPage },
   share: { title: "Give it to a friend", Page: SharePage },
 };
 

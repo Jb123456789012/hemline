@@ -14,10 +14,11 @@ export const metadata: Metadata = {
   applicationName: NAME,
   description: ABOUT,
   appleWebApp: { capable: true, title: NAME, statusBarStyle: "default" },
-  // The number makes browsers fetch a changed icon. manifest.ts has it too.
+  // The number makes browsers fetch a changed icon. manifest.ts and public/sw.js have it too.
   icons: {
-    icon: [{ url: "/icons/icon.svg?v=2", type: "image/svg+xml" }, { url: "/icons/icon-192.png?v=2", type: "image/png", sizes: "192x192" }],
-    apple: "/icons/apple-touch-icon.png?v=2",
+    icon: [{ url: "/icons/icon.svg?v=3", type: "image/svg+xml" }, { url: "/icons/icon-192.png?v=3", type: "image/png", sizes: "192x192" }],
+    // public/apple-touch-icon.png is the same picture, for iPhones that look for it without reading this.
+    apple: { url: "/icons/apple-touch-icon.png?v=3", sizes: "180x180", type: "image/png" },
   },
 };
 

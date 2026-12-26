@@ -52,6 +52,8 @@ def bring_up_to_date(target: Engine) -> None:
             # People from an earlier version who have clothes know their way around. The others get the welcome.
             owners = session.query(ClothingItem.person_id)
             session.query(Person).filter(Person.id.not_in(owners)).update({"set_up": False})
+        if ("Person", "guided") in added:
+            session.query(Person).filter(Person.set_up.is_(False)).update({"guided": False})
         _start_diary(session)
         session.commit()
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { BasicTile } from "@/components/basic-tile";
 import { Mark } from "@/components/brand";
+import { FirstSteps, useGuided } from "@/components/first-steps";
 import { cloth, Garment, nameInText } from "@/components/garment";
 import { OutfitCard, type Planned } from "@/components/outfit-card";
 import { Button, buttonClass, inputClass, Notice, Pill } from "@/components/ui";
@@ -71,9 +72,9 @@ export function Stylist() {
       ) : needed && needed.length > 0 ? (
         <FirstClothes missing={needed} />
       ) : current || picking.busy ? (
-        <>{looks}<Composer again={shown.length > 0} mood={first?.mood} /><Ideas items={items.data ?? []} /></>
+        <>{looks}<Composer again={shown.length > 0} mood={first?.mood} /><FirstSteps className="mt-12" /><Ideas items={items.data ?? []} /></>
       ) : (
-        <><Composer mood={first?.mood} />{looks && <div className="mt-12">{looks}</div>}<Ideas items={items.data ?? []} /></>
+        <><Composer mood={first?.mood} />{looks && <div className="mt-12">{looks}</div>}<FirstSteps className="mt-12" /><Ideas items={items.data ?? []} /></>
       )}
     </>
   );
@@ -95,6 +96,7 @@ function FirstClothes({ missing }: { missing: ("top" | "bottom")[] }) {
         <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}><Camera className="size-5" aria-hidden /> Take photos</Link>
         <Link href="/scan#basics" transitionTypes={["forward"]} className={buttonClass("secondary")}><Shirt className="size-5" aria-hidden /> Tap basics you own</Link>
       </div>
+      <FirstSteps className="mt-9 sm:max-w-xl" />
       <div className="mt-8 sm:max-w-xl"><PickOutfits /></div>
     </section>
   );
@@ -140,7 +142,8 @@ function Ideas({ items }: { items: Item[] }) {
 /** Until someone has picked outfits, the stylist only knows the weather and the colors. */
 function PickOutfits() {
   const person = useWardrobe()?.session.person;
-  if (!person || person.style) return null;
+  const guided = useGuided(); // it's one of the first steps
+  if (!person || person.style || !guided) return null;
   return (
     <Idea
       href="/settings/style#pick"

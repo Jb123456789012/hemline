@@ -35,6 +35,9 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
+      // Kept for a week, so a phone still has the icon when it's added to the Home Screen while the PC restarts.
+      // A changed icon gets a new number in layout.tsx, manifest.ts and sw.js.
+      { source: "/icons/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
       {
         source: "/:path*",
         headers: [

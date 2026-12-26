@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, CloudSun, Gift, HandHeart, Heart, Images, MonitorDown, Smartphone, Sparkles, UsersRound, WandSparkles } from "lucide-react";
+import { Archive, CloudSun, Compass, Gift, HandHeart, Heart, Images, MonitorDown, Smartphone, Sparkles, UsersRound, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import { Signature } from "@/components/brand";
 import { DONATE, NAME } from "@/lib/brand";
@@ -58,6 +58,7 @@ export function SettingsHub() {
         <Row href="/settings/people" icon={UsersRound} title="People and password" detail={`${count(people.length, "person", "people")}, ${hasPassword ? "password on" : "no password"}`} />
       </div>
       <div className={`mt-3 ${GROUP}`}>
+        <Row href="/settings/tour" icon={Compass} title={`How ${NAME} works`} detail="A tour in about a minute" />
         <Row href="/settings/phone" icon={Smartphone} title="Open on your phone" detail="Scan a code with its camera" />
         {install && <Row icon={MonitorDown} title="Install the app here" detail="Its own window and icon, without the browser" onClick={() => void install()} />}
         <Row href="/settings/backup" icon={Archive} title="Backup" detail="Keep a copy, or move to another computer" />

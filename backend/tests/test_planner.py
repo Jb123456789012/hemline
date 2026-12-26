@@ -98,7 +98,8 @@ def test_own_looks_can_be_made_changed_and_turned_down(client: TestClient) -> No
     assert client.post("/api/outfits", json={"itemIds": [tee, 9999]}).status_code == 404
 
     picks = client.post("/api/outfits/generate", json={}).json()["outfits"]
-    first = picks[0]["id"]
+    # The picks are partly by chance. One that is this very look already would keep its reason.
+    first = next(o["id"] for o in picks if set(o["itemIds"]) != {shirt, chinos, shoes})
     changed = client.patch(f"/api/outfits/{first}", json={"itemIds": [shirt, chinos, shoes], "name": "Mine"}).json()
     assert changed["itemIds"] == [shirt, chinos, shoes] and changed["stylistReasoning"] == "" and changed["name"] == "Mine"
     client.patch(f"/api/outfits/{first}", json={"isRejected": True})
