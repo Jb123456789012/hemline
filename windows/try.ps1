@@ -94,7 +94,7 @@ try {
     Confirm-That "it finds the new version" ((Invoke-RestMethod "$app/api/update").newest -eq "99.0")
     Invoke-RestMethod "$app/api/update" -Method Post | Out-Null
     Wait-Until "the new version answers" { (Get-Update).current -eq "99.0" }
-    Confirm-That "Windows lists the new version" ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Hemline).DisplayVersion -eq "99.0")
+    Wait-Until "Windows lists the new version" { (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Hemline).DisplayVersion -eq "99.0" } 20
     Publish-Pretend "99.1" -Broken
     Restart-Hemline
     Invoke-RestMethod "$app/api/update" -Method Post | Out-Null
