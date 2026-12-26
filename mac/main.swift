@@ -26,6 +26,7 @@ if !Running.begin() {
 }
 if words.contains("--phones") || words.contains("--update") { exit(0) } // meant for a copy that has just closed
 
+_ = NSApplication.shared // first, because the menu bar needs it
 let app = App(open: !words.contains("--background"))
 NSApplication.shared.delegate = app
 NSApplication.shared.setActivationPolicy(.accessory)

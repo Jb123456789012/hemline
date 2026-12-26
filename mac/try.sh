@@ -14,6 +14,7 @@ logs=$root/logs && mkdir -p "$logs"
 collect() {
   screencapture -x "$logs/end.png" || true
   cp "$data"/*.log "$logs" 2> /dev/null || true
+  cp ~/Library/Logs/DiagnosticReports/Hemline* "$logs" 2> /dev/null || true
 }
 trap collect EXIT
 ok() { echo "  ok: $1"; }
@@ -33,16 +34,17 @@ opened() { open "$bundle" --args --background; until_so "it opens" 120 answers "
 quit() { "$exe" --quit; confirm "it closes, with everything it started" closed; }
 
 echo "The download"
-hdiutil attach -nobrowse -readonly -mountpoint /tmp/hemline-disk "$root/dist/Hemline.dmg" > /dev/null
-confirm "the disk image has the app and a way to Applications" test -d /tmp/hemline-disk/Hemline.app -a -L /tmp/hemline-disk/Applications
-open /tmp/hemline-disk && sleep 4 && screencapture -x "$logs/1-disk.png" && osascript -e 'tell application "Finder" to close every window' || true
-rm -rf "$bundle" && ditto /tmp/hemline-disk/Hemline.app "$bundle"
-hdiutil detach /tmp/hemline-disk > /dev/null
+hdiutil attach -nobrowse -readonly "$root/dist/Hemline.dmg" > /dev/null
+confirm "the disk image has the app and a way to Applications" test -d /Volumes/Hemline/Hemline.app -a -L /Volumes/Hemline/Applications
+open /Volumes/Hemline && sleep 4 && screencapture -x "$logs/1-disk.png" && osascript -e 'tell application "Finder" to close every window' || true
+rm -rf "$bundle" && ditto /Volumes/Hemline/Hemline.app "$bundle"
+hdiutil detach /Volumes/Hemline > /dev/null
 confirm "its signature is whole, so macOS doesn't call it damaged" codesign --verify --strict --deep "$bundle"
 echo "  macOS says about a downloaded one: $(spctl -a -t exec -vv "$bundle" 2>&1 | head -1)"
 
 echo "Install"
 open "$bundle" && sleep 5 && screencapture -x "$logs/2-welcome.png" || true
+confirm "it stays open to ask about installing" pgrep -x Hemline > /dev/null
 "$exe" --quit
 SECONDS=0
 "$exe" --install || fail "it installs"
