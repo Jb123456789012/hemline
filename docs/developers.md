@@ -53,6 +53,21 @@ This makes `dist\Hemline-Setup.exe`, and `dist\Hemline-update-1.zip` for the Upd
 - `--quiet` installs without a window and writes to `setup.log` in the data folder.
 - To try an update, set `HEMLINE_RELEASES` to the address of your own copy of GitHub's answer before you open `Hemline.exe`. `windows/try.ps1` shows how.
 
+## The Mac app
+
+```bash
+bash mac/build.sh
+```
+
+This makes `dist/Hemline.dmg`, and `dist/Hemline-update-mac-1.zip` for the Update button. It needs a Mac with an Apple chip, Node.js and Apple's command line tools. Without a Mac, push to the branch `mac`: `.github/workflows/mac.yml` builds it on GitHub's Macs, and `mac/try.sh` installs, uses, updates, breaks and removes it there.
+
+- `mac/App.swift` is the hanger in the menu bar. It starts `scripts/run.mjs` and ends everything with it.
+- `mac/Installer.swift` does the same work as `windows/Setup.cs`, at the first start and for updates, with the addresses in `mac/downloads.txt`.
+- Everything is in `~/Library/Application Support/Hemline`: the program in `Program`, the clothes and the logs in `Wardrobe`.
+- The app needs macOS 15, because of the opencv package, and an Apple chip, because of onnxruntime, numba and llvmlite.
+- It's signed without an Apple account, so macOS blocks the first opening until someone presses **Open Anyway** in System Settings.
+- `Hemline.app` itself stays the same in an update. When a new version can't do without a change in the Swift files, raise `edition` in `mac/Shared.swift`.
+
 ## Licenses of the parts
 
 This project has no license of its own yet, so all rights are reserved.
