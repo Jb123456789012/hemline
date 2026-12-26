@@ -49,6 +49,8 @@ class Person(Base):
     name: Mapped[str] = mapped_column(String(40))
     # False until they have been through the welcome screens.
     set_up: Mapped[bool] = mapped_column("setUp", Boolean, default=False, server_default="1")
+    # False while Today shows them their first steps. Whoever was here before there were any knows the way.
+    guided: Mapped[bool] = mapped_column(Boolean, default=False, server_default="1")
     # What the stylist should know, as in TasteIO: {"who": "women", "picks": [{"a": "w01", "b": "s02", "choice": "a"}], "styles": [...], "notes": "..."}
     taste: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, server_default="{}")
     created_at: Mapped[datetime] = mapped_column("createdAt", UtcDateTime, default=utcnow)

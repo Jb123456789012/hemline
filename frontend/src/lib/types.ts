@@ -294,6 +294,8 @@ export interface Person {
   id: number;
   name: string;
   setUp: boolean;
+  /** True once they are done with the first steps on Today. */
+  guided: boolean;
   taste: Taste;
   /** Null until they have picked outfits. */
   style: PersonStyle | null;

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.12",
+    "date": "2026-12-26",
+    "changes": [
+      "A tour of about a minute shows how everything works. Find it under You",
+      "New people get a list of first steps on Today, which ticks itself off"
+    ]
+  },
+  {
     "version": "1.11",
     "date": "2026-12-26",
     "changes": [

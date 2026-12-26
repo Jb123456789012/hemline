@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, ChevronLeft, Shirt } from "lucide-react";
+import { Camera, ChevronLeft, Compass, Shirt } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { api } from "@/lib/api";
@@ -144,6 +144,7 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
             <div className="grid gap-3">
               <Choice icon={<Camera className="size-7" strokeWidth={1.7} aria-hidden />} title="Take photos" text="Lay a piece flat and snap it. The background disappears by itself." disabled={busy} onClick={() => void finish("/scan")} />
               <Choice icon={<Shirt className="size-7" strokeWidth={1.7} aria-hidden />} title="Tap basics you own" text="White tee, blue jeans, black sneakers. No photos needed, and done in a minute." disabled={busy} onClick={() => void finish("/scan#basics")} />
+              <Choice icon={<Compass className="size-7" strokeWidth={1.7} aria-hidden />} title="See how it works" text="A quick tour first, in about a minute." disabled={busy} onClick={() => void finish("/settings/tour")} />
             </div>
           </Page>
         )}

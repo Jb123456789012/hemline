@@ -32,6 +32,10 @@ The password is for the whole app. Anyone who has it can open every wardrobe in 
 
 **With a friend who has their own PC:** open **You > Give it to a friend** and send them the file it downloads, or a link to the [front page](../README.md). It holds the app only, with none of your clothes, photos, keys or settings.
 
+## Get started
+
+New here? Open **You > How Hemline works** for a tour of about a minute. New people also get a short list of first steps on **Today**, which ticks itself off as they go. The cross puts it away.
+
 ## What it does
 
 **Today** opens with the weather and your looks. Pick a mood, add your plans if you like, and press **Choose my looks**.

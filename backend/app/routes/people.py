@@ -67,6 +67,7 @@ class PersonOut(ApiModel):
     id: int
     name: str
     set_up: bool  # False until they have been through the welcome screens
+    guided: bool  # True once they are done with the first steps on Today
     taste: TasteIO
     style: StyleOut | None  # None until they have picked outfits
 
@@ -101,6 +102,7 @@ class PersonIn(ApiModel):
 class PersonUpdate(ApiModel):
     name: str | None = Field(default=None, max_length=40)
     set_up: bool | None = None
+    guided: bool | None = None
     taste: TasteIO | None = None
 
     @field_validator("name")
@@ -139,7 +141,7 @@ def _style(taste: TasteIO) -> StyleOut | None:
 
 def _out(person: Person) -> PersonOut:
     taste = TasteIO(**person.taste)
-    return PersonOut(id=person.id, name=person.name, set_up=person.set_up, taste=taste, style=_style(taste))
+    return PersonOut(id=person.id, name=person.name, set_up=person.set_up, guided=person.guided, taste=taste, style=_style(taste))
 
 
 def _check(password: str) -> None:
@@ -232,6 +234,8 @@ def update_person(person_id: int, body: PersonUpdate, session: Db) -> PersonOut:
         person.name = body.name
     if body.set_up is not None:
         person.set_up = body.set_up
+    if body.guided is not None:
+        person.guided = body.guided
     if body.taste is not None:
         person.taste = body.taste.model_dump()
     session.commit()

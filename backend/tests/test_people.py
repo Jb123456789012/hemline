@@ -2,14 +2,16 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
 from conftest import add_item, photo
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine, text
 
 from app import access, flatten, gpu, settings_store
-from app.db import session_scope
+from app.db import bring_up_to_date, session_scope
 from app.main import app
 from app.models import Outfit
 
@@ -154,3 +156,22 @@ def test_one_person_can_stop_flattening_without_stopping_the_other(monkeypatch: 
         assert not queue.running and queue._current is None
 
     asyncio.run(scenario())
+
+
+def test_first_steps_are_for_new_people_until_they_put_them_away(client: TestClient) -> None:
+    sam = client.post("/api/people", json={"name": "Sam"}).json()
+    assert sam["guided"] is False and sam["setUp"] is False
+    assert client.patch(f"/api/people/{sam['id']}", json={"guided": True}).json()["guided"] is True
+    assert client.patch(f"/api/people/{sam['id']}", json={"name": "Sam B"}).json()["guided"] is True
+
+
+def test_people_from_an_earlier_version_get_no_first_steps(tmp_path: Path) -> None:
+    old = create_engine(f"sqlite:///{(tmp_path / 'old.db').as_posix()}")
+    bring_up_to_date(old)
+    with old.begin() as connection:
+        connection.execute(text('INSERT INTO "Person" (id, name, "setUp", guided, taste, "createdAt") VALUES (1, \'Jo\', 1, 0, \'{}\', \'2026-01-01 00:00:00\'), (2, \'New\', 0, 0, \'{}\', \'2026-01-01 00:00:00\')'))
+        connection.execute(text('ALTER TABLE "Person" DROP COLUMN guided'))
+    bring_up_to_date(old)
+    with old.connect() as connection:
+        assert connection.execute(text('SELECT name, guided FROM "Person" ORDER BY id')).all() == [("Jo", 1), ("New", 0)]
+    old.dispose()
