@@ -7,8 +7,8 @@ $program = "$env:LOCALAPPDATA\Programs\Hemline"
 $data = "$env:LOCALAPPDATA\Hemline"
 $app = "http://localhost:3000"
 
-function Confirm-That([string]$What, $True) {
-    if (-not $True) { throw "Not so: $What" }
+function Confirm-That([string]$What, $Holds) {
+    if (-not $Holds) { throw "Not so: $What" }
     Write-Host "  ok: $What"
 }
 function Wait-Until([string]$What, [scriptblock]$Test, [int]$Seconds = 120) {
@@ -17,6 +17,34 @@ function Wait-Until([string]$What, [scriptblock]$Test, [int]$Seconds = 120) {
     throw "Never happened: $What"
 }
 function Test-Answers([string]$Url) { try { (Invoke-RestMethod $Url -TimeoutSec 3).app -eq "virtual-wardrobe" } catch { $false } }
+function Get-Update { try { Invoke-RestMethod "$app/api/update" -TimeoutSec 3 } catch { $null } }
+function Restart-Hemline {
+    & "$program\Hemline.exe" --quit
+    Wait-Until "it closes" { -not (Get-Listening 3000) }
+    Start-Process "$program\Hemline.exe" "--background"
+    Wait-Until "it opens again" { Test-Answers "$app/api/health" }
+}
+
+# A stand-in for the Releases page, with these app files under a higher number.
+$pretend = "$env:RUNNER_TEMP\releases"
+function Publish-Pretend([string]$Version, [switch]$Broken) {
+    New-Item -ItemType Directory -Force $pretend | Out-Null
+    $package = (Get-Item "$root\dist\Hemline-update-*.zip").FullName
+    Copy-Item $package "$pretend\app.zip" -Force
+    Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+    $zip = [IO.Compression.ZipFile]::Open("$pretend\app.zip", "Update")
+    $change = { param($Name, $Edit)
+        $entry = $zip.Entries | Where-Object { $_.FullName.Replace("\", "/") -eq $Name }
+        $reader = New-Object IO.StreamReader $entry.Open(); $text = $reader.ReadToEnd(); $reader.Dispose()
+        $full = $entry.FullName; $entry.Delete()
+        $writer = New-Object IO.StreamWriter $zip.CreateEntry($full).Open(); $writer.Write((& $Edit $text)); $writer.Dispose()
+    }
+    & $change "frontend/src/lib/releases.json" { param($Text) ([regex]'"version": "[^"]+"').Replace($Text, "`"version`": `"$Version`"", 1) }
+    if ($Broken) { & $change "scripts/run.mjs" { "process.exit(3)" } }
+    $zip.Dispose()
+    $asset = @{ name = Split-Path $package -Leaf; size = (Get-Item "$pretend\app.zip").Length; digest = "sha256:" + (Get-FileHash "$pretend\app.zip").Hash.ToLower(); browser_download_url = "http://127.0.0.1:9100/app.zip" }
+    [IO.File]::WriteAllText("$pretend\latest", (@{ tag_name = "v$Version"; body = "- Something new"; assets = @($asset) } | ConvertTo-Json -Depth 4))
+}
 function Get-Listening([int]$Port) { @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue).LocalAddress }
 
 try {
@@ -43,6 +71,10 @@ try {
     curl.exe -s -f -o "$env:RUNNER_TEMP\shared.exe" "$app/api/share"
     Confirm-That "'Give it to a friend' hands over the same setup file" ((Get-FileHash "$env:RUNNER_TEMP\shared.exe").Hash -eq (Get-FileHash "$root\dist\Hemline-Setup.exe").Hash)
 
+    $env:HEMLINE_RELEASES = "http://127.0.0.1:9100/latest"
+    New-Item -ItemType Directory -Force $pretend | Out-Null
+    $releases = Start-Process $python "-m", "http.server", "9100", "--bind", "127.0.0.1", "--directory", $pretend -PassThru -WindowStyle Hidden
+
     Write-Host "Let phones in"
     Invoke-RestMethod "$app/api/phone/allow" -Method Post | Out-Null
     # On this PC nobody can press Continue, so do what it does.
@@ -56,9 +88,24 @@ try {
     $address = (Get-NetIPConfiguration | Where-Object IPv4DefaultGateway | Select-Object -First 1).IPv4Address.IPAddress
     Confirm-That "it answers at the PC's own address" (Test-Answers "http://${address}:3000/api/health")
 
+    Write-Host "Update from inside the app"
+    Publish-Pretend "99.0"
+    Restart-Hemline
+    Confirm-That "it finds the new version" ((Invoke-RestMethod "$app/api/update").newest -eq "99.0")
+    Invoke-RestMethod "$app/api/update" -Method Post | Out-Null
+    Wait-Until "the new version answers" { (Get-Update).current -eq "99.0" }
+    Confirm-That "Windows lists the new version" ((Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Hemline).DisplayVersion -eq "99.0")
+    Publish-Pretend "99.1" -Broken
+    Restart-Hemline
+    Invoke-RestMethod "$app/api/update" -Method Post | Out-Null
+    Wait-Until "a new version that doesn't start is noticed" { (Get-Update).phase -eq "failed" }
+    Confirm-That "the version before it is back" ((Get-Update).current -eq "99.0")
+
     Write-Host "Backend tests, with the installed Python"
     & "$program\Hemline.exe" --quit
     Wait-Until "it closes" { -not (Get-Listening 3000) }
+    Stop-Process $releases.Id
+    $env:HEMLINE_RELEASES = $null
     & $python -m pip install --quiet --disable-pip-version-check --target "$env:RUNNER_TEMP\pytest" pytest
     $env:PYTHONPATH = "$env:RUNNER_TEMP\pytest"
     $env:U2NET_HOME = "$data\data"

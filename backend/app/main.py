@@ -28,6 +28,7 @@ from .comfy_setup import ComfySetup  # noqa: E402
 from .flatten import FlattenQueue  # noqa: E402
 from .routes import device, people, planner, settings, stylist, wardrobe  # noqa: E402
 from .tryon import TryOnManager  # noqa: E402
+from .updates import Updates  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(name)s: %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -48,11 +49,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         comfy = app.state.comfy = ComfyProcess(client)
         app.state.comfy_setup = ComfySetup(client, comfy)
         app.state.tryon = TryOnManager(client, comfy)
+        app.state.updates = Updates(client)
+        app.state.updates.tidy_up()
         flatten = app.state.flatten = FlattenQueue(client, comfy)
         app.state.comfy_setup.on_ready = flatten.add_waiting
         unfinished = asyncio.create_task(flatten.add_waiting())  # from before the app was closed
         yield
         unfinished.cancel()
+        await app.state.updates.stop()
         await app.state.tryon.shutdown()
         await flatten.stop()
         await app.state.comfy_setup.stop()

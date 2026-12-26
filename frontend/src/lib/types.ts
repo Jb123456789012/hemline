@@ -309,6 +309,21 @@ export interface Session {
   person: Person | null;
 }
 
+/** A new version of the app, and how far installing it is. */
+export interface Update {
+  /** False when the app runs from its source, which can't update itself. */
+  installed: boolean;
+  current: string;
+  /** Only when it's newer. */
+  newest: string | null;
+  changes: string[];
+  /** Where to download it, when this version can't be installed from here. */
+  setupFile: string | null;
+  phase: "none" | "downloading" | "installing" | "failed";
+  progress: number;
+  message: string;
+}
+
 export interface Status {
   /** Of the files on the PC. Newer than the running app until that is restarted. */
   version: string;

@@ -23,6 +23,15 @@ cd backend; .venv\Scripts\python -m pip install -r requirements-dev.txt; .venv\S
 
 The version number and its list of changes are in `frontend/src/lib/releases.json`, newest first.
 
+## Publish a new version
+
+1. Add the new version with its changes at the top of `frontend/src/lib/releases.json`. People see these lines in the app before they update.
+2. Push to `main`.
+
+`.github/workflows/setup.yml` does the rest. It builds Hemline on a clean Windows PC at GitHub, installs it there, tries it with `windows/try.ps1`, which includes an update and one that fails, and runs the backend tests. When everything passes, about 15 minutes later, it puts the version on the Releases page, and every installed Hemline offers it within a few hours. When something fails, nothing is published. A push without a new version number publishes nothing either.
+
+The repository has to be public. The app and the download link can't see the releases of a private one.
+
 The outfit pictures in `frontend/public/looks` were made with an AI picture model, FLUX.1 [schnell]. No real people or brands are in them.
 
 The fonts, Bodoni Moda and Instrument Sans, are included under the SIL Open Font License. The license texts are in `frontend/src/fonts`.
@@ -33,15 +42,16 @@ The fonts, Bodoni Moda and Instrument Sans, are included under the SIL Open Font
 powershell -ExecutionPolicy Bypass -File windows\build.ps1
 ```
 
-This makes `dist\Hemline-Setup.exe`. It needs Node.js, and Hemline has to be closed if it runs from the same folder. **You > Give it to a friend** hands this file over when it's there and matches the version.
+This makes `dist\Hemline-Setup.exe`, and `dist\Hemline-update-1.zip` for the Update button. It needs Node.js, and Hemline has to be closed if it runs from the same folder. **You > Give it to a friend** hands this file over when it's there and matches the version.
 
 - `windows/Setup.cs` installs: it downloads Node.js, Python and the background removal model from the addresses in `windows/downloads.txt`, checks each against its checksum, and installs the Python packages from PyPI. The app itself is inside the file, already built.
 - `windows/Tray.cs` is the hanger by the clock. It starts `scripts/run.mjs` and ends everything with it.
+- Updates from inside the app: `backend/app/updates.py` looks at the Releases page, fetches `Hemline-update-1.zip` and checks it against GitHub's checksum. `Hemline.exe` then puts the files in place and starts the new version. If that doesn't start, or the PC is switched off halfway, it goes back to the version before.
+- `Hemline.exe` itself stays the same in such an update. When a new version can't do without a change in `windows/`, raise `Edition` in `windows/Shared.cs`. The app then asks people to download the setup file again.
 - The program goes to `%LOCALAPPDATA%\Programs\Hemline` and the data to `%LOCALAPPDATA%\Hemline`, so no administrator is needed. Only the firewall rule for phones asks for one.
 - `Hemline-Setup.exe --folder C:\Some\Folder` installs a copy to try things with, without icons or changes to Windows. It uses the ports 3099 and 8799.
 - `--quiet` installs without a window and writes to `setup.log` in the data folder.
-
-`.github/workflows/setup.yml` builds it on a clean Windows PC at GitHub, installs it there, tries it with `windows/try.ps1` and runs the backend tests. For a tag such as `v1.8` it also puts the file on the Releases page.
+- To try an update, set `HEMLINE_RELEASES` to the address of your own copy of GitHub's answer before you open `Hemline.exe`. `windows/try.ps1` shows how.
 
 ## Licenses of the parts
 

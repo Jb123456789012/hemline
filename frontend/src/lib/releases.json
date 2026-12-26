@@ -5,7 +5,8 @@
     "changes": [
       "The app is called Hemline now",
       "One setup file for friends, which installs everything by itself",
-      "Installed that way, it opens without a black window and has a hanger by the clock"
+      "Installed that way, it opens without a black window and has a hanger by the clock",
+      "It says when there's a new version, and installs it with one button"
     ]
   },
   {

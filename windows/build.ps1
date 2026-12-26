@@ -1,4 +1,5 @@
-# Makes dist\Hemline-Setup.exe, the one file that installs Hemline on a Windows PC.
+# Makes dist\Hemline-Setup.exe, the one file that installs Hemline on a Windows PC, and dist\Hemline-update-1.zip, which
+# the Update button in an installed Hemline fetches. The number is the Edition in Shared.cs.
 #   powershell -ExecutionPolicy Bypass -File windows\build.ps1
 # It needs Node.js. The C# compiler comes with Windows. Close Hemline first if it runs from this folder.
 param([string]$Downloads = "$PSScriptRoot\downloads.txt", [string]$Out = "$PSScriptRoot\..\dist")
@@ -39,6 +40,7 @@ Copy-Item "$frontend\src\lib\releases.json" "$app\frontend\src\lib"
 Copy-Item "$root\backend\app", "$root\backend\workflows" "$app\backend" -Recurse
 Copy-Item "$root\backend\requirements.txt", "$root\backend\constraints.txt", "$root\backend\windows-runtime.txt" "$app\backend"
 Copy-Item "$root\scripts\run.mjs" "$app\scripts"
+Copy-Item $Downloads "$app\downloads.txt"
 Get-ChildItem $app -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
 Remove-Item "$frontend\.next" -Recurse -Force # it only suits the setup program, so start.bat builds its own again
 
@@ -57,12 +59,15 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory($app, "$stage\app.zip")
 $number = (@($version.Split(".")) + "0", "0", "0")[0..3] -join "."
 Set-Content "$stage\Version.cs" "[assembly: System.Reflection.AssemblyVersion(`"$number`")]`n[assembly: System.Reflection.AssemblyFileVersion(`"$number`")]`n[assembly: System.Reflection.AssemblyInformationalVersion(`"$version`")]"
-$resources = @{ "app.zip" = "$stage\app.zip"; "downloads.txt" = $Downloads; "hemline.ico" = "$root\scripts\hemline.ico"; "art.png" = "$PSScriptRoot\art.png" }
+$resources = @{ "app.zip" = "$stage\app.zip"; "hemline.ico" = "$root\scripts\hemline.ico"; "art.png" = "$PSScriptRoot\art.png" }
 $parts = @($resources.Keys | ForEach-Object { "/resource:$($resources[$_]),$_" })
 Invoke-Step "Making the setup program" {
     & "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /warn:4 "/out:$Out\Hemline-Setup.exe" "/win32icon:$root\scripts\hemline.ico" "/win32manifest:$PSScriptRoot\app.manifest" `
         /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll $parts "$PSScriptRoot\Shared.cs" "$PSScriptRoot\Setup.cs" "$PSScriptRoot\Tray.cs" "$stage\Version.cs"
 }
 Set-Content "$Out\Hemline-Setup.version" $version
+$edition = [regex]::Match((Get-Content "$PSScriptRoot\Shared.cs" -Raw), "Edition = (\d+);").Groups[1].Value
+Remove-Item "$Out\Hemline-update-*.zip"
+Move-Item "$stage\app.zip" "$Out\Hemline-update-$edition.zip"
 Remove-Item $stage -Recurse -Force
 "{0}: version {1}, {2:N1} MB" -f "$Out\Hemline-Setup.exe", $version, ((Get-Item "$Out\Hemline-Setup.exe").Length / 1MB)

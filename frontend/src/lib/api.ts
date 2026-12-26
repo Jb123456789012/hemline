@@ -1,7 +1,7 @@
 import type {
   Avatar, ClothingTags, CloudProvider, ComfySetup, ComfyTest, DiaryDay, Draft, Extra, FlattenStatus, GenerateResult, Item, LookReview, NewTrip,
   Outfit, OutfitPatch, Person, PersonPatch, PhoneAddress, Pick, Place, PlanDay, PlannedLook, Provider, ProviderTest, SecureAnswer, Session, Settings, SettingsPatch,
-  Status, StyleRound, Trip, TryOnJob, Turn, Weather, Who,
+  Status, StyleRound, Trip, TryOnJob, Turn, Update, Weather, Who,
 } from "./types";
 
 /** Sent when the server wants the password, or a choice of person, again. */
@@ -139,6 +139,8 @@ export const api = {
 
   /** Has Tailscale give this app an HTTPS address. */
   secureAddress: (port: string) => send<SecureAnswer>("POST", `/phone/secure?port=${port}`),
+  update: (now = false) => request<Update>(`/update${now ? "?now=1" : ""}`),
+  startUpdate: () => send<Update>("POST", "/update"),
   letPhonesIn: () => request<void>("/phone/allow", { method: "POST" }),
   phoneAddresses: (port: string) => request<PhoneAddress[]>(`/phone?port=${port}`),
   /** Sends a backup in parts, since it can be gigabytes, then puts it back. */

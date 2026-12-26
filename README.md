@@ -42,7 +42,7 @@ Your clothes stay on the PC, so it has to be on while you use the app, and your 
 
 **Can we share one PC?** Yes. Add each person under **You > People and password**. Everyone gets their own closet.
 
-**How do I get a new version?** Download it here again and open it. Your clothes and photos stay.
+**How do I get a new version?** Hemline says so on the **Today** page when there is one. Press **Update now**, on the PC or on your phone. It installs the new version and comes back by itself, in about a minute. Your clothes and photos stay. To find new versions it asks GitHub a few times a day, and it tells GitHub nothing about you or your clothes.
 
 **How do I remove it?** In Windows, open **Settings > Apps > Installed apps**, find Hemline and choose **Uninstall**. It asks whether to keep your clothes.
 

@@ -8,6 +8,7 @@ import { Mark } from "@/components/brand";
 import { cloth, Garment, nameInText } from "@/components/garment";
 import { OutfitCard, type Planned } from "@/components/outfit-card";
 import { Button, buttonClass, inputClass, Notice, Pill } from "@/components/ui";
+import { UpdateCard } from "@/components/update";
 import { Picture } from "@/components/picture";
 import { PersonButton, useWardrobe } from "@/components/wardrobe-gate";
 import { daysUntil, isToday, lastWorn, pickedOn } from "@/lib/format";
@@ -63,6 +64,7 @@ export function Stylist() {
       <div ref={top} className="scroll-mt-6 md:scroll-mt-24">
         <Masthead weather={weather.data} loading={weather.data === undefined && !weather.error} />
       </div>
+      <UpdateCard canWait className="mb-6 md:max-w-3xl" />
       {error && <div className="mb-5"><Notice tone="bad">{error}</Notice></div>}
       {(outfits === undefined || needed === undefined || (plan.data === undefined && !plan.error)) && !picking.busy ? (
         !error && <div className="h-[min(58dvh,33rem)]" aria-busy />

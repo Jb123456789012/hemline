@@ -1,14 +1,35 @@
-# Builds Hemline-Setup.exe on a clean Windows PC, installs it there like a friend would, and tries it.
-# A tag such as v1.8 also puts the file on the Releases page.
-name: Hemline Setup
+# Publishes a new version. When the version at the top of frontend/src/lib/releases.json isn't on the Releases page yet,
+# this builds Hemline on a clean Windows PC, installs it there like a friend would, tries it, and then publishes it.
+# From then on, every installed Hemline offers it. Nothing is published when a step fails.
+name: Publish Hemline
 on:
   push:
-    tags: ["v*"]
-  workflow_dispatch:
+    branches: [main]
+  workflow_dispatch: # by hand: builds and tries it, also when the version is already out
 permissions:
   contents: write
+concurrency: publish
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      number: ${{ steps.look.outputs.number }}
+      new: ${{ steps.look.outputs.new }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: look
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(jq -r '.[0].version' frontend/src/lib/releases.json)
+          released=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
+          if grep -qxF "v$number" <<< "$released"; then new=false; else new=true; fi
+          echo "Version $number, new: $new"
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
   setup:
+    needs: version
+    if: needs.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -30,13 +51,14 @@ jobs:
             dist
             logs
       - name: Put it on the Releases page
-        if: startsWith(github.ref, 'refs/tags/')
+        if: needs.version.outputs.new == 'true' && github.ref == 'refs/heads/main'
         shell: powershell
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $release = (Get-Content frontend\src\lib\releases.json -Raw -Encoding UTF8 | ConvertFrom-Json)[0]
-          if ("v$($release.version)" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME, but the app is version $($release.version)." }
-          $notes = @("To install or update, download **Hemline-Setup.exe** below and open it. The [front page](https://github.com/$env:GITHUB_REPOSITORY#install-it) shows each step.", "", "**What's new**", "") + @($release.changes | ForEach-Object { "- $_" })
-          Set-Content notes.md $notes -Encoding UTF8
-          gh release create $env:GITHUB_REF_NAME dist\Hemline-Setup.exe --title "Hemline $($release.version)" --notes-file notes.md
+          $notes = @("To install, download **Hemline-Setup.exe** below and open it. The [front page](https://github.com/$env:GITHUB_REPOSITORY#install-it) shows each step. If you have Hemline already, press **Update now** in the app.", "", "**What's new**", "") + @($release.changes | ForEach-Object { "- $_" })
+          [IO.File]::WriteAllLines("$PWD\notes.md", $notes)
+          $files = @("dist\Hemline-Setup.exe") + @(Get-ChildItem dist\Hemline-update-*.zip | ForEach-Object FullName)
+          gh release create "v$($release.version)" $files --target $env:GITHUB_SHA --title "Hemline $($release.version)" --notes-file notes.md
+          if ($LASTEXITCODE) { throw "The release wasn't made." }

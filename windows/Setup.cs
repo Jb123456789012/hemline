@@ -4,6 +4,7 @@ using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -11,6 +12,7 @@ using System.Net;
 using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -21,13 +23,12 @@ namespace Hemline
         public string Name, Label, Address, Checksum;
         public long Size;
 
-        public static Dictionary<string, Download> List()
+        public static Dictionary<string, Download> List(string text)
         {
-            using (var reader = new StreamReader(Look.Resource("downloads.txt")))
-                return reader.ReadToEnd().Split('\n').Select(line => line.Trim()).Where(line => line != "" && line[0] != '#')
-                    .Select(line => line.Split('|').Select(part => part.Trim()).ToArray())
-                    .Select(p => new Download { Name = p[0], Label = p[1], Address = p[2], Size = long.Parse(p[3]), Checksum = p[4] })
-                    .ToDictionary(d => d.Name);
+            return text.Split('\n').Select(line => line.Trim()).Where(line => line != "" && line[0] != '#')
+                .Select(line => line.Split('|').Select(part => part.Trim()).ToArray())
+                .Select(p => new Download { Name = p[0], Label = p[1], Address = p[2], Size = long.Parse(p[3]), Checksum = p[4] })
+                .ToDictionary(d => d.Name);
         }
 
         public bool IsRight(string path)
@@ -44,15 +45,53 @@ namespace Hemline
     class Installer
     {
         const long Packages = 190000000, Unpacking = 30000000, Checking = 30000000; // progress is counted in bytes
+        static readonly string[] Folders = { "node", "python", "app" };
         readonly Places places;
-        readonly Dictionary<string, Download> downloads = Download.List();
+        readonly string package;
+        readonly Dictionary<string, Download> downloads;
         long total = 1, done;
 
         public volatile bool Stopped;
         /// <summary>What's happening, how far it is, and how far this step goes.</summary>
         public Action<string, double, double> Progress = (text, now, next) => { };
 
-        public Installer(Places places) { this.places = places; }
+        /// <summary>Closes the running app, right before the new version is put in place.</summary>
+        public Action CloseApp;
+        /// <summary>Starts the new version and says whether it works. If it doesn't, the old one comes back.</summary>
+        public Func<bool> StartApp;
+
+        /// <param name="package">The app files of an update. Without it, the ones that this setup program brought along.</param>
+        public Installer(Places places, string package = null)
+        {
+            this.places = places;
+            this.package = package;
+            CloseApp = CloseRunning;
+            downloads = Download.List(ReadApp("downloads.txt"));
+        }
+
+        Stream OpenApp() { return package == null ? Look.Resource("app.zip") : File.OpenRead(package); }
+
+        string ReadApp(string name)
+        {
+            using (var archive = new ZipArchive(OpenApp(), ZipArchiveMode.Read))
+            using (var reader = new StreamReader(archive.Entries.First(e => e.FullName.Replace('\\', '/') == name).Open())) return reader.ReadToEnd();
+        }
+
+        const string Releases = "frontend/src/lib/releases.json";
+        static string Newest(string releases) { return Regex.Match(releases, "\"version\":\\s*\"([^\"]+)\"").Groups[1].Value; }
+
+        /// <summary>The version of the app on this PC, which can be newer than this program.</summary>
+        public static string Installed(Places places)
+        {
+            string file = Path.Combine(places.App, Releases);
+            return File.Exists(file) ? Newest(File.ReadAllText(file)) : "";
+        }
+
+        public static bool IsNewer(string version, string than)
+        {
+            Version a, b;
+            return System.Version.TryParse(version, out a) && System.Version.TryParse(than, out b) && a > b;
+        }
 
         public static string Version { get { return Assembly.GetExecutingAssembly().GetCustomAttributes(typeof(AssemblyInformationalVersionAttribute), false).Cast<AssemblyInformationalVersionAttribute>().Select(a => a.InformationalVersion).FirstOrDefault() ?? ""; } }
 
@@ -64,7 +103,8 @@ namespace Hemline
         {
             Directory.CreateDirectory(Downloads);
             Directory.CreateDirectory(places.Program);
-            Log("Hemline " + Version + ", Windows " + Environment.OSVersion.Version + ", to " + places.Program);
+            string version = Newest(ReadApp(Releases));
+            Log("Hemline " + version + ", Windows " + Environment.OSVersion.Version + ", to " + places.Program);
             if (!Environment.Is64BitOperatingSystem) throw new PlainError("Hemline needs a 64-bit version of Windows, and this PC has a 32-bit one.");
 
             string packages = Stamp();
@@ -79,7 +119,7 @@ namespace Hemline
 
             Say("Unpacking", Unpacking);
             Clear(In("app.new"));
-            using (Stream app = Look.Resource("app.zip")) Unzip(app, "", In("app.new"));
+            using (Stream app = OpenApp()) Unzip(app, "", In("app.new"));
             if (node)
             {
                 Clear(In("node.new"));
@@ -109,16 +149,25 @@ namespace Hemline
             Check(In(python ? "python.new" : "python"));
             done += Checking;
 
-            CloseRunning();
-            foreach (string name in new[] { "node", "python", "app" }) Replace(name);
-            CopyItself();
             if (places.Test)
             {
                 File.WriteAllLines(In("test.txt"), new[] { places.Data, places.Port.ToString(), places.ApiPort.ToString() });
-                string pages = In(@"app\frontend\.next\routes-manifest.json"); // knows where the backend is
+                string pages = In(@"app.new\frontend\.next\routes-manifest.json"); // knows where the backend is
                 File.WriteAllText(pages, File.ReadAllText(pages).Replace("127.0.0.1:8765", "127.0.0.1:" + places.ApiPort));
             }
-            else Register();
+
+            Say("Starting the new version", 0);
+            CloseApp();
+            Swap();
+            if (StartApp != null && !StartApp())
+            {
+                CloseApp();
+                Repair(places);
+                throw new PlainError("The new version didn't start on this PC, so Hemline went back to the one you had.");
+            }
+            Keep();
+            CopyItself();
+            if (!places.Test) Register(version);
             Clear(Downloads);
             Log("Installed");
         }
@@ -260,15 +309,48 @@ namespace Hemline
             if (!Tray.Close(places)) throw new PlainError("Hemline is still open. Right-click the hanger by the clock, choose Close Hemline, then try again.");
         }
 
-        void Replace(string name)
+        // While this file is there, the new folders are on trial: the old ones are kept, and Repair brings them back.
+        static string Trial(Places places) { return Path.Combine(places.Program, "trial.txt"); }
+
+        /// <summary>Puts the new folders in place, all of them or none, so the app always works.</summary>
+        void Swap()
         {
-            string fresh = In(name + ".new"), current = In(name), old = In(name + ".old");
-            if (!Directory.Exists(fresh)) return;
-            Clear(old);
-            // A virus scanner can hold new files for a moment.
-            Patiently(() => { if (Directory.Exists(current)) Directory.Move(current, old); });
-            Patiently(() => Directory.Move(fresh, current));
-            try { Clear(old); } catch (PlainError) { } // the next update takes it away
+            foreach (string name in Folders) Clear(In(name + ".old"));
+            File.WriteAllText(Trial(places), "");
+            try
+            {
+                foreach (string name in Folders.Where(name => Directory.Exists(In(name + ".new"))))
+                {
+                    // A virus scanner can hold new files for a moment.
+                    Patiently(() => { if (Directory.Exists(In(name))) Directory.Move(In(name), In(name + ".old")); });
+                    Patiently(() => Directory.Move(In(name + ".new"), In(name)));
+                }
+            }
+            catch (PlainError)
+            {
+                Repair(places);
+                throw;
+            }
+        }
+
+        void Keep()
+        {
+            File.Delete(Trial(places));
+            foreach (string name in Folders) try { Clear(In(name + ".old")); } catch (PlainError) { } // the next update takes it away
+        }
+
+        /// <summary>Goes back to the version before, after an update that didn't work or that the PC was switched off in.</summary>
+        public static void Repair(Places places)
+        {
+            if (!File.Exists(Trial(places))) return;
+            foreach (string name in Folders)
+            {
+                string current = Path.Combine(places.Program, name), old = current + ".old";
+                if (!Directory.Exists(old)) continue;
+                Clear(current);
+                Patiently(() => Directory.Move(old, current));
+            }
+            File.Delete(Trial(places));
         }
 
         void CopyItself()
@@ -282,13 +364,13 @@ namespace Hemline
             });
         }
 
-        void Register()
+        void Register(string version)
         {
-            foreach (string folder in Shortcuts.Folders) Shortcuts.Create(folder, places);
+            if (package == null) foreach (string folder in Shortcuts.Folders) Shortcuts.Create(folder, places); // an update leaves removed icons alone
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(Uninstall.Key))
             {
                 key.SetValue("DisplayName", "Hemline");
-                key.SetValue("DisplayVersion", Version);
+                key.SetValue("DisplayVersion", version);
                 key.SetValue("Publisher", "Hemline");
                 key.SetValue("DisplayIcon", places.Exe);
                 key.SetValue("InstallLocation", places.Program);
@@ -306,9 +388,7 @@ namespace Hemline
         string Stamp()
         {
             var text = new StringBuilder(downloads["python"].Checksum);
-            using (var archive = new ZipArchive(Look.Resource("app.zip"), ZipArchiveMode.Read))
-                foreach (string name in new[] { "requirements.txt", "constraints.txt", "windows-runtime.txt" })
-                    using (var reader = new StreamReader(archive.Entries.First(e => e.FullName.Replace('\\', '/') == "backend/" + name).Open())) text.Append(reader.ReadToEnd());
+            foreach (string name in new[] { "requirements.txt", "constraints.txt", "windows-runtime.txt" }) text.Append(ReadApp("backend/" + name));
             using (SHA256 algorithm = SHA256.Create()) return BitConverter.ToString(algorithm.ComputeHash(Encoding.UTF8.GetBytes(text.ToString())));
         }
 
@@ -383,6 +463,55 @@ namespace Hemline
                 return 1;
             }
         }
+
+
+    }
+
+    /// <summary>
+    /// An update started from the app itself, maybe on a phone, so there's no window. The app reads how far it is from a small
+    /// file, see backend/app/updates.py. The old version keeps running until the new one is ready to be put in place.
+    /// </summary>
+    static class Update
+    {
+        const string Stopped = "failed\nThe update stopped halfway. Hemline still works as before. Try again.";
+        public static string Package(Places places) { return Path.Combine(places.Data, "update", "app.zip"); }
+        static string Note(Places places) { return Path.Combine(places.Data, "update.txt"); }
+
+        /// <summary>When Hemline opens, no update is running. A note that says so is from when the PC was switched off.</summary>
+        public static void TidyUp(Places places)
+        {
+            if (File.Exists(Note(places)) && !File.ReadAllText(Note(places)).StartsWith("failed")) File.WriteAllText(Note(places), Stopped);
+        }
+
+        public static bool Run(Places places, Installer installer)
+        {
+            string note = Note(places), text = "Getting ready", problem = null;
+            double now = 0, next = 0;
+            var ended = new ManualResetEvent(false);
+            Action<string> write = content => { try { File.WriteAllText(note, content); } catch (IOException) { } }; // being read
+            installer.Progress = (what, from, to) => { text = what ?? text; now = Math.Max(now, from); next = to; };
+            var reporter = new Thread(() =>
+            {
+                do
+                {
+                    now += Math.Max(0, next - now) * 0.01; // some steps don't say how far they are
+                    write(now.ToString("0.000", CultureInfo.InvariantCulture) + "\n" + text);
+                }
+                while (!ended.WaitOne(500));
+            }) { IsBackground = true };
+            reporter.Start();
+            try { installer.Run(); }
+            catch (Exception e)
+            {
+                installer.Log("Failed: " + e);
+                problem = e is PlainError ? e.Message : "The update didn't work. Hemline still works as before. Try again.";
+            }
+            ended.Set();
+            reporter.Join();
+            if (problem != null) write("failed\n" + problem);
+            else File.Delete(note);
+            return problem == null;
+        }
     }
 
     class SetupWindow : Window
@@ -407,6 +536,12 @@ namespace Hemline
 
         void Welcome()
         {
+            string installed = Installer.Installed(places);
+            if (Installer.IsNewer(installed, Installer.Version))
+            {
+                Page(Look.Title("You have a newer one"), Look.Text("Version " + installed + " is on this PC, and this file brings version " + Installer.Version + ". There's nothing to do."), Look.Button("Open Hemline", true, () => { Process.Start(places.Exe); Close(); }));
+                return;
+            }
             if (update)
             {
                 Page(Look.Title("Update Hemline"), Look.Text("This puts version " + Installer.Version + " on this PC. Your clothes, photos and settings stay as they are."), Look.Button("Update", true, Start));
@@ -528,7 +663,7 @@ namespace Hemline
             }
             var folders = new List<string>();
             foreach (string name in new[] { "app", "node", "python" }) folders.AddRange(new[] { name, name + ".new", name + ".old" }.Select(n => Path.Combine(places.Program, n)));
-            folders.Add(Path.Combine(places.Data, "downloads"));
+            folders.AddRange(new[] { "downloads", "update" }.Select(n => Path.Combine(places.Data, n)));
             // Only what the app made itself, by name.
             if (everything) folders.AddRange(new[] { "data", "storage", "comfyui" }.Select(n => Path.Combine(places.Data, n)));
             foreach (string folder in folders)
@@ -537,7 +672,7 @@ namespace Hemline
                     try { Directory.Delete(folder, true); }
                     catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Thread.Sleep(300); }
                 }
-            if (everything) foreach (string name in new[] { "hemline.log", "hemline.old.log", "setup.log", "windows.txt" }) File.Delete(Path.Combine(places.Data, name));
+            if (everything) foreach (string name in new[] { "hemline.log", "hemline.old.log", "setup.log", "windows.txt", "update.txt" }) File.Delete(Path.Combine(places.Data, name));
             // This program can't delete itself while it runs. The folders only go if they're empty.
             string after = string.Format("ping -n 4 127.0.0.1 >nul & del /q \"{0}\" & del /q \"{1}\" & rmdir \"{2}\"{3}", places.Exe, Path.Combine(places.Program, "test.txt"), places.Program, everything ? " & rmdir \"" + places.Data + "\"" : "");
             AppDomain.CurrentDomain.ProcessExit += (_, __) => Process.Start(new ProcessStartInfo("cmd.exe", "/c \"" + after + "\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() });

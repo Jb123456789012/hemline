@@ -23,6 +23,12 @@ namespace Hemline
 {
     static class Program
     {
+        /// <summary>
+        /// Updates from inside the app bring new app files, and this program stays the same. Raise this when they can't do
+        /// without a newer one of these: everyone is then asked to download the setup file once more. See docs/developers.md.
+        /// </summary>
+        public const int Edition = 1;
+
         [STAThread]
         static int Main(string[] args)
         {
@@ -31,8 +37,12 @@ namespace Hemline
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             bool quiet = args.Contains("--quiet");
             Places places = Places.Find(args);
+            Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+            Application.ThreadException += (_, e) => Commands.Explain(e.Exception, places);
+            bool running = Tray.IsRunning(places);
+            if (places.IsOwnCopy && !running) Installer.Repair(places);
             if (args.Contains("--uninstall")) return Uninstall.Run(places, quiet);
-            if (places.IsInstalledCopy) return Tray.Run(places, args);
+            if (places.IsInstalledCopy || (places.IsOwnCopy && running)) return Tray.Run(places, args);
             return Setup.Run(places, quiet, args.Contains("--phones"));
         }
     }
@@ -72,10 +82,9 @@ namespace Hemline
         public string Log { get { return Path.Combine(Data, "hemline.log"); } }
         public string SetupLog { get { return Path.Combine(Data, "setup.log"); } }
         public bool IsInstalled { get { return File.Exists(Exe) && File.Exists(Starter); } }
-        public bool IsInstalledCopy
-        {
-            get { return IsInstalled && string.Equals(Path.GetFullPath(Application.ExecutablePath), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase); }
-        }
+        /// <summary>This is the program that setup put on the PC, and not the setup file itself.</summary>
+        public bool IsOwnCopy { get { return string.Equals(Path.GetFullPath(Application.ExecutablePath), Path.GetFullPath(Exe), StringComparison.OrdinalIgnoreCase); } }
+        public bool IsInstalledCopy { get { return IsInstalled && IsOwnCopy; } }
         /// <summary>For the signals between two copies of this program that run at the same time.</summary>
         public string Signal(string name) { return @"Local\Hemline." + name + (Test ? ".test" : ""); }
 
@@ -158,7 +167,8 @@ namespace Hemline
                 DataReceivedEventHandler hear = (_, e) => { if (e.Data != null && said != null) said(e.Data); };
                 process.OutputDataReceived += hear;
                 process.ErrorDataReceived += hear;
-                process.Start();
+                try { process.Start(); }
+                catch (Win32Exception e) { throw new PlainError(Blocked, e); }
                 process.BeginOutputReadLine();
                 process.BeginErrorReadLine();
                 for (int waited = 0; !process.WaitForExit(200); waited += 200)
@@ -170,6 +180,16 @@ namespace Hemline
                 process.WaitForExit(); // for the last lines
                 return process.ExitCode;
             }
+        }
+
+        /// <summary>Windows refuses to start a part of the app. Nearly always that's a virus scanner, and it doesn't say so.</summary>
+        public const string Blocked = "Something on this PC stopped a part of Hemline, most likely the virus scanner. Look there for a message about Hemline, then try again.";
+
+        /// <summary>For anything that nobody saw coming, instead of the technical window that Windows shows.</summary>
+        public static void Explain(Exception problem, Places places)
+        {
+            try { File.AppendAllText(places.SetupLog, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + problem + "\r\n"); } catch (IOException) { }
+            MessageBox.Show(problem is PlainError ? problem.Message : problem is Win32Exception ? Blocked : "Something unexpected went wrong. Your clothes and photos are safe. Restart the PC, then open Hemline again.", "Hemline");
         }
 
         /// <summary>Another Python or Node.js on this PC must not get mixed up with the app's own.</summary>

@@ -15,7 +15,7 @@ import pytest  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 from PIL import Image, ImageDraw  # noqa: E402
 
-from app import comfy_process, comfy_setup, gpu, imaging, settings_store  # noqa: E402
+from app import comfy_process, comfy_setup, config, gpu, imaging, settings_store  # noqa: E402
 from app.db import Base, engine, init_db  # noqa: E402
 from app.main import app  # noqa: E402
 
@@ -26,6 +26,8 @@ def clean_database() -> None:
     with engine.begin() as connection:
         for table in Base.metadata.sorted_tables:
             connection.execute(table.delete())
+    for photo_of_an_earlier_test in config.DRAFTS_DIR.glob("*"):
+        photo_of_an_earlier_test.unlink()
     # Nothing listens here, so no test can reach the real LM Studio or ComfyUI.
     settings_store.save({"lmStudioUrl": "http://127.0.0.1:9/v1", "comfyUiUrl": "http://127.0.0.1:9", "autoFlatten": False})
     gpu.comfy_models_loaded = False  # a render in an earlier test sets it

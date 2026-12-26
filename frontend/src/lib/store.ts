@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { api, errorText } from "./api";
 import { dayKey } from "./format";
-import type { Avatar, Item, Outfit, PlanDay, Settings, Status, Trip, Weather } from "./types";
+import type { Avatar, Item, Outfit, PlanDay, Settings, Status, Trip, Update, Weather } from "./types";
 
 /** How far ahead looks can be planned. */
 export const PLAN_DAYS = 14;
@@ -20,6 +20,7 @@ interface Data {
   /** Today and the days after it. */
   plan: PlanDay[];
   trips: Trip[];
+  update: Update;
 }
 type Key = keyof Data;
 
@@ -33,6 +34,7 @@ const LOAD: { [K in Key]: () => Promise<Data[K]> } = {
   avatars: api.avatars,
   plan: () => api.plan(dayKey(new Date()), PLAN_DAYS),
   trips: api.trips,
+  update: () => api.update(),
 };
 
 interface Entry<T> {

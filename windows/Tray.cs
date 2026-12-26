@@ -2,6 +2,7 @@
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
@@ -24,6 +25,7 @@ namespace Hemline
                 { "HEMLINE_SETUP", places.Exe },
                 { "HEMLINE_PORT", places.Port.ToString() },
                 { "HEMLINE_API_PORT", places.ApiPort.ToString() },
+                { "HEMLINE_EDITION", Program.Edition.ToString() },
                 { "HEMLINE_LOCAL", places.Phones ? "0" : "1" },
             };
         }
@@ -41,7 +43,9 @@ namespace Hemline
         Process server;
         Form note;
         string problem = "";
-        bool ready, wanted, asking;
+        bool ready, wanted, asking, leaving;
+        Installer update;
+        Action<bool> trial; // hears whether a new version works
 
         public static int Run(Places places, string[] args)
         {
@@ -52,7 +56,7 @@ namespace Hemline
                 {
                     // It's already running, so pass the wish on.
                     EventWaitHandle signal;
-                    if (EventWaitHandle.TryOpenExisting(places.Signal(args.Contains("--quit") ? "quit" : args.Contains("--phones") ? "phones" : "open"), out signal)) using (signal) signal.Set();
+                    if (EventWaitHandle.TryOpenExisting(places.Signal(args.Contains("--quit") ? "quit" : args.Contains("--phones") ? "phones" : args.Contains("--update") ? "update" : "open"), out signal)) using (signal) signal.Set();
                     return 0;
                 }
                 if (args.Contains("--quit")) return 0;
@@ -62,14 +66,20 @@ namespace Hemline
             return 0;
         }
 
+        public static bool IsRunning(Places places)
+        {
+            Mutex running;
+            if (!Mutex.TryOpenExisting(places.Signal("running"), out running)) return false;
+            running.Dispose();
+            return true;
+        }
+
         /// <summary>Asks a running Hemline to close and waits until it has. False: it didn't, within half a minute.</summary>
         public static bool Close(Places places)
         {
             for (int i = 0; i < 150; i++)
             {
-                Mutex running;
-                if (!Mutex.TryOpenExisting(places.Signal("running"), out running)) return true;
-                running.Dispose();
+                if (!IsRunning(places)) return true;
                 EventWaitHandle quit; // asked every time, because one that's just starting doesn't listen yet
                 if (EventWaitHandle.TryOpenExisting(places.Signal("quit"), out quit)) using (quit) quit.Set();
                 Thread.Sleep(200);
@@ -86,14 +96,16 @@ namespace Hemline
             var menu = new ContextMenuStrip();
             var first = new ToolStripMenuItem("Open Hemline", null, (_, __) => Open());
             first.Font = new Font(first.Font, FontStyle.Bold);
-            phones = new ToolStripMenuItem("Use it on my phone", null, (_, __) => { if (places.Phones) SetPhones(false); else AskForPhones(); });
+            phones = new ToolStripMenuItem("Use it on my phone", null, (_, __) => { if (places.Phones && update == null) SetPhones(false); else AskForPhones(); });
             startup = new ToolStripMenuItem("Start when Windows starts", null, (_, __) => StartWithWindows(places, !startup.Checked));
             menu.Items.AddRange(new ToolStripItem[] { first, new ToolStripSeparator(), phones, startup, new ToolStripMenuItem("I forgot the password", null, (_, __) => RemovePassword()), new ToolStripSeparator(), new ToolStripMenuItem("Close Hemline", null, (_, __) => Quit()) });
             menu.Opening += (_, __) => { phones.Checked = places.Phones; startup.Checked = StartsWithWindows(); };
             icon = new NotifyIcon { Icon = Look.SmallIcon(), Text = "Hemline", ContextMenuStrip = menu, Visible = true };
             icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) Open(); };
+            Hemline.Update.TidyUp(places);
             Listen("open", Open);
             Listen("phones", AskForPhones);
+            Listen("update", Update);
             Listen("quit", Quit);
             Start();
         }
@@ -141,7 +153,14 @@ namespace Hemline
             });
             job = new Job();
             server = process;
-            process.Start();
+            try { process.Start(); }
+            catch (Win32Exception)
+            {
+                problem = Commands.Blocked;
+                log.Dispose();
+                OnScreen(() => { if (process == server) Stopped(-1); });
+                return;
+            }
             job.Add(process);
             process.BeginOutputReadLine();
             process.BeginErrorReadLine();
@@ -150,6 +169,7 @@ namespace Hemline
         void Ready()
         {
             ready = true;
+            if (trial != null) trial(true);
             CloseNote();
             if (wanted) Open();
         }
@@ -158,6 +178,7 @@ namespace Hemline
         void Stopped(int code)
         {
             EndServer();
+            if (trial != null) { trial(false); return; }
             if (code == 0 && ready) { Quit(); return; } // another copy of the app was already running, and is open now
             CloseNote();
             var window = new Window("Hemline");
@@ -191,8 +212,51 @@ namespace Hemline
             else if (server != null && note == null) Note("Opening Hemline", "The first time takes a little longer.");
         }
 
+        /// <summary>backend/app/updates.py has fetched and checked the app files of a new version.</summary>
+        void Update()
+        {
+            string package = Hemline.Update.Package(places);
+            if (update != null || !File.Exists(package)) return;
+            icon.Text = "Hemline is updating";
+            new Thread(() =>
+            {
+                try
+                {
+                    update = new Installer(places, package) { CloseApp = () => ui.Invoke((Action)EndServer), StartApp = TryNewVersion };
+                    Hemline.Update.Run(places, update);
+                }
+                catch (Exception e) { File.WriteAllText(Path.Combine(places.Data, "update.txt"), "failed\nThe update can't be read. Try again."); File.AppendAllText(places.SetupLog, e + "\r\n"); }
+                OnScreen(() =>
+                {
+                    update = null;
+                    icon.Text = "Hemline";
+                    if (leaving) Quit();
+                    else if (server == null) Start(); // the version from before
+                });
+            }) { IsBackground = true }.Start();
+        }
+
+        /// <summary>From a thread of its own. False when the new version doesn't work within three minutes.</summary>
+        bool TryNewVersion()
+        {
+            bool works = false;
+            using (var heard = new ManualResetEvent(false))
+            {
+                ui.Invoke((Action)(() =>
+                {
+                    wanted = false; // the page that asked for it comes back by itself
+                    trial = good => { trial = null; works = good; heard.Set(); };
+                    Start();
+                }));
+                heard.WaitOne(180000);
+                ui.Invoke((Action)(() => trial = null));
+            }
+            return works;
+        }
+
         void Quit()
         {
+            if (update != null) { update.Stopped = leaving = true; return; } // closes once the step has stopped
             EndServer();
             icon.Visible = false;
             ExitThread();
@@ -202,7 +266,7 @@ namespace Hemline
 
         void AskForPhones()
         {
-            if (places.Phones || asking) return;
+            if (places.Phones || asking || update != null) return;
             if (Firewall.IsOpen(places)) { SetPhones(true); return; }
             asking = true;
             var window = new Window("Hemline");
@@ -225,6 +289,7 @@ namespace Hemline
 
         void RemovePassword()
         {
+            if (update != null) return;
             if (MessageBox.Show("This removes the password that everyone uses to open Hemline. Your clothes and photos stay. You can set a new one in the app, under You.", "Hemline", MessageBoxButtons.OKCancel, MessageBoxIcon.None) != DialogResult.OK) return;
             EndServer();
             bool worked = Commands.Run(places.Python, "-m app.access", 60, Path.Combine(places.App, "backend"), Starting.Environment(places)) == 0;

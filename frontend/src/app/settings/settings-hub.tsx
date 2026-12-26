@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Signature } from "@/components/brand";
 import { useInstall } from "@/components/service-worker";
 import { Button, Row, Sheet } from "@/components/ui";
+import { LookForUpdate, UpdateCard } from "@/components/update";
 import { PersonDot, useWardrobe } from "@/components/wardrobe-gate";
 import { fromKey, listed } from "@/lib/format";
 import releases from "@/lib/releases.json";
@@ -20,6 +21,7 @@ export function SettingsHub() {
   const wardrobe = useWardrobe();
   const { data: settings } = useStore("settings");
   const { data: status } = useStore("status");
+  const { data: update } = useStore("update");
   const { data: photos } = useStore("avatars");
   const { data: items } = useStore("items");
   const { data: saved } = useStore("favorites");
@@ -41,6 +43,7 @@ export function SettingsHub() {
       </header>
       {people.length > 1 && <Button className="mt-4 w-full sm:w-auto" icon={<UsersRound className="size-4" aria-hidden />} onClick={wardrobe.openPeople}>Switch person</Button>}
 
+      <UpdateCard className="mt-7" />
       <div className={`mt-7 ${GROUP}`}>
         <Row href="/settings/style" icon={Heart} title="My style" detail={person.style?.line || (person.taste.styles.length ? listed(person.taste.styles) : "Pick outfits you like, in about a minute")} />
         <Row href="/settings/photos" icon={Images} title="My photos" detail={!photos ? "\u00a0" : photos.length ? `${count(photos.length, "photo", "photos")} to try looks on` : "Add one to see looks on yourself"} />
@@ -62,7 +65,12 @@ export function SettingsHub() {
       <div className="mt-12 text-center">
         <Signature line className="mb-3" />
         <Button variant="quiet" title="What's new" onClick={() => setNews(true)}>Version {VERSION}</Button>
-        {status?.version && status.version !== VERSION && <p className="text-sm text-muted">Version {status.version} is ready. Restart the app on the PC to get it.</p>}
+        <LookForUpdate />
+        {status?.version && status.version !== VERSION && (update?.installed ? (
+          <p className="text-sm text-muted">The PC has version {status.version}. <button type="button" className="font-semibold text-accent underline underline-offset-4" onClick={() => window.location.reload()}>Show it here</button></p>
+        ) : (
+          <p className="text-sm text-muted">Version {status.version} is ready. Restart the app on the PC to get it.</p>
+        ))}
       </div>
       {news && (
         <Sheet title="What's new" onClose={() => setNews(false)}>

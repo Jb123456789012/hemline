@@ -12,7 +12,7 @@ import httpx
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, Request, Response
 from fastapi.responses import FileResponse
 
-from .. import backup, config, phone, share
+from .. import backup, config, phone, share, updates
 from ..schemas import ApiModel
 from .common import Flatten, TryOn
 
@@ -74,6 +74,42 @@ async def download_app() -> Response:
         return FileResponse(setup, media_type="application/octet-stream", filename="Hemline-Setup.exe")
     data = await asyncio.to_thread(share.create)
     return Response(data, media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{share.NAME}.zip"'})
+
+
+class UpdateOut(ApiModel):
+    installed: bool  # False when the app runs from its source, which can't update itself
+    current: str
+    newest: str | None = None  # only when it's newer
+    changes: list[str] = []
+    setup_file: str | None = None  # where to download it, when the newest version needs it
+    phase: str = "none"
+    progress: float = 0
+    message: str = ""
+
+
+@router.get("/update")
+async def look_for_update(request: Request, now: bool = False) -> UpdateOut:
+    if updates.program() is None:
+        return UpdateOut(installed=False, current=share.version())
+    looking: updates.Updates = request.app.state.updates
+    state = looking.current()
+    try:
+        release = await looking.newest(now)
+    except updates.UpdateError as exc:
+        raise HTTPException(502, str(exc)) from exc
+    return UpdateOut(
+        installed=True, current=share.version(), newest=release.version if release else None, changes=release.changes if release else [],
+        setup_file=updates.SETUP_ADDRESS if release and not release.url else None, phase=state.phase, progress=state.progress, message=state.message,
+    )
+
+
+@router.post("/update", status_code=202)
+async def update(request: Request) -> UpdateOut:
+    try:
+        await request.app.state.updates.start()
+    except updates.UpdateError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return await look_for_update(request)
 
 
 @router.get("/backup")
