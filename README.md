@@ -2,7 +2,7 @@
 
 # Hemline
 
-**Your clothes, ready to wear.** Hemline knows what's in your closet, looks at the weather and picks your outfits. It runs on your own Windows PC and opens on your phone. It's free, and there's no account to make.
+**Scan it. Plan it. Wear it.** Hemline knows what's in your closet, looks at the weather and picks your outfits. It runs on your own Windows PC and opens on your phone. It's free, and there's no account to make.
 
 <p align="center"><a href="https://github.com/Jb123456789012/hemline/releases/latest/download/Hemline-Setup.exe"><img src="docs/download.png" alt="Download Hemline for Windows" width="330"></a></p>
 

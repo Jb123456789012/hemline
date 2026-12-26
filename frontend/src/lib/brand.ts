@@ -1,6 +1,6 @@
 /** What the app is called. The Windows files and the backend say it too: search the project for it. */
 export const NAME = "Hemline";
-export const LINE = "Your clothes, ready to wear.";
+export const LINE = "Scan it. Plan it. Wear it.";
 export const ABOUT = "Your closet, a daily stylist and virtual try-on, running on your own PC.";
 /** The page where people can give something, such as https://ko-fi.com/name. The button shows once this is filled in. */
 export const DONATE: string = "";
