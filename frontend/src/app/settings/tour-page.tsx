@@ -174,14 +174,14 @@ export function TourPage() {
     {
       title: "See it on you.",
       text: "Add a photo of yourself, then tap Try it on under any look.",
-      tip: status?.vtonMode === "mock" ? "You get a collage beside your photo. If the PC has a strong NVIDIA graphics card, Try-on under You can make it look real." : "It takes a few minutes. You can do other things meanwhile, and a message tells you when it's ready.",
+      tip: status?.vtonMode === "mock" ? status.mac ? "You get a collage beside your photo." : "You get a collage beside your photo. If the computer has a strong NVIDIA graphics card, Try-on under You can make it look real." : "It takes a few minutes. You can do other things meanwhile, and a message tells you when it's ready.",
       where: { icon: CircleUserRound, label: "You" },
       scene: (on) => <TryOnScene on={on} />,
     },
     {
       title: "Take it along.",
       text: phone ? (hasIcon() ? `${NAME} is on your Home Screen, so your closet comes along.` : `Give ${NAME} its own icon. On an iPhone, tap Share in Safari, then Add to Home Screen. On Android, open the menu with three dots in Chrome.`) : "Point your phone's camera at the code, and your closet comes along.",
-      tip: `Your clothes and photos stay on ${phone ? "the" : "this"} PC, so keep it on while you use ${NAME}.`,
+      tip: `Your clothes and photos stay on ${phone ? "the" : "this"} computer, so keep it on while you use ${NAME}.`,
       scene: () => <PhoneScene />,
     },
   ];
