@@ -140,21 +140,3 @@ jobs:
           NUMBER: ${{ needs.version.outputs.number }}
         run: |
           gh release create "v$NUMBER" dist/Hemline-Setup.exe dist/Hemline.dmg dist/Hemline-update-*.zip --target "$GITHUB_SHA" --title "Hemline $NUMBER" --notes-file notes.md
-  # Only while the Mac version is being made: puts the logs on a branch of their own, where they can be read. Remove before merging.
-  results:
-    needs: [windows, mac]
-    if: always() && github.ref == 'refs/heads/mac'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/download-artifact@v8
-        with:
-          path: /tmp/results
-      - run: |
-          mkdir -p /tmp/results
-          git checkout --orphan mac-results && git rm -rfq . && git clean -fdxq && cp -R /tmp/results/. .
-          echo "${{ github.sha }} windows ${{ needs.windows.result }}, mac ${{ needs.mac.result }}" > result.txt
-          git config user.name github-actions && git config user.email github-actions@github.com
-          git add -Af && git commit -qm "Results" && git push -f origin mac-results
