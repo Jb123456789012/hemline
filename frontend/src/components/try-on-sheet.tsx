@@ -89,7 +89,7 @@ export function TryOnSheet({ outfit, onClose }: { outfit: Outfit; onClose: () =>
             </ViewTransition>
           ) : (
             <ul className="grid size-full grid-cols-2 gap-3 p-6">
-              {outfit.items.slice(0, 4).map((item) => <li key={item.id} className="min-h-0"><Garment item={item} /></li>)}
+              {outfit.items.slice(0, 4).map((item) => <li key={item.id} className="min-h-0"><Garment tight item={item} /></li>)}
             </ul>
           )}
         </div>

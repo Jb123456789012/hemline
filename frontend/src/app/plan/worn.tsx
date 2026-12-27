@@ -95,7 +95,7 @@ export function Worn() {
               >
                 {items.length > 0 ? (
                   <span className="appear absolute inset-1 flex flex-col pt-3 sm:inset-2">
-                    {items.slice(0, 2).map((item) => <span key={item.id} className="min-h-0 flex-1"><Garment item={item} /></span>)}
+                    {items.slice(0, 2).map((item) => <span key={item.id} className="min-h-0 flex-1"><Garment tight item={item} /></span>)}
                   </span>
                 ) : null}
                 <span className={`absolute top-1 left-1.5 text-[0.6875rem] font-semibold tabular-nums sm:top-2 sm:left-2.5 sm:text-xs ${items.length > 0 ? "text-[#260d13]" : "text-muted"} ${away > 0 ? "opacity-50" : ""}`}>{fromKey(day).getDate()}</span>

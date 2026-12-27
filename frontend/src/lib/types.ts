@@ -44,6 +44,10 @@ export interface Item extends ClothingTags {
   imageUrl: string;
   cutoutUrl: string;
   thumbUrl: string;
+  /** About as large as every other item. */
+  evenUrl: string;
+  /** The way it hangs on a rail, or stands on a shelf. */
+  hungUrl: string;
   hasFlat: boolean;
   /** Flattened by an earlier version, which showed the AI's drawing instead of the real photo. */
   flatIsDrawing: boolean;
