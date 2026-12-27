@@ -40,12 +40,13 @@ TAG_SCHEMA: dict[str, Any] = {
         "season": {"type": "array", "items": {"type": "string", "enum": list(SEASONS)}},
         "warmthScore": {"type": "integer"},
         "formality": {"type": "string", "enum": list(FORMALITIES)},
+        "material": {"type": "string"},
         "notes": {"type": "string"},
         "topEdge": {"type": "string", "enum": ["top", "right", "bottom", "left"]},
     },
     "required": [
         "category", "subCategory", "primaryColor", "secondaryColors",
-        "brand", "size", "printText", "printAbout", "season", "warmthScore", "formality", "notes", "topEdge",
+        "brand", "size", "printText", "printAbout", "season", "warmthScore", "formality", "material", "notes", "topEdge",
     ],
 }
 
@@ -66,6 +67,7 @@ TAG_PROMPT = f"""You catalogue clothing for a wardrobe app. Look at the main ite
 - season: every suitable season from spring, summer, fall, winter.
 - warmthScore: integer from 1 (very light) to 5 (heavy winter wear).
 - formality: one of casual, smart-casual, formal, athletic.
+- material: the main material in 1-3 lowercase words, such as "cotton", "cashmere", "leather" or "faux leather". Go by a care label if one is readable, or by what it clearly looks like. Use "" if you are not sure. A wrong material leads to wrong care advice.
 - notes: one short sentence on material, pattern and fit. Mention any graphic or slogan.
 - topEdge: which way up the item is in the first picture: the edge of the picture (top, right, bottom or left) that the top of the garment points toward. The top is the collar or neckline of a shirt, jacket or dress, the waistband of trousers or a skirt, the opening of a shoe or bag.
 {CLOSEUP_HINT}"""
@@ -138,6 +140,8 @@ def parse_tags(raw: Any) -> ClothingTags:
     data.update({"printText": "", "printAbout": ""} if has_screen(str(data.get("subCategory") or "")) else _print_fields(data))
     data["secondaryColors"] = [str(c) for c in (data.get("secondaryColors") or [])][:8]
     data["notes"] = str(data.get("notes") or "")[:1000]
+    material = str(data.get("material") or "").strip().lower()
+    data["material"] = "" if material.rstrip(".") in _BLANKS else material[:60]
     try:
         return ClothingTags.model_validate({k: data[k] for k in TAG_SCHEMA["properties"] if k != "topEdge"})
     except ValidationError as exc:
@@ -293,6 +297,63 @@ def agreed_print(first: str, second: str) -> str:
         return letters in others or (len(letters) > 4 and bool(get_close_matches(letters, others, 1, 0.8)))
 
     return " ".join(word for word in first.split() if _letters(word) and confirmed(word))
+
+
+# --- Value --------------------------------------------------------------------
+
+VALUE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "estimates": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {"id": {"type": "integer"}, "low": {"type": "number"}, "high": {"type": "number"}},
+                "required": ["id", "low", "high"],
+            },
+        }
+    },
+    "required": ["estimates"],
+}
+
+
+def parse_values(raw: Any, asked: set[int]) -> dict[int, tuple[float, float]]:
+    """A range for each item. An answer that makes no sense is left out instead of guessed at."""
+    entries = raw.get("estimates") if isinstance(raw, dict) else raw
+    if not isinstance(entries, list):
+        raise ValueError("expected a list of estimates")
+    found = {}
+    for entry in entries:
+        try:
+            item, low, high = int(entry["id"]), float(entry["low"]), float(entry["high"])
+        except (TypeError, ValueError, KeyError, OverflowError):
+            continue
+        if item in asked and 0 < low <= high <= 1_000_000:
+            found[item] = (round(low, 2), round(high, 2))
+    if not found:
+        raise ValueError("no item had a usable estimate")
+    return found
+
+
+def value_task(items: Sequence[ClothingItem], currency: str) -> AiTask[dict[int, tuple[float, float]]]:
+    """What clothes would sell for second-hand. It only sees the details, not the photos, the person or who gave it."""
+    listed = []
+    for item in items:
+        entry = {
+            "id": item.id, "type": item.sub_category or item.category, "brand": item.brand, "material": item.material, "size": item.size,
+            "print": " ".join(filter(None, (item.print_text, item.print_about))), "paid": item.price, "timesWorn": item.wear_count,
+        }
+        listed.append({name: value for name, value in entry.items() if value or name == "timesWorn"})
+    system = (
+        "You estimate what used clothes, shoes and accessories sell for between private people online today. Return only a JSON object with a "
+        f'key "estimates": one entry for each item with its id, and low and high, a realistic range in {currency} for good used condition. '
+        "Most everyday clothes sell for a small part of their new price. Without a brand, assume an ordinary one. "
+        "Go by brand and model where you know them, and make the range wider the less you know."
+    )
+    messages: Messages = [{"role": "system", "content": system}, {"role": "user", "content": f"Items: {json.dumps(listed, separators=(',', ':'))}"}]
+    return AiTask("clothing_values", lambda _local: messages, VALUE_SCHEMA, lambda raw: parse_values(raw, {i.id for i in items}))
 
 
 # --- Outfits ------------------------------------------------------------------

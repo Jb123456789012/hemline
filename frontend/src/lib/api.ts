@@ -103,6 +103,8 @@ export const api = {
   addBasic: (picture: File, tags: ClothingTags) => upload<Item>("/items/basic", picture, { tags: JSON.stringify(tags) }),
   replacePhoto: (id: number, file: File) => upload<Item>(`/items/${id}/photo`, file),
   recutItem: (id: number) => send<Item>("POST", `/items/${id}/recut`),
+  /** Asks the AI helper what these would sell for, 40 at most. */
+  estimateItems: (itemIds: number[], currency: string) => send<Item[]>("POST", "/items/estimate", { itemIds, currency }),
   readPrint: (id: number) => send<Item>("POST", `/items/${id}/print`),
   readLabel: (id: number) => send<Item>("POST", `/items/${id}/label`),
   rotateItem: (id: number, degrees: Turn) => send<Item>("POST", `/items/${id}/rotate`, { degrees }),

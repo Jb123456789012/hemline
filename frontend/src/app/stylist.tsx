@@ -147,7 +147,7 @@ function PickOutfits() {
   return (
     <Idea
       href="/settings/style#pick"
-      picture={<span className="flex shrink-0 gap-1" aria-hidden>{["s02", "s09"].map((id) => <Picture key={id} src={`/looks/${id}.webp`} alt="" className="h-20 w-[3.35rem] rounded-xl object-cover" />)}</span>}
+      picture={<span className="flex shrink-0 gap-1" aria-hidden>{["w08", "m18"].map((id) => <Picture key={id} src={`/looks/${id}.webp`} alt="" className="h-20 w-[3.35rem] rounded-xl object-cover" />)}</span>}
       title="Which outfits do you like?"
       detail="Tap your favorites for a minute, and your looks get more you."
     />

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import json
 import sqlite3
 import time
 from datetime import timedelta
@@ -13,7 +14,7 @@ from PIL import Image
 
 from app import config, flatten, settings_store
 from app.ai.router import AiResult, AiRouter, AiTask
-from app.ai.tasks import agreed_label, agreed_print, parse_tags
+from app.ai.tasks import agreed_label, agreed_print, parse_tags, value_task
 from app.db import session_scope
 from app.models import ClothingItem, utcnow
 from app.wardrobe import mark_worn, today, unmark_worn
@@ -299,13 +300,38 @@ def test_a_page_from_before_an_update_keeps_newer_details(client: TestClient) ->
     assert (changed["subCategory"], changed["printText"], changed["price"]) == ("shirt", "Route 66", 20)
 
 
+def test_gift_material_and_worth_are_kept(client: TestClient) -> None:
+    item = add_item(client, "top", "sweater", material="Cashmere ", isGift=True, giftFrom=" Mom", worth=120)
+    assert (item["material"], item["isGift"], item["giftFrom"], item["worth"]) == ("Cashmere", True, "Mom", 120)
+    plain = add_item(client, "top", "tee")
+    assert (plain["material"], plain["isGift"], plain["giftFrom"], plain["worth"], plain["estimateLow"]) == ("", False, "", 0, 0)
+    old_page = client.put(f"/api/items/{item['id']}", json={"category": "top", "subCategory": "cardigan"}).json()
+    assert old_page["isGift"] and old_page["worth"] == 120
+
+
+def test_estimates_from_the_ai(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    tee, coat = add_item(client, "top", "tee", brand="Levi's"), add_item(client, "outerwear", "coat", giftFrom="Mom")
+    said = json.dumps(value_task([ClothingItem(id=1, category="top", sub_category="tee", gift_from="Mom", notes="for Ann", wear_count=0)], "EUR").messages(False))
+    assert "EUR" in said and "Mom" not in said and "Ann" not in said
+    _answer_with(monkeypatch, {"estimates": [{"id": tee["id"], "low": 8, "high": 15}, {"id": coat["id"], "low": 90, "high": 20}, {"id": 999, "low": 1, "high": 2}]})
+    items = {i["id"]: i for i in client.post("/api/items/estimate", json={"itemIds": [tee["id"], coat["id"]], "currency": "EUR"}).json()}
+    assert (items[tee["id"]]["estimateLow"], items[tee["id"]]["estimateHigh"], items[tee["id"]]["estimateCurrency"]) == (8, 15, "EUR")
+    assert items[coat["id"]]["estimateHigh"] == 0  # its range was upside down
+    same = client.put(f"/api/items/{tee['id']}", json={"category": "top", "subCategory": "tee", "notes": "Soft"}).json()
+    assert same["estimateLow"] == 8
+    other = client.put(f"/api/items/{tee['id']}", json={"category": "top", "subCategory": "tee", "brand": "Gucci"}).json()
+    assert other["estimateLow"] == other["estimateHigh"] == 0
+    assert client.post("/api/items/estimate", json={"itemIds": [999], "currency": "EUR"}).status_code == 404
+    assert client.post("/api/items/estimate", json={"itemIds": [tee["id"]], "currency": "euro"}).status_code == 422
+
+
 def test_older_database_gains_new_columns() -> None:
     from sqlalchemy import inspect, text
 
     from app.db import engine, init_db
 
     with engine.begin() as connection:
-        for name in ("brand", "printText", "printRead"):
+        for name in ("brand", "printText", "printRead", "material", "isGift", "worth", "estimateLow"):
             connection.execute(text(f'ALTER TABLE "ClothingItem" DROP COLUMN "{name}"'))
     init_db()
     assert {"brand", "printText", "printRead"} <= {c["name"] for c in inspect(engine).get_columns("ClothingItem")}

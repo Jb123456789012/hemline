@@ -75,7 +75,7 @@ export function StylePage() {
       ) : (
         <div className="rounded-[1.75rem] bg-panel p-4 sm:p-6">
           <div className="grid grid-cols-4 gap-2 sm:gap-3" aria-hidden>
-            {["w07", "m17", "s09", "w16"].map((id) => <Picture key={id} src={`/looks/${id}.webp`} alt="" className="aspect-[2/3] w-full rounded-2xl object-cover" />)}
+            {["w07", "m17", "m18", "w16"].map((id) => <Picture key={id} src={`/looks/${id}.webp`} alt="" className="aspect-[2/3] w-full rounded-2xl object-cover" />)}
           </div>
           <h2 className="mt-5 text-3xl leading-tight font-medium">Which outfits do you like?</h2>
           <p className="mt-1.5 text-muted">See two at a time and tap the one you prefer. It takes about a minute, and the stylist works out the rest.</p>

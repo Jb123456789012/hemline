@@ -64,7 +64,8 @@ export async function lookPicture(outfit: Outfit, color: string): Promise<File> 
   const placed = arrange(outfit, { x: 60, y: 70, width: WIDTH - 120, height: HEIGHT - 310 });
   const [images] = await Promise.all([
     Promise.all(placed.map(([item]) => load(item.cutoutUrl))),
-    document.fonts.load('500 72px "Bodoni Moda"').catch(() => undefined),
+    document.fonts.load('600 72px "Literata"').catch(() => undefined),
+    document.fonts.load('600 32px "Bodoni Moda"').catch(() => undefined),
   ]);
 
   context.fillStyle = "#e6dfde";
@@ -94,12 +95,12 @@ export async function lookPicture(outfit: Outfit, color: string): Promise<File> 
   let size = 76;
   do {
     size -= 4;
-    context.font = `500 ${size}px "Bodoni Moda", Didot, Georgia, serif`;
+    context.font = `600 ${size}px "Literata", Georgia, serif`;
   } while (size > 36 && context.measureText(outfit.name).width > WIDTH - 140);
   context.fillText(outfit.name, WIDTH / 2, HEIGHT - 135, WIDTH - 100);
 
   // Signed at the foot, small enough to leave the clothes the stage.
-  context.font = '500 32px "Bodoni Moda", Didot, Georgia, serif';
+  context.font = '600 32px "Bodoni Moda", Didot, Georgia, serif';
   context.textAlign = "left";
   context.fillStyle = "#5c1226";
   const [mark, gap] = [46, 16];

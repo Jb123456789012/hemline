@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.14",
+    "date": "2026-12-26",
+    "changes": [
+      "The outfit quiz shows only the clothes you asked for: women's, men's or both",
+      "New, clearer lettering everywhere, and larger small print",
+      "Your clothes slide in on a rail when you open the Closet",
+      "See what your closet is worth, note gifts and materials, and get care tips for every piece",
+      "A simpler page for putting Hemline on your phone, step by step"
+    ]
+  },
+  {
     "version": "1.13",
     "date": "2026-12-26",
     "changes": [

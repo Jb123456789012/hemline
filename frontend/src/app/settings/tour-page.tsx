@@ -8,6 +8,7 @@ import { StepList } from "@/components/first-steps";
 import { cloth } from "@/components/garment";
 import { Picture } from "@/components/picture";
 import { Button, buttonClass, Segmented } from "@/components/ui";
+import { useWardrobe } from "@/components/wardrobe-gate";
 import { WeatherIcon } from "@/components/weather-icon";
 import { basicUrl, BASICS } from "@/lib/basics";
 import { NAME } from "@/lib/brand";
@@ -111,14 +112,14 @@ function WearScene() {
 }
 
 /** The same outfit as clothes and as worn. */
-function TryOnScene({ on }: { on: boolean }) {
+function TryOnScene({ on, men }: { on: boolean; men: boolean }) {
   const [chosen, setChosen] = useState<"you" | "clothes" | null>(null);
   const turn = useTurns(on && chosen === null, 2400);
   const side = chosen ?? (turn % 2 ? "you" : "clothes");
   return (
     <div className={STAGE} style={cloth("yellow")}>
       <span aria-hidden className={`absolute inset-0 transition-opacity duration-500 ${side === "clothes" ? "" : "opacity-0"}`}><Laid look={{ top: ["sweater", "yellow"], bottom: ["jeans", "light blue"], shoes: ["sneakers", "red"] }} /></span>
-      <Picture src="/looks/s07.webp" alt="" className={`absolute top-3 left-1/2 h-[calc(100%-5rem)] w-auto max-w-none -translate-x-1/2 rounded-2xl md:top-4 md:h-[calc(100%-5.75rem)] transition-opacity duration-500 ${side === "you" ? "" : "opacity-0"}`} />
+      <Picture src={men ? "/looks/s07m.webp" : "/looks/s07.webp"} alt="" className={`absolute top-3 left-1/2 h-[calc(100%-5rem)] w-auto max-w-none -translate-x-1/2 rounded-2xl md:top-4 md:h-[calc(100%-5.75rem)] transition-opacity duration-500 ${side === "you" ? "" : "opacity-0"}`} />
       <Segmented label="Show" value={side} onChange={setChosen} options={[{ value: "you", label: "On you" }, { value: "clothes", label: "Clothes" }]} className="absolute! bottom-3 left-1/2 -translate-x-1/2 shadow-lg md:bottom-4" />
     </div>
   );
@@ -143,13 +144,19 @@ interface Chapter {
   text: ReactNode;
   tip?: ReactNode;
   /** The tab it happens in. */
-  where?: { icon: LucideIcon; label: string };
+  where: { icon: LucideIcon; label: string };
   scene: (on: boolean) => ReactNode;
+}
+
+/** The tab a page is about, with the same icon as in the bar. */
+function Where({ icon: Icon, label }: Chapter["where"]) {
+  return <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-accent md:mb-2 max-md:short:hidden"><Icon className="size-4" aria-hidden /> Under {label}</p>;
 }
 
 /** The line under the logo, one page at a time, and then what to do first. Every page moves by itself, and some answer to a tap. */
 export function TourPage() {
   const { data: status } = useStore("status");
+  const men = useWardrobe()?.session.person?.taste.who === "men";
   const [phone] = useState(onPhone);
   const row = useRef<HTMLDivElement>(null);
   const [at, setAt] = useState(0);
@@ -181,12 +188,13 @@ export function TourPage() {
       text: "Add a photo of yourself, then tap Try it on under any look.",
       tip: status && (status.vtonMode === "mock" ? "You get a collage. With a strong NVIDIA graphics card in the PC, it can look real." : "It takes a few minutes. A message tells you when it's ready."),
       where: { icon: CircleUserRound, label: "You" },
-      scene: (on) => <TryOnScene on={on} />,
+      scene: (on) => <TryOnScene on={on} men={men} />,
     },
     {
       title: "Take it along.",
-      text: phone ? (hasIcon() ? `${NAME} is on your Home Screen, so your closet comes along.` : isAndroid() ? "In Chrome, open the menu with three dots, then tap Add to Home screen." : "In Safari, tap Share (maybe behind the three dots), then Add to Home Screen.") : "Point your phone's camera at the code, and your closet comes along.",
-      tip: `${phone && !hasIcon() ? "That makes an icon. " : ""}Your clothes stay on ${phone ? "the" : "this"} PC, so keep it on while you use ${NAME}.`,
+      text: phone ? (hasIcon() ? `${NAME} is on your Home Screen, so your closet comes along.` : isAndroid() ? "In Chrome, tap the three dots, then Add to Home screen." : "In Safari, tap Share, then View More, then Add to Home Screen.") : "Point your phone's camera at the code, and your closet comes along.",
+      tip: `${phone && !hasIcon() && !isAndroid() ? "No Share button? It's behind the three dots. " : ""}Your clothes stay on ${phone ? "the" : "this"} PC, so keep it on while you use ${NAME}.`,
+      where: { icon: CircleUserRound, label: "You" },
       scene: () => <PhoneScene />,
     },
   ];
@@ -211,7 +219,7 @@ export function TourPage() {
           <section key={title} aria-label={title} inert={n !== at} className="grid w-full shrink-0 snap-center gap-x-12 gap-y-5 px-5 max-md:row-span-2 max-md:grid-rows-subgrid sm:px-8 md:grid-cols-2 md:items-center short:gap-y-3">
             {scene(n === at)}
             <div>
-              {where && <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-accent md:mb-2 max-md:short:hidden"><where.icon className="size-4" aria-hidden /> Under {where.label}</p>}
+              <Where {...where} />
               <h2 className="text-[2.75rem] leading-none font-medium md:text-7xl max-md:short:text-4xl">{title}</h2>
               <p className="mt-2.5 text-lg leading-snug text-pretty md:mt-5 max-md:short:text-base">{text}</p>
               <p className="mt-2 min-h-[2lh] leading-snug text-pretty text-muted md:mt-3 md:leading-normal">{tip}</p>
@@ -220,7 +228,10 @@ export function TourPage() {
           </section>
         ))}
         <section aria-label="Your turn" inert={at !== last} className="flex w-full shrink-0 snap-center flex-col px-5 max-md:row-span-2 sm:px-8 md:grid md:grid-cols-2 md:items-center md:gap-x-12">
-          <h2 className="mb-2.5 text-[2.75rem] leading-none font-medium md:order-1 md:text-7xl max-md:short:text-4xl">Your turn.</h2>
+          <div className="md:order-1">
+            <Where icon={Sparkles} label="Today" />
+            <h2 className="mb-2.5 text-[2.75rem] leading-none font-medium md:text-7xl max-md:short:text-4xl">Your turn.</h2>
+          </div>
           <StepList />
         </section>
       </div>

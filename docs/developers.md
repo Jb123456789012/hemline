@@ -34,7 +34,7 @@ The repository has to be public. The app and the download link can't see the rel
 
 The outfit pictures in `frontend/public/looks` were made with an AI picture model, FLUX.1 [schnell]. No real people or brands are in them.
 
-The fonts, Bodoni Moda and Instrument Sans, are included under the SIL Open Font License. The license texts are in `frontend/src/fonts`.
+The fonts, Literata and Figtree, and Bodoni Moda for the name of the app, are included under the SIL Open Font License. The license texts are in `frontend/src/fonts`.
 
 ## The setup program
 

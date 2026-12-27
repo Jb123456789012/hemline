@@ -1,12 +1,14 @@
 "use client";
 
-import { Camera, Check, Dices, LoaderCircle, Pencil, Scissors, Sparkles, Tag, Trash2, WandSparkles, WashingMachine, type LucideIcon } from "lucide-react";
+import { Archive, Camera, Check, Dices, Droplets, Lightbulb, LoaderCircle, Pencil, Scissors, Sparkles, Tag, Trash2, WandSparkles, WashingMachine, Wind, type LucideIcon } from "lucide-react";
 import { useState, ViewTransition } from "react";
 import { api } from "@/lib/api";
 import { isToday, lastWorn, listed, sentenceCase, swatch } from "@/lib/format";
+import { careFor } from "@/lib/care";
 import { money } from "@/lib/looks";
 import { dropItem, putItem, refresh, useStore } from "@/lib/store";
 import { CAN_FLATTEN, SEASONS, WARMTH, type ClothingTags, type Item, type Turn } from "@/lib/types";
+import { range, valueOf } from "@/lib/value";
 import { useCamera } from "./camera";
 import { cloth, itemName } from "./garment";
 import { useItems } from "./item-provider";
@@ -183,6 +185,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
 function Details({ item }: { item: Item }) {
   const colors = [item.primaryColor, ...item.secondaryColors].filter(Boolean);
   const seasons = item.season.length === SEASONS.length ? "All year" : sentenceCase(listed(item.season));
+  const value = valueOf(item);
   const facts: [string, string][] = [
     ["Says", item.printText],
     ["Shows", item.printAbout],
@@ -192,8 +195,11 @@ function Details({ item }: { item: Item }) {
     ["Wear it for", sentenceCase(item.formality)],
     ["Season", seasons],
     ["Warmth", WARMTH[item.warmthScore - 1] ?? ""],
+    ["Material", sentenceCase(item.material)],
+    ["Gift", item.isGift ? (item.giftFrom ? `From ${item.giftFrom}` : "Yes") : ""],
     ["Paid", item.price > 0 ? money(item.price) : ""],
     ["Cost per wear", item.price > 0 && item.wearCount > 0 ? money(item.price / item.wearCount) : ""],
+    [value?.by === "you" ? "Worth today" : "Estimated value", value ? range(value) : ""],
   ];
   return (
     <>
@@ -215,7 +221,31 @@ function Details({ item }: { item: Item }) {
           </div>
         ))}
       </dl>
+      {value && value.by !== "you" && (
+        <p className="mt-4 text-sm text-muted">{value.by === "ai" ? "The AI helper's guess at" : "A rough guess at"} what it would sell for used. Know better? Set Worth today under Edit details.</p>
+      )}
+      <CareTips item={item} />
     </>
+  );
+}
+
+function CareTips({ item }: { item: Item }) {
+  const care = careFor(item);
+  if (!care) return null;
+  const tips: [LucideIcon, string, string | undefined][] = [[Droplets, "Wash", care.wash], [Wind, "Dry", care.dry], [Archive, "Store", care.keep], [Lightbulb, "Good to know", care.tip]];
+  return (
+    <section aria-label="Care" className="mt-6 rounded-3xl bg-panel p-5">
+      <h3 className="text-xl font-medium">Caring for {care.title.toLowerCase()}</h3>
+      <dl className="mt-3 space-y-3">
+        {tips.map(([Icon, name, text]) => text && (
+          <div key={name} className="flex gap-3">
+            <Icon className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
+            <div><dt className="text-sm font-semibold">{name}</dt><dd className="text-sm leading-snug text-muted">{text}</dd></div>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3.5 text-sm text-muted">The label inside has the last word.</p>
+    </section>
   );
 }
 

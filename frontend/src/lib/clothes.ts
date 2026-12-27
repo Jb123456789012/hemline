@@ -59,6 +59,10 @@ export const EMPTY_TAGS: ClothingTags = {
   formality: "casual",
   notes: "",
   price: 0,
+  material: "",
+  isGift: false,
+  giftFrom: "",
+  worth: 0,
 };
 
 /** The details that follow from what something is. */

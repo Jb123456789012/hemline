@@ -30,7 +30,7 @@ Your browser may say that the file isn't commonly downloaded. In Edge, point at 
 
 1. On the PC, open **You**, then **Open on your phone**.
 2. Point your phone's camera at the square code and tap the link.
-3. Give it an icon. On an iPhone, tap the **Share** button, then **Add to Home Screen**. On Android, open the menu with three dots, then tap **Add to Home screen**.
+3. Give it an icon. On an iPhone, tap **Share**, then **View More**, then **Add to Home Screen**. If you don't see Share, tap the three dots first. On Android, open the menu with three dots, then tap **Add to Home screen**.
 
 Your clothes stay on the PC, so it has to be on while you use the app, and your phone has to be on the same Wi-Fi. To use it away from home, see [the guide](docs/guide.md#use-it-on-your-phone).
 

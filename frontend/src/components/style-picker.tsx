@@ -198,7 +198,7 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
               type="button"
               aria-label={look.alt}
               onClick={() => choose(side)}
-              className={`appear relative mx-auto aspect-[2/3] w-[min(100%,max(100svh-22rem,10rem)*2/3)] rounded-[1.75rem] transition duration-300 active:scale-[0.98] ${wins(side) ? "outline-3 outline-offset-2 outline-accent" : tapped ? "opacity-35" : ""}`}
+              className={`appear relative mx-auto aspect-[2/3] w-[min(100%,max(100svh-25.5rem,10rem)*2/3)] rounded-[1.75rem] transition duration-300 active:scale-[0.98] ${wins(side) ? "outline-3 outline-offset-2 outline-accent" : tapped ? "opacity-35" : ""}`}
               style={{ "--wait": `${n * 70}ms` } as CSSProperties}
             >
               <Picture src={look.picture} alt="" draggable={false} className="size-full rounded-[1.75rem] object-cover" />

@@ -28,9 +28,12 @@ const CURRENCIES: Record<string, string> = {
   DE: "EUR", FR: "EUR", ES: "EUR", IT: "EUR", NL: "EUR", BE: "EUR", AT: "EUR", IE: "EUR", PT: "EUR", FI: "EUR", GR: "EUR",
 };
 
+/** The currency of where they live, such as "USD". Empty when that isn't known. */
+export const currencyCode = () => CURRENCIES[new Intl.Locale(navigator.language).region ?? ""] ?? "";
+
 /** An amount in the currency of where they live, or as a plain number when that isn't known. */
 export function money(amount: number): string {
   const digits = Number.isInteger(amount) || amount >= 100 ? 0 : 2;
-  const currency = CURRENCIES[new Intl.Locale(navigator.language).region ?? ""];
+  const currency = currencyCode();
   return amount.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits, ...(currency ? { style: "currency", currency } : {}) });
 }

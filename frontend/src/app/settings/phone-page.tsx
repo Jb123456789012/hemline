@@ -1,7 +1,7 @@
 "use client";
 
-import { Copy, ShieldCheck, Smartphone } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { Check, ChevronDown, Copy, EllipsisVertical, QrCode, Share, ShieldCheck, Smartphone, SquarePlus, type LucideIcon } from "lucide-react";
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { useToast } from "@/components/toast";
 import { Button, buttonClass, IconButton, Loading, Notice, Segmented } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
@@ -65,38 +65,51 @@ export function PhonePage() {
   const shown = choices.find((address) => address.kind === kind) ?? choices[0];
   const secure = addresses.find((address) => address.kind === "secure");
   const others = addresses.filter((address) => address.kind === "wifi" && address !== shown);
-  // Someone who reads this on a phone has no use for the code, except for the next phone.
+  // Someone who reads this on a phone has the link open already, and needs the code only for the next phone.
   const phone = window.matchMedia("(pointer: coarse) and (max-width: 48rem)").matches;
   const hasIcon = phone && window.matchMedia("(display-mode: standalone)").matches;
 
+  const code = shown && (
+    <div className="mx-auto w-full max-w-72">
+      {choices.length > 1 && <Segmented label="Where" value={shown.kind} onChange={setKind} className="mb-4" options={choices.map((address) => ({ value: address.kind, label: WHERE[address.kind].label }))} />}
+      <Code address={shown} />
+      <p className="mt-3 flex items-center justify-center gap-1 pl-11 text-center text-sm font-medium break-all">
+        {shown.url.replace(/^https?:\/\//, "")}
+        <IconButton label="Copy the address" onClick={() => void navigator.clipboard?.writeText(shown.url).then(() => notify("Address copied"))}><Copy className="size-4" aria-hidden /></IconButton>
+      </p>
+      <p className="text-center text-sm text-muted">{WHERE[shown.kind].detail}</p>
+      {others.length > 0 && kind === "wifi" && <p className="mt-2 text-center text-sm text-muted">Not opening? Try {others.map((address) => address.url.replace("http://", "")).join(" or ")}.</p>}
+    </div>
+  );
+
   return (
-    <Section title="On your phone" intro={!shown ? undefined : phone ? `You're on it. Everything stays on the PC, so keep that on while you use ${NAME}.` : "Point your phone's camera at the code and tap the link. Everything stays on this PC, so keep it on while you use the app."}>
+    <Section title="On your phone" intro={!shown ? undefined : hasIcon ? `${NAME} is on your Home Screen. Keep the PC on while you use it.` : `Four taps, and ${NAME} opens like any other app. Keep the PC on while you use it.`}>
       {!shown ? (
         status?.phonesOff ? <LetPhonesIn onDone={load} /> : <p className="text-muted">This PC isn&apos;t connected to a network right now.</p>
       ) : (
-        <div className="grid items-start gap-8 md:grid-cols-[auto_1fr]">
-          <div className={`mx-auto w-full max-w-72 ${phone ? "order-last" : ""}`}>
-            {phone && <h2 className="mb-3 text-center text-2xl font-medium">For another phone</h2>}
-            {choices.length > 1 && <Segmented label="Where" value={shown.kind} onChange={setKind} className="mb-4" options={choices.map((address) => ({ value: address.kind, label: WHERE[address.kind].label }))} />}
-            <Code address={shown} />
-            <p className="mt-3 flex items-center justify-center gap-1 pl-11 text-center text-sm font-medium break-all">
-              {shown.url.replace(/^https?:\/\//, "")}
-              <IconButton label="Copy the address" onClick={() => void navigator.clipboard?.writeText(shown.url).then(() => notify("Address copied"))}><Copy className="size-4" aria-hidden /></IconButton>
-            </p>
-            <p className="text-center text-sm text-muted">{WHERE[shown.kind].detail}</p>
-            {others.length > 0 && kind === "wifi" && <p className="mt-2 text-center text-sm text-muted">Not opening? Try {others.map((address) => address.url.replace("http://", "")).join(" or ")}.</p>}
-          </div>
-          <div className="flex flex-col gap-6">
-            <div>
-              <h2 className="text-2xl font-medium">Use the guided camera</h2>
+        <>
+          {hasIcon ? code : phone ? <Steps here /> : <div className="grid items-start gap-8 md:grid-cols-[18rem_1fr] md:gap-12">{code}<Steps /></div>}
+          <div className="mt-10 divide-y divide-line border-y border-line">
+            {phone && !hasIcon && <More title="Open it on another phone">{code}</More>}
+            <More title="It doesn't open">
+              <p className="text-muted">Check that the phone is on the same Wi-Fi. If Windows asks whether Node.js may use the network, choose Allow.</p>
+            </More>
+            <More title="Use it away from home">
+              <p className="text-muted">
+                {choices.some((address) => address.kind !== "wifi")
+                  ? "Tailscale is on, so choose Anywhere at the code. The phone needs the Tailscale app, signed in to the same account."
+                  : "Install Tailscale, which is free for personal use, on this PC and on the phone, and sign in to the same account on both. A second code then appears here."}
+              </p>
+            </More>
+            <More title="Use the guided camera">
               {secure ? (
                 <>
-                  <p className="mt-2 text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at the secure address, which is on. Open it once, enter the password if you have one, and add its icon again.</p>
+                  <p className="text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at the secure address, which is on. Open it once, enter the password if you have one, and add its icon again.</p>
                   <a href={secure.url} className={buttonClass("secondary", "mt-3 pointer-fine:hidden")}>Open it on this phone</a>
                 </>
               ) : addresses.some((address) => address.kind === "tailscale") ? (
                 <>
-                  <p className="mt-2 text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, and Tailscale can give this app one for free. Only devices on your Tailscale can open it.</p>
+                  <p className="text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, and Tailscale can give this app one for free. Only devices on your Tailscale can open it.</p>
                   <Button variant="primary" className="mt-3" busy={turningOn} icon={<ShieldCheck className="size-4" aria-hidden />} onClick={() => void turnOn()}>Turn on the secure address</Button>
                   {refusal && (
                     <div className="mt-3">
@@ -108,32 +121,73 @@ export function PhonePage() {
                   )}
                 </>
               ) : (
-                <p className="mt-2 text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, which this PC gets from Tailscale. See below.</p>
+                <p className="text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, which this PC gets from Tailscale. Set that up first, under Use it away from home.</p>
               )}
-            </div>
-            {!hasIcon && <div className={phone ? "order-first" : ""}>
-              <h2 className="text-2xl font-medium">Give it an icon</h2>
-              <dl className="mt-3 space-y-3">
-                <div><dt className="font-semibold">iPhone or iPad</dt><dd className="text-muted">In Safari, tap Share, then Add to Home Screen. Since iOS 26, Share is behind the three dots.</dd></div>
-                <div><dt className="font-semibold">Android</dt><dd className="text-muted">In Chrome, open the menu with three dots, then tap Add to Home screen.</dd></div>
-              </dl>
-            </div>}
-            <div>
-              <h2 className="text-2xl font-medium">If it doesn&apos;t open</h2>
-              <p className="mt-2 text-muted">Check that the phone is on the same Wi-Fi. If Windows asks whether Node.js may use the network, choose Allow.</p>
-            </div>
-            <div>
-              <h2 className="text-2xl font-medium">Use it away from home</h2>
-              <p className="mt-2 text-muted">
-                {choices.some((address) => address.kind !== "wifi")
-                  ? `Tailscale is on, so choose Anywhere ${phone ? "below" : "above"}. The phone needs the Tailscale app, signed in to the same account.`
-                  : "Install Tailscale, which is free for personal use, on this PC and on the phone, and sign in to the same account on both. A second code then appears here."}
-              </p>
-            </div>
+            </More>
           </div>
-        </div>
+        </>
       )}
     </Section>
+  );
+}
+
+interface Step {
+  icon: LucideIcon;
+  title: string;
+  detail: string;
+}
+
+const OPEN: Step = { icon: QrCode, title: "Open the link", detail: "Point your phone's camera at the code and tap the link that appears." };
+const STEPS: Record<"iphone" | "android", Step[]> = {
+  iphone: [
+    OPEN,
+    { icon: Share, title: "Tap Share", detail: "Not there? Tap the three dots first." },
+    { icon: ChevronDown, title: "Tap View More", detail: "Skip this if you see the next one." },
+    { icon: SquarePlus, title: "Tap Add to Home Screen", detail: "Then tap Add, and you're done." },
+  ],
+  android: [
+    OPEN,
+    { icon: EllipsisVertical, title: "Tap the three dots", detail: "In Chrome, at the top right." },
+    { icon: SquarePlus, title: "Tap Add to Home screen", detail: "It can be further down the menu." },
+    { icon: Check, title: "Tap Install", detail: "Or Add, on some phones. That's it." },
+  ],
+};
+
+/** From the link to an icon, with the signs to look for on the phone. `here` is for someone who has the link open already. */
+function Steps({ here = false }: { here?: boolean }) {
+  const [kind, setKind] = useState<keyof typeof STEPS>(() => (navigator.userAgent.includes("Android") ? "android" : "iphone"));
+  return (
+    <div>
+      <Segmented label="Kind of phone" value={kind} onChange={setKind} className="mb-5 max-w-72" options={[{ value: "iphone", label: "iPhone" }, { value: "android", label: "Android" }]} />
+      <ol className="space-y-2">
+        {STEPS[kind].map(({ icon, title, detail }, n) => {
+          const done = here && n === 0;
+          const Icon = done ? Check : icon;
+          return (
+            <li key={title} className="appear flex items-center gap-4 rounded-3xl bg-panel p-2.5 pr-4 md:p-3.5 md:pr-5" style={{ "--wait": `${n * 70}ms` } as CSSProperties}>
+              <span aria-hidden className={`flex size-13 shrink-0 items-center justify-center rounded-2xl ${done ? "bg-accent text-accent-ink" : "bg-raised text-accent shadow-sm"}`}><Icon className="size-6.5" strokeWidth={1.9} /></span>
+              <span>
+                <span className={`block text-lg leading-snug font-semibold ${done ? "text-muted" : ""}`}>{n + 1}. {title}</span>
+                <span className="block text-sm text-muted">{done ? "Done. You're looking at it." : detail}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+/** Something not everyone needs, behind its question. */
+function More({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="group">
+      <summary className="flex min-h-14 list-none items-center justify-between gap-3 font-semibold [&::-webkit-details-marker]:hidden">
+        {title}
+        <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="max-w-prose pb-5">{children}</div>
+    </details>
   );
 }
 
