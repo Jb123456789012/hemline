@@ -209,3 +209,4 @@ try {
     if (Test-Path "$data\*.log") { Copy-Item "$data\*.log" "$root\logs" -ErrorAction SilentlyContinue }
     if (-not $?) { Get-Content "$data\setup.log" -Tail 40 -ErrorAction SilentlyContinue }
 }
+exit 0 # everything went well. Otherwise GitHub takes the code of the last command, and netsh gives 1 when the rule is gone
