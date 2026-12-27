@@ -53,7 +53,7 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 
 **Add** takes photos of your clothes, or adds basics without one. You can replace a drawing with a real photo at any time.
 
-**Closet** has your clothes and saved outfits.
+***Closet** has your clothes and saved outfits. Your clothes hang on a rail, with shoes and accessories on shelves below. The button next to **Find** switches to tiles, and each device remembers which one you chose.
 
 - ***Doesn't fit** shows the clothes that are left out because of your measurements (see **You** below). You only see this button when there are any.
 - **In the wash** keeps an item out of new outfits. **Mark all clean** under the Wash filter brings everything back.

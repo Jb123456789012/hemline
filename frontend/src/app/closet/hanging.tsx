@@ -49,7 +49,7 @@ function Piece({ item, note, busy, moving, wait }: { item: Item; note: string; b
             {!shelf && item.category === "bottom" && <Hanger part="clips" />}
             {busy && (
               <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[0.8125rem] font-semibold text-[#5c1226]">
-                <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> Flattening
+                <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> Smoothing
               </span>
             )}
             {item.inWash && !busy && (
