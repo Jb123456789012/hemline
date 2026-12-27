@@ -5,6 +5,7 @@ from collections.abc import Sequence
 
 from sqlalchemy.orm import Session, object_session
 
+from . import shown
 from .fit import body_of, fit_of, is_left_out
 from .models import ClothingItem, Outfit, Person, UserAvatar
 from .schemas import AvatarOut, ItemOut, OutfitOut
@@ -45,6 +46,8 @@ def item_out(item: ClothingItem) -> ItemOut:
             "imageUrl": storage_url(item.image_path),
             "cutoutUrl": storage_url(item.picture_path),
             "thumbUrl": storage_url(item.picture_path.removesuffix(".png") + "_thumb.webp"),
+            "evenUrl": shown.url(item, "even"),
+            "hungUrl": shown.url(item, "hung"),
             "hasFlat": bool(item.flat_path),
             "flatIsDrawing": item.flat_is_drawing,
             "flattenFailed": item.flatten_state == "failed",

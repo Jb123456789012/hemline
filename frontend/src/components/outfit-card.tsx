@@ -170,7 +170,7 @@ export function FlatLay({ outfit, raised = false, still = false }: { outfit: Out
     const large = item.category === "top" || item.category === "outerwear";
     return (
       <li key={item.id} className="min-h-0 min-w-0 flex-1">
-        {still ? <Garment item={item} className={large ? "scale-110" : ""} /> : <OpenPiece outfit={outfit} item={item} large={large} />}
+        {still ? <Garment tight item={item} className={large ? "scale-110" : ""} /> : <OpenPiece outfit={outfit} item={item} large={large} />}
       </li>
     );
   };
@@ -197,7 +197,7 @@ function OpenPiece({ outfit, item, large }: { outfit: Outfit; item: Item; large:
   return (
     <button type="button" aria-label={itemName(item)} onClick={() => open(item, from)} className="size-full rounded-2xl transition-transform duration-300 hover:scale-105 active:scale-95">
       {openFrom !== from && (
-        <ViewTransition name={from} share={CARRY} default="none"><Garment item={item} className={large ? "scale-115" : ""} /></ViewTransition>
+        <ViewTransition name={from} share={CARRY} default="none"><Garment tight item={item} className={large ? "scale-115" : ""} /></ViewTransition>
       )}
     </button>
   );

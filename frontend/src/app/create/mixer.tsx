@@ -342,7 +342,7 @@ function Rail({ label, height, items, value, locked, onLock, onChange, onRemove 
               onClick={() => !locked && onChange(item.id)}
               className={`size-full transition duration-300 ${n === index ? "" : locked ? "scale-80 opacity-0" : "scale-80 opacity-35"}`}
             >
-              <Garment item={item} />
+              <Garment tight item={item} />
             </button>
           </li>
         ))}

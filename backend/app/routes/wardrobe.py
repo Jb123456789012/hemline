@@ -7,12 +7,13 @@ from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
 from pydantic import ValidationError
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from .. import config, drafts, imaging, settings_store
+from .. import config, drafts, imaging, settings_store, shown
 from ..ai.router import AiUnavailableError
 from ..ai.tasks import agreed_label, agreed_print, has_screen, label_task, print_task, tag_task, text_task, value_task
 from ..models import BASIC_PREFIX, FLAT_PREFIX, ClothingItem, UserAvatar, Wear
@@ -240,6 +241,15 @@ def wash_item(item_id: int, body: WashRequest, session: Db, person_id: PersonId)
     item.in_wash = body.in_wash
     session.commit()
     return item_out(item)
+
+
+@router.get("/shown/{way}/{kind}/{name}.webp")
+def shown_picture(way: shown.Way, kind: shown.Kind, name: str) -> FileResponse:
+    """An item's picture for the closet. It never changes: an item with a new picture has a new name."""
+    path = shown.picture(way, kind, name)
+    if path is None:
+        raise HTTPException(404, "This picture is missing.")
+    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 
 class FitRequest(ApiModel):

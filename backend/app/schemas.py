@@ -68,6 +68,8 @@ class ItemOut(ClothingTags):
     image_url: str
     cutout_url: str
     thumb_url: str
+    even_url: str  # about as large as every other item, see shown.py
+    hung_url: str  # the way it hangs on a rail, or stands on a shelf
     has_flat: bool
     flat_is_drawing: bool
     flatten_failed: bool

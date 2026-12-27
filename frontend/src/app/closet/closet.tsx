@@ -1,6 +1,6 @@
 "use client";
 
-import { Dices, LoaderCircle, Plus, Ruler, ScanText, Search, SlidersHorizontal, Sparkles, WashingMachine } from "lucide-react";
+import { Dices, LayoutGrid, LoaderCircle, Plus, Ruler, ScanText, Search, Shirt, SlidersHorizontal, Sparkles, WashingMachine } from "lucide-react";
 import Link from "next/link";
 import { addTransitionType, startTransition, useCallback, useEffect, useMemo, useState, ViewTransition, type CSSProperties, type ReactNode } from "react";
 import { cloth, Garment, itemName } from "@/components/garment";
@@ -18,6 +18,7 @@ import { put, useKept, useStore } from "@/lib/store";
 import { CAN_FLATTEN, CATEGORIES, SEASONS, WARMTH, type Category, type Item, type Outfit, type Season } from "@/lib/types";
 import { middle, valueOf } from "@/lib/value";
 import { Insights } from "./insights";
+import { Hanging } from "./hanging";
 import { Hook, Rail } from "./rail";
 
 type View = "items" | "looks" | "insights";
@@ -83,6 +84,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const [filtersOpen, setFiltersOpen] = useKept("closet.filters", false);
   const [washing, setWashing] = useKept("closet.washing", false);
   const [misfits, setMisfits] = useKept("closet.misfits", false);
+  const [hangs, setHangs] = useKept("closet.hangs", false);
   const [starting, setStarting] = useState(false);
   const { notify, fail } = useToast();
   const { data: status } = useStore("status");
@@ -135,6 +137,9 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const inWash = items.filter((i) => i.inWash).length;
   const filtered = Boolean(category) || washing || misfits || picked > 0 || search.trim() !== "";
   const atWork = flatten.running && flatten.status && !flatten.status.message ? flatten.status.currentId : null;
+
+  const note = (item: Item) =>
+    item.inWash ? "In the wash" : item.leftOut ? (item.fit === "no" ? "Doesn't fit right now" : "Might not fit well") : item.brand || (item.lastWornAt ? lastWorn(item.lastWornAt) : titleCase(item.primaryColor));
 
   async function flattenAll() {
     setStarting(true);
@@ -193,6 +198,9 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
             Flatten {unflattened.length}
           </Button>
         )}
+        <Button variant="quiet" className="px-3" aria-label={hangs ? "Show as tiles" : "Show on the rail"} title={hangs ? "Show as tiles" : "Show on the rail"} onClick={() => setHangs(!hangs)}>
+          {hangs ? <LayoutGrid className="size-4.5" aria-hidden /> : <Shirt className="size-4.5" aria-hidden />}
+        </Button>
         <Button variant="quiet" className="-mr-2 px-3.5" aria-expanded={filtersOpen} aria-controls="filters" icon={<SlidersHorizontal className="size-4" aria-hidden />} onClick={() => setFiltersOpen(!filtersOpen)}>
           Find{picked > 0 ? ` (${picked})` : ""}
         </Button>
@@ -246,6 +254,8 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
         <Empty title="Nothing matches" text="Try fewer words or filters.">
           <Button onClick={() => rearrange(clearFilters)}>Show everything</Button>
         </Empty>
+      ) : hangs ? (
+        <Hanging items={shown} note={note} atWork={atWork ?? null} arriving={arriving} onScreen={ON_SCREEN} />
       ) : (
         <>
         <Rail />
@@ -273,7 +283,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
                       )}
                     </span>
                     <span className="mt-2.5 block truncate px-1 font-semibold">{itemName(item)}</span>
-                    <span className="block truncate px-1 text-sm text-muted">{item.inWash ? "In the wash" : item.leftOut ? (item.fit === "no" ? "Doesn't fit right now" : "Might not fit well") : item.brand || (item.lastWornAt ? lastWorn(item.lastWornAt) : titleCase(item.primaryColor))}</span>
+                    <span className="block truncate px-1 text-sm text-muted">{note(item)}</span>
                   </button>
                 </li>
               </ViewTransition>
