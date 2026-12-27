@@ -122,9 +122,8 @@ launchctl unsetenv HEMLINE_RELEASES
 kill $releases && wait $releases 2> /dev/null || true
 
 echo "Opening it again"
-open "$bundle"
-for shot in 1 2 3 4; do sleep 30; screencapture -x "$logs/4-browser-$shot.png" || true; done # Safari is slow on these Macs
-uptime
+# On GitHub's macOS 26, Safari paints no text on any page, also not on a plain one. macOS 15 shows how it looks.
+open "$bundle" && sleep 40 && screencapture -x "$logs/4-browser.png" || true
 quit
 
 echo "Backend tests, with the installed Python"
