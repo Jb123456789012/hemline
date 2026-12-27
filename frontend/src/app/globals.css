@@ -226,10 +226,6 @@
   .shelf {
     background: linear-gradient(#dcc3a4, #c39a6d 28%, #b98f63 62%, #7d5530 70%, #94683f);
   }
-  /* Against the back of the closet, a hand's width behind the clothes. */
-  .hung {
-    filter: drop-shadow(0.15rem 0.45rem 0.45rem rgb(38 13 19 / 0.28));
-  }
   /* Clothes come in along the rail, and swing on it until they hang still. */
   .slide-in {
     animation: slide-in 0.85s cubic-bezier(0.16, 0.85, 0.3, 1) var(--wait, 0ms) both;

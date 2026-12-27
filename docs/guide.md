@@ -43,7 +43,7 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 - Tap the three dots on an outfit to plan it for a day, edit it, share it as a picture or say it's not for you. Hemline learns from what you save, wear and say no to, and from the outfits you picked under **You > My style**.
 - **Wear today** keeps track of what you wore. You'll see those clothes less for a while.
 - **Try it on** shows the outfit on your own photo. **On you** and **Clothes** switch between the two pictures.
-- **Mix and match** lets you swipe through your clothes, lock what you like and shuffle the rest. It also tells you how well the clothes go together.
+- **Mix and match** has a rail each for hats, tops, bottoms and shoes. Swipe them, and what stops in the middle is your outfit. You can add a layer or an accessory, lock what you like and shuffle the rest. It also tells you how well the clothes go together.
 
 **Plan** has three parts:
 
@@ -53,7 +53,7 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 
 **Add** takes photos of your clothes, or adds basics without one. You can replace a drawing with a real photo at any time.
 
-**Closet** has your clothes and saved outfits. Your clothes hang on a rail, with shoes and accessories on shelves below. The button next to **Find** switches to tiles, and each device remembers which one you chose.
+**Closet** has your clothes and saved outfits. Your clothes hang close together on a rail, sorted by kind and then by color. Swipe to slide through them, drag along the color strip, or tap a kind to go straight to it. Tap the item in the middle to open it, or press **Make an outfit** to start one with it. The button next to **Find** switches to tiles, and each device remembers which one you chose.
 
 - **Doesn't fit** shows the clothes that are left out because of your measurements (see **You** below). You only see this button when there are any.
 - **Pajamas** are only for trips. Hemline puts them on your packing list and leaves them out of outfits. If you use something for both, file it under tops or bottoms instead.

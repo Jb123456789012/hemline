@@ -13,14 +13,16 @@ import { api } from "@/lib/api";
 import { lastWorn, titleCase } from "@/lib/format";
 import { canFlatten, CATEGORY_LABELS } from "@/lib/looks";
 import { firstPictures, keepOnRail, ON_SCREEN, onRail, useAllReady } from "@/lib/pictures";
+import { railOrder, railStart } from "@/lib/rails";
 import { readPrints, stopReading, useReading } from "@/lib/reading";
 import { find } from "@/lib/search";
 import { put, useKept, useStore } from "@/lib/store";
 import { CATEGORIES, SEASONS, WARMTH, type Category, type Item, type Outfit, type Season } from "@/lib/types";
 import { middle, valueOf } from "@/lib/value";
 import { Insights } from "./insights";
-import { Hanging } from "./hanging";
+import { Pills } from "./pills";
 import { Hook, Rail } from "./rail";
+import { SlidingCloset } from "./sliding";
 
 type View = "items" | "looks" | "insights";
 
@@ -100,21 +102,29 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
     () =>
       find(items ?? [], search).filter(
         (i) =>
-          (!category || i.category === category) &&
+          (hangs || !category || i.category === category) &&
           (!washing || i.inWash) &&
           (!color || i.primaryColor === color || i.secondaryColors.includes(color)) &&
           (!brand || i.brand === brand) &&
           (!season || i.season.includes(season)) &&
           (!warmth || i.warmthScore === Number(warmth)),
       ).sort(ORDER[sort]),
-    [items, search, sort, category, color, brand, season, warmth, washing],
+    [items, search, sort, category, color, brand, season, warmth, washing, hangs],
   );
   // What doesn't fit right now has a place of its own. The wash is for everything that is in it.
-  const shown = useMemo(() => matching.filter((i) => (misfits ? i.leftOut : washing || !i.leftOut)), [matching, misfits, washing]);
+  const shown = useMemo(() => {
+    const here = matching.filter((i) => (misfits ? i.leftOut : washing || !i.leftOut));
+    return hangs ? railOrder(here) : here;
+  }, [matching, misfits, washing, hangs]);
   const hidden = misfits ? 0 : matching.length - shown.length;
 
   // Nothing comes in before its picture is there, so no hanger is ever empty.
-  const ready = useAllReady(firstPictures(shown, hangs), PATIENCE);
+  const [place, setPlace] = useKept<number | null>("closet.place", null);
+  const start = useMemo(() => {
+    const wanted = category ? shown.findIndex((i) => i.category === category) : shown.findIndex((i) => i.id === place);
+    return wanted >= 0 ? wanted : railStart(shown.length);
+  }, [shown, category, place]);
+  const ready = useAllReady(firstPictures(shown, hangs, start), PATIENCE);
   const hung = arriving && ready && shown.length > 0;
   useEffect(() => {
     if (!hung) return;
@@ -138,7 +148,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const picked = [color, brand, season, warmth].filter(Boolean).length;
   const leftOut = items.filter((i) => i.leftOut).length;
   const inWash = items.filter((i) => i.inWash).length;
-  const filtered = Boolean(category) || washing || misfits || picked > 0 || search.trim() !== "";
+  const filtered = (!hangs && Boolean(category)) || washing || misfits || picked > 0 || search.trim() !== "";
   const atWork = flatten.running && flatten.status && !flatten.status.message ? flatten.status.currentId : null;
 
   const note = (item: Item) =>
@@ -177,16 +187,24 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
     setSearch("");
   }
 
+  const special = (
+    <>
+      {(inWash > 0 || washing) && <Pill selected={washing} onClick={() => rearrange(() => { setWashing(!washing); setMisfits(false); })}><WashingMachine className="size-4" aria-hidden />Wash {inWash}</Pill>}
+      {(leftOut > 0 || misfits) && <Pill selected={misfits} onClick={() => rearrange(() => { setMisfits(!misfits); setWashing(false); })}><Ruler className="size-4" aria-hidden />Doesn&apos;t fit {leftOut}</Pill>}
+    </>
+  );
+
   return (
     <>
-      <div className="-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
-        <Pill selected={category === null} onClick={() => rearrange(() => setCategory(null))}>All</Pill>
-        {CATEGORIES.filter((c) => items.some((i) => i.category === c)).map((c) => (
-          <Pill key={c} selected={category === c} onClick={() => rearrange(() => setCategory(category === c ? null : c))}>{CATEGORY_LABELS[c]}</Pill>
-        ))}
-        {(inWash > 0 || washing) && <Pill selected={washing} onClick={() => rearrange(() => { setWashing(!washing); setMisfits(false); })}><WashingMachine className="size-4" aria-hidden />Wash {inWash}</Pill>}
-        {(leftOut > 0 || misfits) && <Pill selected={misfits} onClick={() => rearrange(() => { setMisfits(!misfits); setWashing(false); })}><Ruler className="size-4" aria-hidden />Doesn&apos;t fit {leftOut}</Pill>}
-      </div>
+      {(!hangs || shown.length === 0) && (
+        <Pills>
+          {!hangs && <Pill selected={category === null} onClick={() => rearrange(() => setCategory(null))}>All</Pill>}
+          {!hangs && CATEGORIES.filter((c) => items.some((i) => i.category === c)).map((c) => (
+            <Pill key={c} selected={category === c} onClick={() => rearrange(() => setCategory(category === c ? null : c))}>{CATEGORY_LABELS[c]}</Pill>
+          ))}
+          {special}
+        </Pills>
+      )}
       <div className="mt-2 mb-2 flex min-h-12 items-center gap-1">
         <span className="mr-auto min-w-0 text-muted" role="status">
           {flatten.running && flatten.status
@@ -229,9 +247,9 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
           <option value="">Warmth</option>
           {WARMTH.map((label, i) => <option key={label} value={i + 1}>{label}</option>)}
         </Select>
-        <Select aria-label="Sort" className="col-span-2 sm:col-span-1" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+        {!hangs && <Select aria-label="Sort" className="col-span-2 sm:col-span-1" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
           {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </Select>
+        </Select>}
       </div>
       {filtersOpen && status?.aiReady && (reading.running || unread.length > 0) && (
         <div className="appear -mt-2 mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-3xl bg-panel py-2.5 pr-2.5 pl-5">
@@ -258,7 +276,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
           <Button onClick={() => rearrange(clearFilters)}>Show everything</Button>
         </Empty>
       ) : hangs ? (
-        <Hanging items={shown} note={note} atWork={atWork ?? null} arriving={arriving} ready={ready} />
+        <SlidingCloset items={shown} start={start} onPlace={(item) => { setPlace(item.id); setCategory(null); }} note={note} atWork={atWork ?? null} arriving={arriving} ready={ready} pills={special} />
       ) : (
         <>
         <Rail />

@@ -3,34 +3,58 @@
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Dices, Lock, LockOpen, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { addTransitionType, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { cloth, fullName, Garment } from "@/components/garment";
+import { addTransitionType, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { cloth, fullName } from "@/components/garment";
+import { useItems } from "@/components/item-provider";
+import { SlidingRail, type RailHandle } from "@/components/sliding-rail";
 import { useToast } from "@/components/toast";
 import { Button, buttonClass, inputClass, Loading, Notice } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { onDay, sentenceCase } from "@/lib/format";
 import { isOnePiece, stillNeeded } from "@/lib/looks";
+import { isHat, railOrder } from "@/lib/rails";
 import { findLook, keep, put, putLook, reload, useStore } from "@/lib/store";
-import type { Category, Item, LookReview, Outfit } from "@/lib/types";
+import type { Item, LookReview, Outfit } from "@/lib/types";
 
-/** Top to bottom, the way they're worn. The optional ones can be left out. On a phone they share the height there is. */
-const ROWS: { category: Category; label: string; optional: boolean; height: string }[] = [
-  { category: "outerwear", label: "layer", optional: true, height: "flex-[13] md:h-40" },
-  { category: "top", label: "top", optional: false, height: "flex-[15] md:h-52" },
-  { category: "bottom", label: "bottom", optional: false, height: "flex-[16] md:h-52" },
-  { category: "shoes", label: "shoes", optional: true, height: "flex-[9.5] md:h-32" },
-  { category: "accessory", label: "accessory", optional: true, height: "flex-[8.5] md:h-28" },
+type Place = "hat" | "outerwear" | "top" | "bottom" | "shoes" | "accessory";
+
+interface Row {
+  place: Place;
+  label: string;
+  /** Can be added and taken away. */
+  extra?: boolean;
+  /** What wearing nothing from this rail is called. It's the first place on the rail. */
+  none?: string;
+  kind: "row" | "low";
+  fit: number;
+  /** On a phone the rails share the height there is. */
+  height: string;
+}
+
+/** Top to bottom, the way they're worn. */
+const ROWS: Row[] = [
+  { place: "hat", label: "hat", none: "No hat", kind: "low", fit: 1, height: "flex-[7.5] md:h-28" },
+  { place: "outerwear", label: "layer", extra: true, kind: "row", fit: 1.1, height: "flex-[14] md:h-52" },
+  { place: "top", label: "top", kind: "row", fit: 1.12, height: "flex-[16] md:h-60" },
+  { place: "bottom", label: "bottom", kind: "row", fit: 0.99, height: "flex-[16] md:h-60" },
+  { place: "shoes", label: "shoes", none: "No shoes", kind: "low", fit: 1, height: "flex-[8] md:h-32" },
+  { place: "accessory", label: "accessory", extra: true, kind: "low", fit: 1, height: "flex-[8] md:h-28" },
 ];
+
+const placeOf = (item: Item): Place | null => (item.category === "pajamas" ? null : isHat(item) ? "hat" : item.category);
 
 const VERDICTS: Record<LookReview["verdict"], string> = {
   great: "These go great together", good: "This works", mixed: "This is an unusual mix", unfinished: "Not finished yet",
 };
 
-type Choice = Partial<Record<Category, number>>;
+type Choice = Partial<Record<Place, number>>;
 
 const toChoice = (items: Item[]): Choice => {
   const choice: Choice = {};
-  for (const item of items) choice[item.category] ??= item.id;
+  for (const item of items) {
+    const place = placeOf(item);
+    if (place) choice[place] ??= item.id;
+  }
   return choice;
 };
 
@@ -101,7 +125,7 @@ function Board({ items, look, start, day }: BoardProps) {
   const { notify, fail } = useToast();
   const router = useRouter();
   const [choice, setChoice] = useState<Choice>(() => toChoice(look?.items ?? (start ? [start] : [])));
-  const [locked, setLocked] = useState<Set<Category>>(() => new Set(start ? [start.category] : []));
+  const [locked, setLocked] = useState<Set<Place>>(() => new Set(start ? [placeOf(start) ?? "top"] : []));
   const [name, setName] = useState("");
   const [review, setReview] = useState<LookReview | null>(null);
   const [busy, setBusy] = useState<"shuffle" | "save" | null>(null);
@@ -112,15 +136,15 @@ function Board({ items, look, start, day }: BoardProps) {
   const shelf = useMemo(() => {
     const kept = new Set([...(look?.itemIds ?? []), start?.id]);
     const free = items.filter((item) => (!item.inWash && !item.leftOut) || kept.has(item.id));
-    return Object.fromEntries(ROWS.map(({ category }) => [category, free.filter((item) => item.category === category)])) as Record<Category, Item[]>;
+    return Object.fromEntries(ROWS.map(({ place }) => [place, railOrder(free.filter((item) => placeOf(item) === place))])) as Record<Place, Item[]>;
   }, [items, look, start]);
   const washing = items.filter((item) => item.inWash).length;
   const misfits = items.filter((item) => item.leftOut && !item.inWash).length;
 
-  const chosen = (category: Category) => shelf[category].find((item) => item.id === choice[category]);
+  const chosen = (place: Place) => shelf[place].find((item) => item.id === choice[place]);
   const top = chosen("top");
   const covered = top !== undefined && isOnePiece(top); // a dress leaves no room for trousers
-  const worn = ROWS.flatMap(({ category }) => (category === "bottom" && covered ? [] : (chosen(category) ?? [])));
+  const worn = ROWS.flatMap(({ place }) => (place === "bottom" && covered ? [] : (chosen(place) ?? [])));
   const ids = worn.map((item) => item.id).join(",");
 
   const shuffle = useCallback(async (lockedIds: number[], currentIds: number[]) => {
@@ -154,9 +178,9 @@ function Board({ items, look, start, day }: BoardProps) {
     };
   }, [ids]);
 
-  function toggleLock(category: Category) {
+  function toggleLock(place: Place) {
     const next = new Set(locked);
-    if (!next.delete(category)) next.add(category);
+    if (!next.delete(place)) next.add(place);
     setLocked(next);
   }
 
@@ -196,7 +220,7 @@ function Board({ items, look, start, day }: BoardProps) {
     }
   }
 
-  const missing = ROWS.filter(({ category, optional }) => optional && shelf[category].length > 0 && !chosen(category));
+  const missing = ROWS.filter(({ place, extra }) => extra && shelf[place].length > 0 && !chosen(place));
 
   return (
     <>
@@ -204,32 +228,31 @@ function Board({ items, look, start, day }: BoardProps) {
       <div className="lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-6">
         <div className="lg:row-span-2">
           <div className="stage relative -mx-5 overflow-hidden py-2 transition-colors duration-700 max-md:flex max-md:h-[max(100svh-env(safe-area-inset-top)-var(--bar-top)-11.75rem,18rem)] max-md:flex-col sm:mx-0 sm:rounded-[1.75rem] md:py-4" style={cloth(top?.primaryColor ?? "")}>
-            {ROWS.map(({ category, label, optional, height }) => {
-              const options = shelf[category];
-              const current = chosen(category);
-              if (options.length === 0 || (optional && !current)) return null;
-              if (category === "bottom" && covered) return null;
+            {ROWS.map((row) => {
+              const { place, extra } = row;
+              const current = chosen(place);
+              if (shelf[place].length === 0 || (extra && !current)) return null;
+              if (place === "bottom" && covered) return null;
               return (
                 <Rail
-                  key={category}
-                  label={label}
-                  height={height}
-                  items={options}
-                  value={current?.id ?? null}
-                  locked={locked.has(category)}
-                  onLock={() => toggleLock(category)}
-                  onChange={(id) => setChoice((now) => ({ ...now, [category]: id }))}
-                  onRemove={optional ? () => {
-                    setChoice((now) => ({ ...now, [category]: undefined }));
-                    setLocked((now) => new Set([...now].filter((c) => c !== category)));
+                  key={place}
+                  row={row}
+                  items={shelf[place]}
+                  current={current ?? null}
+                  locked={locked.has(place)}
+                  onLock={() => toggleLock(place)}
+                  onChange={(id) => setChoice((now) => ({ ...now, [place]: id }))}
+                  onRemove={extra ? () => {
+                    setChoice((now) => ({ ...now, [place]: undefined }));
+                    setLocked((now) => new Set([...now].filter((p) => p !== place)));
                   } : undefined}
                 />
               );
             })}
             {missing.length > 0 && (
               <div className="flex flex-wrap justify-center gap-2 px-3 py-1 md:pt-3">
-                {missing.map(({ category, label }) => (
-                  <button key={category} type="button" onClick={() => setChoice((now) => ({ ...now, [category]: shelf[category][0]?.id }))} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/70 px-4 text-sm font-semibold text-[#5c1226] transition hover:bg-white active:scale-95">
+                {missing.map(({ place, label }) => (
+                  <button key={place} type="button" onClick={() => setChoice((now) => ({ ...now, [place]: shelf[place][0]?.id }))} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/70 px-4 text-sm font-semibold text-[#5c1226] transition hover:bg-white active:scale-95">
                     <Plus className="size-4" aria-hidden /> {sentenceCase(label)}
                   </button>
                 ))}
@@ -260,7 +283,7 @@ function Board({ items, look, start, day }: BoardProps) {
           <button type="button" tabIndex={-1} aria-hidden onClick={() => advice.current?.scrollIntoView({ behavior: "smooth", block: "center" })} className="flex min-h-11 w-full items-center justify-center gap-1.5 font-semibold lg:hidden">
             {review && <><span key={review.verdict} className="appear">{VERDICTS[review.verdict]}</span><ChevronDown className="size-4 text-muted" /></>}
           </button>
-          <Button className="flex-1" busy={busy === "shuffle"} disabled={busy !== null} icon={<Dices className="size-5" aria-hidden />} onClick={() => void shuffle(worn.filter((item) => locked.has(item.category)).map((item) => item.id), worn.map((item) => item.id))}>Shuffle</Button>
+          <Button className="flex-1" busy={busy === "shuffle"} disabled={busy !== null} icon={<Dices className="size-5" aria-hidden />} onClick={() => void shuffle(worn.filter((item) => locked.has(placeOf(item) ?? "top")).map((item) => item.id), worn.map((item) => item.id))}>Shuffle</Button>
           <Button variant="primary" className="flex-1" busy={busy === "save"} disabled={busy !== null || worn.length < 1 || review?.verdict === "unfinished"} onClick={() => void save()}>{look ? "Save changes" : "Save outfit"}</Button>
         </div>
       </div>
@@ -269,99 +292,55 @@ function Board({ items, look, start, day }: BoardProps) {
 }
 
 interface RailProps {
-  label: string;
-  height: string;
+  row: Row;
   items: Item[];
-  value: number | null;
+  current: Item | null;
   locked: boolean;
   onLock: () => void;
-  onChange: (id: number) => void;
+  onChange: (id: number | undefined) => void;
   onRemove?: () => void;
 }
 
 const TOOL = "flex size-11 items-center justify-center rounded-full text-[#5c1226] transition active:scale-90";
 
 /** A rail of clothes that is swiped sideways. The one in the middle is worn. */
-function Rail({ label, height, items, value, locked, onLock, onChange, onRemove }: RailProps) {
-  const rail = useRef<HTMLUListElement>(null);
-  const settled = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const placed = useRef(false);
-  const index = Math.max(0, items.findIndex((item) => item.id === value));
-  const current = items[index];
-
-  const step = (element: HTMLUListElement) => element.children[0]?.getBoundingClientRect().width ?? 1;
-
-  // Shuffling spins the rail to its new piece.
-  useLayoutEffect(() => {
-    const element = rail.current;
-    if (!element) return;
-    const left = index * step(element);
-    if (Math.abs(element.scrollLeft - left) > 2) element.scrollTo({ left, behavior: placed.current ? "smooth" : "instant" });
-    placed.current = true;
-  }, [index, items.length]);
-
-  useEffect(() => {
-    const element = rail.current;
-    if (!element) return;
-    const watch = new ResizeObserver(() => element.scrollTo({ left: index * step(element), behavior: "instant" }));
-    watch.observe(element);
-    return () => watch.disconnect();
-  }, [index]);
-
-  useEffect(() => () => clearTimeout(settled.current), []);
-
-  function follow() {
-    clearTimeout(settled.current);
-    settled.current = setTimeout(() => {
-      const element = rail.current;
-      if (!element) return;
-      const item = items[Math.round(element.scrollLeft / step(element))];
-      if (item && item.id !== value) onChange(item.id);
-    }, 110);
-  }
-
-  const go = (by: number) => {
-    const item = items[index + by];
-    if (item) onChange(item.id);
-  };
+function Rail({ row: { label, none, kind, fit, height }, items, current, locked, onLock, onChange, onRemove }: RailProps) {
+  const { open } = useItems();
+  const rail = useRef<RailHandle>(null);
+  const places = useMemo(() => (none ? [null, ...items] : items), [none, items]);
+  const index = Math.max(0, places.findIndex((item) => item?.id === current?.id));
 
   return (
     <div role="group" aria-label={label} className={`relative min-h-0 md:flex-none ${height}`}>
-      <ul
+      {kind === "row" ? <span aria-hidden className="rod absolute inset-x-0 top-[3px] h-1.5" /> : <span aria-hidden className="shelf absolute inset-x-0 bottom-0 h-2.5" />}
+      <SlidingRail
         ref={rail}
-        onScroll={follow}
-        className={`flex h-full snap-x snap-mandatory overflow-y-hidden px-[25%] [scrollbar-width:none] ${locked ? "overflow-x-hidden" : "overflow-x-auto"}`}
-      >
-        {items.map((item, n) => (
-          <li key={item.id} className="h-full w-full shrink-0 snap-center px-2 pt-1 pb-2.5 [&_.garment]:drop-shadow-none [&_.garment]:[filter:drop-shadow(0_3px_4px_rgb(38_13_19/0.2))]">
-            <button
-              type="button"
-              aria-label={fullName(item)}
-              aria-current={n === index || undefined}
-              tabIndex={n === index ? 0 : -1}
-              onClick={() => !locked && onChange(item.id)}
-              className={`size-full transition duration-300 ${n === index ? "" : locked ? "scale-80 opacity-0" : "scale-80 opacity-35"}`}
-            >
-              <Garment tight item={item} />
-            </button>
-          </li>
-        ))}
-      </ul>
-      <div className="absolute top-1/2 left-2 flex -translate-y-1/2 flex-col gap-1">
+        label={sentenceCase(label)}
+        kind={kind}
+        fit={fit}
+        items={places}
+        none={none}
+        index={index}
+        locked={locked}
+        onStop={(at) => onChange(places[at]?.id)}
+        onOpen={(item) => open(item, `mix-${item.id}`)}
+        className="h-full"
+      />
+      <div className="absolute top-1/2 left-2 z-20 flex -translate-y-1/2 flex-col gap-1">
         <button type="button" aria-label={locked ? `Let the ${label} change` : `Keep this ${label}`} title={locked ? "Stays when you shuffle" : "Keep this when you shuffle"} aria-pressed={locked} onClick={onLock} className={`${TOOL} ${locked ? "bg-[#5c1226] text-white" : "bg-white/70 hover:bg-white"}`}>
           {locked ? <Lock className="size-4.5" aria-hidden /> : <LockOpen className="size-4.5" aria-hidden />}
         </button>
       </div>
-      <div className="absolute top-1/2 right-2 flex -translate-y-1/2 items-center gap-1">
-        {!locked && items.length > 1 && (
+      <div className="absolute top-1/2 right-2 z-20 flex -translate-y-1/2 items-center gap-1">
+        {!locked && places.length > 1 && (
           <span className="hidden gap-1 pointer-fine:flex">
-            <button type="button" aria-label={`Previous ${label}`} disabled={index === 0} onClick={() => go(-1)} className={`${TOOL} hover:bg-white/70 disabled:opacity-30`}><ChevronLeft className="size-5" aria-hidden /></button>
-            <button type="button" aria-label={`Next ${label}`} disabled={index === items.length - 1} onClick={() => go(1)} className={`${TOOL} hover:bg-white/70 disabled:opacity-30`}><ChevronRight className="size-5" aria-hidden /></button>
+            <button type="button" aria-label={`Previous ${label}`} disabled={index === 0} onClick={() => rail.current?.go(index - 1)} className={`${TOOL} bg-white/70 hover:bg-white disabled:opacity-30`}><ChevronLeft className="size-5" aria-hidden /></button>
+            <button type="button" aria-label={`Next ${label}`} disabled={index === places.length - 1} onClick={() => rail.current?.go(index + 1)} className={`${TOOL} bg-white/70 hover:bg-white disabled:opacity-30`}><ChevronRight className="size-5" aria-hidden /></button>
           </span>
         )}
         {onRemove && <button type="button" aria-label={`Leave out the ${label}`} onClick={onRemove} className={`${TOOL} bg-white/70 hover:bg-white`}><X className="size-4.5" aria-hidden /></button>}
       </div>
-      <span className="sr-only" role="status">{current ? fullName(current) : ""}</span>
+      <span className="sr-only" role="status">{current ? fullName(current) : (none ?? "")}</span>
     </div>
   );
 }

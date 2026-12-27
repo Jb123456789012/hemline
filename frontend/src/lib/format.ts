@@ -79,7 +79,7 @@ const SWATCHES: Record<string, string> = {
   turquoise: "#3fb8b5", green: "#2f8a4c", olive: "#6b6d34", khaki: "#b7a678", sage: "#9caf8b", mint: "#a9dcc0",
   brown: "#6f4a30", tan: "#c49e73", camel: "#bd8f58", beige: "#dccdb2", cream: "#f3ead6", ivory: "#f7f2e4",
   red: "#c22f35", burgundy: "#6d1f32", maroon: "#6a1f2b", pink: "#eba3b7", coral: "#ee7d67", orange: "#e27a2c",
-  rust: "#a8492a", yellow: "#ecc53a", mustard: "#c4952b", gold: "#c9a24a", purple: "#6d4aa3", lavender: "#b9a8df",
+  rust: "#a8492a", yellow: "#ecc53a", mustard: "#c4952b", gold: "#c9a24a", purple: "#6d4aa3", magenta: "#b52a6b", slate: "#5d6b7a", lavender: "#b9a8df",
 };
 
 /** A display color for a color name, matching "dark navy" to "navy". */

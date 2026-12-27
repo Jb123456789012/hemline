@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { railOrder, railStart } from "./rails";
 import type { Item } from "./types";
 
 /** Pictures the closet needs, fetched and unpacked before it is opened. Kept, so the browser doesn't drop them again. */
@@ -18,20 +19,13 @@ export function prepare(url: string): Promise<void> {
   return entry.ready;
 }
 
-const isReady = (url: string) => pictures.get(url)?.done ?? false;
-
-/** The address of a picture once it can be drawn at once. A new picture takes the place of the old one when it is ready too. */
-export function useReady(url: string): string | null {
-  const [ready, setReady] = useState(() => (isReady(url) ? url : null));
-  useEffect(() => {
-    let active = true;
-    void prepare(url).then(() => active && setReady(url));
-    return () => {
-      active = false;
-    };
-  }, [url]);
-  return ready;
+/** A picture that can be drawn at once, or null. */
+export function pictureNow(url: string): HTMLImageElement | null {
+  const known = pictures.get(url);
+  return known?.done ? known.image : null;
 }
+
+const isReady = (url: string) => pictures.get(url)?.done ?? false;
 
 /** Turns true when all of these are ready, or after `patience` milliseconds, and then stays true. */
 export function useAllReady(urls: string[], patience: number): boolean {
@@ -74,20 +68,20 @@ export function keepOnRail(rail: boolean) {
 /** How many pieces come in on the rail. More than these don't fit on a screen. */
 export const ON_SCREEN = 10;
 
-export const stands = (item: Item) => item.category === "shoes" || item.category === "accessory";
-
-/** The pictures that move in when the closet opens. */
-export function firstPictures(items: Item[], rail: boolean): string[] {
+/** The pictures that move in when the closet opens. On the rail they are the ones around `start`. */
+export function firstPictures(items: Item[], rail: boolean, start = 0): string[] {
   if (!rail) return items.slice(0, ON_SCREEN).map((item) => item.evenUrl);
-  return [...items.filter((item) => !stands(item)).slice(0, ON_SCREEN), ...items.filter(stands).slice(0, ON_SCREEN)].map((item) => item.hungUrl);
+  return items.slice(Math.max(0, start - ON_SCREEN), start + ON_SCREEN + 1).map((item) => item.hungUrl);
 }
 
-const AHEAD = 40; // a few megabytes at most
+const AHEAD = 80; // a few megabytes at most
 
 /** Fetches the closet's pictures while someone is still on another screen: what moves in first, then some of the rest. */
 export async function prepareCloset(items: Item[]): Promise<void> {
-  const [rail, fits] = [onRail(), items.filter((item) => !item.leftOut)];
-  const first = firstPictures(fits, rail);
+  const rail = onRail();
+  const here = items.filter((item) => !item.leftOut);
+  const fits = rail ? railOrder(here) : here;
+  const first = firstPictures(fits, rail, railStart(fits.length));
   await Promise.all(first.map(prepare));
   const rest = fits.map((item) => (rail ? item.hungUrl : item.evenUrl)).filter((url) => !first.includes(url));
   for (const url of rest.slice(0, AHEAD - first.length)) await prepare(url);

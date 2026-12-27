@@ -1,0 +1,79 @@
+import { swatch } from "./format";
+import { isOnePiece, wornAs } from "./looks";
+import type { Item } from "./types";
+
+type Named = Pick<Item, "category" | "subCategory">;
+
+const HAT = /\b(hat|cap|beanie|beret|visor|fedora|headband)\b/;
+export const isHat = (item: Named) => item.category === "accessory" && HAT.test(item.subCategory.toLowerCase());
+
+/** Stands on a shelf instead of hanging from the rail. */
+export const stands = (item: Named) => item.category === "shoes" || item.category === "accessory";
+
+/** What the closet is sorted by, in this order. The first one that matches an item is its kind. */
+const KINDS: [name: string, where: ReturnType<typeof wornAs>[], words: RegExp][] = [
+  ["Sweaters", ["top", "outerwear"], /sweater|cardigan|pullover|jumper|knit/],
+  ["Hoodies", ["top"], /hoodie|sweatshirt|fleece/],
+  ["Tank tops", ["top"], /\btank|cami/],
+  ["Polos", ["top"], /\bpolo\b/],
+  ["Long sleeves", ["top"], /long[ -]sleeve/],
+  ["T-shirts", ["top"], /t-shirt|\btee\b/],
+  ["Shirts", ["top"], /shirt|blouse|henley|flannel|button/],
+  ["Coats", ["outerwear"], /coat|parka/],
+  ["Shorts", ["bottom"], /shorts/],
+  ["Skirts", ["bottom"], /skirt/],
+  ["Jeans", ["bottom"], /jean/],
+  ["Sweatpants", ["bottom"], /sweatpant|jogger|track/],
+  ["Leggings", ["bottom"], /legging/],
+];
+
+/** From left to right on the rail. */
+const ORDER = [
+  "Dresses", "Tank tops", "T-shirts", "Polos", "Shirts", "Long sleeves", "Other tops", "Hoodies", "Sweaters", "Jackets", "Coats",
+  "Shorts", "Skirts", "Jeans", "Pants", "Leggings", "Sweatpants", "Pajamas", "Hats", "Accessories", "Shoes",
+];
+const REST = { top: "Other tops", outerwear: "Jackets", bottom: "Pants", shoes: "Shoes", accessory: "Accessories" };
+
+/** The kind of clothes an item hangs with, such as "T-shirts". */
+export function kindOf(item: Named): string {
+  if (item.category === "pajamas") return "Pajamas";
+  if (isOnePiece(item)) return "Dresses";
+  if (isHat(item)) return "Hats";
+  const name = item.subCategory.toLowerCase();
+  const where = wornAs(item);
+  return KINDS.find(([, places, words]) => places.includes(where) && words.test(name))?.[0] ?? REST[where];
+}
+
+/** A place for a color: white, earth colors, the rainbow, and then gray to black. */
+function shade(color: string): number {
+  const hex = swatch(color);
+  if (!hex) return 900;
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255) as [number, number, number];
+  const [high, low] = [Math.max(r, g, b), Math.min(r, g, b)];
+  const [light, range] = [(high + low) / 2, high - low];
+  if (light > 0.9) return 1 - light;
+  if (range < 0.1) return 800 - light * 100;
+  const turn = high === r ? ((g - b) / range + 6) % 6 : high === g ? (b - r) / range + 2 : (r - g) / range + 4;
+  if (turn > 0.3 && turn < 1 && range < 0.36) return 100 - light * 50;
+  return 200 + Math.round(turn * 2) * 40 + (1 - light) * 30;
+}
+
+/** Sorted the way people sort a closet: by kind, and then by color. */
+export function railOrder<T extends Item>(items: T[]): T[] {
+  const place = new Map(items.map((item) => [item.id, ORDER.indexOf(kindOf(item)) * 1000 + shade(item.primaryColor)]));
+  return [...items].sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0) || a.primaryColor.localeCompare(b.primaryColor) || a.id - b.id);
+}
+
+/** Where the rail starts: with clothes on both sides, when there are enough. */
+export const railStart = (count: number) => Math.min(5, Math.max(0, Math.floor((count - 1) / 2)));
+
+/** How much a fabric moves, from 0 to 1. */
+export function softness(item: Named): number {
+  if (stands(item)) return 0;
+  const name = item.subCategory.toLowerCase();
+  if (/dress|gown|skirt|blouse|silk|satin|robe/.test(name)) return 1;
+  if (/jean|denim|leather|blazer/.test(name)) return 0.35;
+  if (/puffer|down|parka|coat/.test(name)) return 0.3;
+  if (item.category === "outerwear" || /hoodie|sweat|fleece|sweater/.test(name)) return 0.55;
+  return 0.85;
+}
