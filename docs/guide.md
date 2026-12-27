@@ -4,9 +4,9 @@ To install it, see the [front page](../README.md).
 
 ## Use it on your phone
 
-Open **You > Open on your phone** on the PC and point the phone's camera at the code. If the page has a **Let my phone in** button instead, press that first.
+Open **You > Open on your phone** on the computer and point the phone's camera at the code. If the page has a **Let my phone in** button instead, press that first.
 
-**Away from home:** install [Tailscale](https://tailscale.com/download), which is free for personal use, on the PC and the phone, and sign in to the same account on both. A second code, **Anywhere**, then appears on that page.
+**Away from home:** install [Tailscale](https://tailscale.com/download), which is free for personal use, on the computer and the phone, and sign in to the same account on both. A second code, **Anywhere**, then appears on that page.
 
 **With its own icon:** choose **Add to Home Screen** in Safari, or **Add to Home screen** in Chrome.
 
@@ -28,9 +28,9 @@ tailscale serve --https=10000 off
 2. Press **Add a person**. Everyone gets their own closet, photos, looks and plans.
 3. On their phone, scan the same code, enter the password and tap their name. The round button with an initial switches person later.
 
-The password is for the whole app. Anyone who has it can open every wardrobe in it, so it isn't a way to keep one from another. The city, AI helper and try-on settings are shared. If you forget the password, right-click the hanger by the clock on the PC and choose **I forgot the password**. If you start the app with `start.bat`, close it and run `reset-password.bat` instead.
+The password is for the whole app. Anyone who has it can open every wardrobe in it, so it isn't a way to keep one from another. The city, AI helper and try-on settings are shared. If you forget the password, right-click the hanger by the clock on the PC, or click it at the top of a Mac's screen, and choose **I forgot the password**. If you start the app with `start.bat`, close it and run `reset-password.bat` instead.
 
-**With a friend who has their own PC:** open **You > Give it to a friend** and send them the file it downloads, or a link to the [front page](../README.md). It holds the app only, with none of your clothes, photos, keys or settings.
+**With a friend who has their own computer:** open **You > Give it to a friend** and send them the file it downloads, or a link to the [front page](../README.md). It holds the app only, with none of your clothes, photos, keys or settings.
 
 ## Get started
 
@@ -62,7 +62,7 @@ New here? Open **You > How Hemline works** for a tour of about a minute. New peo
 **You** holds your style, your photos and the settings.
 
 - **My style** shows ten pairs of outfits, then three for a cold, a mild and a warm day. From your picks the stylist learns which styles, colors and pieces you like, and how warmly you dress at each temperature. These are leans, so nothing is ruled out. **Pick a few more** sharpens the result, and **Anything you never wear?** is for firm rules.
-- **Version** at the bottom says which version is running and what changed in each. If the files on the PC are newer, it asks you to restart the app.
+- **Version** at the bottom says which version is running and what changed in each. If the files on the computer are newer, it asks you to restart the app.
 
 Adding clothes and trying looks on carries on while you use other screens.
 
@@ -70,7 +70,7 @@ Adding clothes and trying looks on carries on while you use other screens.
 
 - **Taking photos:** the guided camera finds the item, says what to change and takes the photo by itself once everything is right and still. **Auto** turns that off, and the round button always works. **Add its label** takes a close-up, so the AI helper can read the brand and size. Without the secure address, your phone's own camera opens, and the app checks the photo afterwards. All of this checking happens on the phone.
 - **A good scan:** lay the item flat on a plain surface of another color, in good light, with the whole item in the frame. Hangers stay in the cutout. To catalog the brand and size, make sure the label is readable.
-- **Cutouts** are made on your PC, about 5 seconds each. Gaps inside a garment, such as a missing stripe, are filled from the original photo. Nothing is invented, so a sleeve outside the frame stays missing, and the app warns you.
+- **Cutouts** are made on your computer, about 5 seconds each on a fast PC. Gaps inside a garment, such as a missing stripe, are filled from the original photo. Nothing is invented, so a sleeve outside the frame stays missing, and the app warns you.
 - **Redo cutout** on any closet item makes a new cutout from the original photo, which is always kept.
 - **Save all** under Add puts every item the AI recognized without a warning in your closet at once. **Discard** and **Wear today** can be undone.
 - **Turning pictures:** auto-tagging turns sideways items upright. The round arrows on a picture turn it by hand.
@@ -81,7 +81,7 @@ Adding clothes and trying looks on carries on while you use other screens.
 
 ## How AI requests are routed
 
-When no provider answers, the built-in stylist steps in. It works from fixed rules about color, warmth, occasion and your style, on your PC. Providers are tried in the order set under **You > AI helper > Other providers**: Gemini, then OpenRouter, then your local model by default.
+When no provider answers, the built-in stylist steps in. It works from fixed rules about color, warmth, occasion and your style, on your computer. Providers are tried in the order set under **You > AI helper > Other providers**: Gemini, then OpenRouter, then your local model by default.
 
 - **Several keys:** add as many as you like, or paste a comma-separated list. When one hits its rate limit the next takes over, and the limited key rests until it can be used again. Limits usually apply to the whole account or project, so several keys from one account may share one limit. Check each provider's terms on using multiple accounts.
 - **Several models:** OpenRouter moves down your list of free models when one is busy. Only model names ending in `:free` are accepted, so the app can't spend money there.
@@ -162,11 +162,11 @@ Hemline Setup keeps your things in the folder `%LOCALAPPDATA%\Hemline`, apart fr
 | `data/secret.key` | The key that decrypts them |
 | `storage/` | Photos, cutouts and try-on images |
 
-**You > Backup** saves everyone's clothes, photos, looks and plans to one file, and brings them back on this PC or another. AI keys and the shared password stay out of it. The file holds personal photos, so keep it somewhere private. Before a restore, the app keeps a copy of the current database in `data/backups`.
+**You > Backup** saves everyone's clothes, photos, looks and plans to one file, and brings them back on this computer or another, also from Windows to a Mac. AI keys and the shared password stay out of it. The file holds personal photos, so keep it somewhere private. Before a restore, the app keeps a copy of the current database in `data/backups`.
 
 ## Troubleshooting
 
-- **"Another program is in the way" or "Port 3000 is in use":** another program is using it. Close that program, or restart the PC.
+- **"Another program is in the way" or "Port 3000 is in use":** another program is using it. Close that program, or restart the computer.
 - **The phone can't connect:** check that both devices are on the same network, and that **Use it on my phone** is on in the menu of the hanger by the clock. With `start.bat`, Windows Firewall has to allow Node.js.
 - **Local tagging is slow or fails:** the first request loads the model. A model that can see images and fits in your free VRAM works best.
 - **A cloud model stopped working:** free models change often. Pick another from the suggestions under **You > AI helper > Other providers**.

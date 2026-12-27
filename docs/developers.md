@@ -28,7 +28,7 @@ The version number and its list of changes are in `frontend/src/lib/releases.jso
 1. Add the new version with its changes at the top of `frontend/src/lib/releases.json`. People see these lines in the app before they update.
 2. Push to `main`.
 
-`.github/workflows/setup.yml` does the rest. It builds Hemline on a clean Windows PC at GitHub, installs it there, tries it with `windows/try.ps1`, which includes an update and one that fails, and runs the backend tests. When everything passes, about 15 minutes later, it puts the version on the Releases page, and every installed Hemline offers it within a few hours. When something fails, nothing is published. A push without a new version number publishes nothing either.
+`.github/workflows/setup.yml` does the rest. It builds Hemline on a clean Windows PC and a clean Mac at GitHub, installs it there, tries it with `windows/try.ps1` and `mac/try.sh`, which include an update and one that fails, and runs the backend tests. When everything passes on both, it puts the version on the Releases page, and every installed Hemline offers it within a few hours. When something fails, nothing is published. A push without a new version number publishes nothing either.
 
 The repository has to be public. The app and the download link can't see the releases of a private one.
 
@@ -59,7 +59,7 @@ This makes `dist\Hemline-Setup.exe`, and `dist\Hemline-update-1.zip` for the Upd
 bash mac/build.sh
 ```
 
-This makes `dist/Hemline.dmg`, and `dist/Hemline-update-mac-1.zip` for the Update button. It needs a Mac with an Apple chip, Node.js and Apple's command line tools. Without a Mac, push to the branch `mac`: `.github/workflows/mac.yml` builds it on GitHub's Macs, and `mac/try.sh` installs, uses, updates, breaks and removes it there.
+This makes `dist/Hemline.dmg`, and `dist/Hemline-update-mac-1.zip` for the Update button. It needs a Mac with an Apple chip, Node.js and Apple's command line tools. Without a Mac, push to the branch `mac`: `.github/workflows/setup.yml` then builds and tries everything without publishing it, and `mac/try.sh` installs, uses, updates, breaks and removes it there.
 
 - `mac/App.swift` is the hanger in the menu bar. It starts `scripts/run.mjs` and ends everything with it.
 - `mac/Installer.swift` does the same work as `windows/Setup.cs`, at the first start and for updates, with the addresses in `mac/downloads.txt`.

@@ -1,20 +1,22 @@
 # Publishes a new version. When the version at the top of frontend/src/lib/releases.json isn't on the Releases page yet,
-# this builds Hemline on a clean Windows PC, installs it there like a friend would, tries it, and then publishes it.
-# From then on, every installed Hemline offers it. Nothing is published when a step fails.
+# this builds Hemline on a clean Windows PC and a clean Mac, installs it there like a friend would, tries it, and then
+# publishes both. From then on, every installed Hemline offers it. Nothing is published when a step fails.
+# A push to the branch "mac" builds and tries everything too, and never publishes.
 name: Publish Hemline
 on:
   push:
-    branches: [main]
+    branches: [main, mac]
   workflow_dispatch: # by hand: builds and tries it, also when the version is already out
 permissions:
-  contents: write
-concurrency: publish
+  contents: read
+concurrency: publish-${{ github.ref }}
 jobs:
   version:
     runs-on: ubuntu-latest
     outputs:
       number: ${{ steps.look.outputs.number }}
       new: ${{ steps.look.outputs.new }}
+      try: ${{ steps.look.outputs.new == 'true' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/mac' }}
     steps:
       - uses: actions/checkout@v7
       - id: look
@@ -27,9 +29,9 @@ jobs:
           echo "Version $number, new: $new"
           echo "number=$number" >> "$GITHUB_OUTPUT"
           echo "new=$new" >> "$GITHUB_OUTPUT"
-  setup:
+  windows:
     needs: version
-    if: needs.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+    if: needs.version.outputs.try == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -44,21 +46,101 @@ jobs:
         shell: powershell
         run: windows\try.ps1
       - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: |
+            dist/Hemline-Setup.exe
+            dist/Hemline-update-*.zip
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: Hemline-Setup
+          name: logs-windows
+          path: logs
+  mac-build:
+    needs: version
+    if: needs.version.outputs.try == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build
+        run: bash mac/build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mac
           path: |
-            dist
-            logs
+            dist/Hemline.dmg
+            dist/Hemline-update-mac-*.zip
+          if-no-files-found: error
+  mac: # both try the one file that gets published
+    needs: mac-build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: mac
+          path: dist
+      - name: Install it and try it
+        shell: bash
+        run: mkdir -p logs && bash mac/try.sh 2>&1 | tee logs/try.txt
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: logs-${{ matrix.os }}
+          path: logs
+  publish:
+    needs: [version, windows, mac]
+    if: needs.version.outputs.new == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: mac
+          path: dist
       - name: Put it on the Releases page
-        if: needs.version.outputs.new == 'true' && github.ref == 'refs/heads/main'
-        shell: powershell
         env:
           GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.version.outputs.number }}
         run: |
-          $release = (Get-Content frontend\src\lib\releases.json -Raw -Encoding UTF8 | ConvertFrom-Json)[0]
-          $notes = @("To install, download **Hemline-Setup.exe** below and open it. The [front page](https://github.com/$env:GITHUB_REPOSITORY#install-it) shows each step. If you have Hemline already, press **Update now** in the app.", "", "**What's new**", "") + @($release.changes | ForEach-Object { "- $_" })
-          [IO.File]::WriteAllLines("$PWD\notes.md", $notes)
-          $files = @("dist\Hemline-Setup.exe") + @(Get-ChildItem dist\Hemline-update-*.zip | ForEach-Object FullName)
-          gh release create "v$($release.version)" $files --target $env:GITHUB_SHA --title "Hemline $($release.version)" --notes-file notes.md
-          if ($LASTEXITCODE) { throw "The release wasn't made." }
+          {
+            echo "To install, download **Hemline-Setup.exe** for Windows or **Hemline.dmg** for Mac below and open it. The [front page](https://github.com/$GITHUB_REPOSITORY#install-it) shows each step. If you have Hemline already, press **Update now** in the app."
+            printf '\n**What'"'"'s new**\n\n'
+            jq -r '.[0].changes[] | "- " + .' frontend/src/lib/releases.json
+          } > notes.md
+          ls -l dist
+          gh release create "v$NUMBER" dist/Hemline-Setup.exe dist/Hemline.dmg dist/Hemline-update-*.zip --target "$GITHUB_SHA" --title "Hemline $NUMBER" --notes-file notes.md
+  # Only while the Mac version is being made: puts the logs on a branch of their own, where they can be read. Remove before merging.
+  results:
+    needs: [windows, mac]
+    if: always() && github.ref == 'refs/heads/mac'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: /tmp/results
+      - run: |
+          mkdir -p /tmp/results
+          git checkout --orphan mac-results && git rm -rfq . && git clean -fdxq && cp -R /tmp/results/. .
+          echo "${{ github.sha }} windows ${{ needs.windows.result }}, mac ${{ needs.mac.result }}" > result.txt
+          git config user.name github-actions && git config user.email github-actions@github.com
+          git add -Af && git commit -qm "Results" && git push -f origin mac-results
