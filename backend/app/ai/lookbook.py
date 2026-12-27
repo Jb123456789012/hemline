@@ -4,7 +4,8 @@ Each round shows two pictures. A pick says that one look was liked better, for e
 dressed up it is, its colors and its pieces. Many picks together show which of those mattered. The last few rounds do
 the same for warmth, at three temperatures, because feeling cold depends on the day.
 
-The pictures are in frontend/public/looks, one for each id.
+The pictures are in frontend/public/looks, one for each id. Clothes that both women and men wear have a picture of each,
+because the cut and the figure give away whom a picture is for.
 """
 from __future__ import annotations
 
@@ -12,7 +13,7 @@ import random
 import re
 from collections import Counter
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import cache
 from typing import Literal
 
@@ -88,7 +89,7 @@ def _listed(words: Sequence[str]) -> str:
 
 @dataclass(frozen=True)
 class Page:
-    """An outfit with a picture. `who` is whose clothes it shows, or the weather it is for."""
+    """An outfit with a picture. `who` is whose clothes it shows."""
 
     id: str
     who: str
@@ -108,19 +109,19 @@ def _page(key: str, who: str, styles: str, pieces: str) -> Page:
     return Page(key, who, {name: float(weight) for name, weight in weights.items()}, tuple((color, name) for color, name in split))
 
 
-LOOKBOOK: dict[str, Page] = {
+_PAGES: dict[str, Page] = {
     page.id: page
     for page in (
-        _page("s01", "any", "laid-back 1, streetwear .3", "gray|hoodie, blue|jeans, white|sneakers"),
-        _page("s02", "any", "minimal 1, laid-back .4", "white|t-shirt, black|jeans, white|sneakers"),
-        _page("s03", "any", "sporty 1", "navy|quarter-zip, black|joggers, white|running shoes"),
-        _page("s04", "any", "classic 1", "navy|sweater, beige|chinos, brown|loafers"),
-        _page("s05", "any", "edgy 1", "black|leather jacket, charcoal|t-shirt, black|jeans, black|boots"),
-        _page("s06", "any", "streetwear 1", "black|hoodie, beige|cargo pants, white|sneakers"),
-        _page("s07", "any", "colorful 1, laid-back .4", "yellow|sweater, light blue|jeans, red|sneakers"),
-        _page("s08", "any", "minimal .8, classic .6, dressy .3", "camel|wool coat, cream|turtleneck, black|dress pants, black|boots"),
-        _page("s09", "any", "laid-back 1", "red|flannel shirt, white|t-shirt, blue|jeans, brown|boots"),
-        _page("s10", "any", "streetwear .6, sporty .6, colorful .7", "teal|windbreaker, black|joggers, white|sneakers"),
+        _page("s01", "women", "laid-back 1, streetwear .3", "gray|hoodie, blue|jeans, white|sneakers"),
+        _page("s02", "men", "minimal 1, laid-back .4", "white|t-shirt, black|jeans, white|sneakers"),
+        _page("s03", "men", "sporty 1", "navy|quarter-zip, black|joggers, white|running shoes"),
+        _page("s04", "men", "classic 1", "navy|sweater, beige|chinos, brown|loafers"),
+        _page("s05", "men", "edgy 1", "black|leather jacket, charcoal|t-shirt, black|jeans, black|boots"),
+        _page("s06", "men", "streetwear 1", "black|hoodie, beige|cargo pants, white|sneakers"),
+        _page("s07", "women", "colorful 1, laid-back .4", "yellow|sweater, light blue|jeans, red|sneakers"),
+        _page("s08", "women", "minimal .8, classic .6, dressy .3", "camel|wool coat, cream|turtleneck, black|dress pants, black|boots"),
+        _page("s09", "men", "laid-back 1", "red|flannel shirt, white|t-shirt, blue|jeans, brown|boots"),
+        _page("s10", "men", "streetwear .6, sporty .6, colorful .7", "teal|windbreaker, black|joggers, white|sneakers"),
         _page("m01", "men", "classic 1", "light blue|button-up shirt, navy|chinos, brown|loafers, brown|belt"),
         _page("m02", "men", "classic .7, dressy .8", "navy|blazer, white|dress shirt, gray|dress pants, brown|dress shoes"),
         _page("m03", "men", "dressy 1", "charcoal|blazer, white|dress shirt, burgundy|tie, charcoal|dress pants, black|dress shoes"),
@@ -162,20 +163,55 @@ LOOKBOOK: dict[str, Page] = {
 }
 
 
+_LETTER = {"men": "m", "women": "w"}
+
+
+def _for_both(page: Page) -> dict[str, Page]:
+    """The same clothes for women and for men. The second picture has the name of the first with a letter behind it."""
+    other = "men" if page.who == "women" else "women"
+    return {page.who: page, other: replace(page, id=page.id + _LETTER[other], who=other)}
+
+
+_BOTH = {key: _for_both(page) for key, page in _PAGES.items() if key.startswith("s")}
+LOOKBOOK: dict[str, Page] = _PAGES | {page.id: page for pages in _BOTH.values() for page in pages.values()}
+
+
+def _same_clothes(key: str) -> str:
+    """One name for both pictures of an outfit."""
+    return key if key in _PAGES else key[:-1]
+
+
+def shown_to(who: Who, key: str) -> Page:
+    """An outfit as this person should see it. Before 1.14 everyone got the same picture of some of them."""
+    return _BOTH.get(_same_clothes(key), {}).get(who, LOOKBOOK[key])
+
+
 @dataclass(frozen=True)
 class Weather:
     name: str
     celsius: int
-    lighter: Page
-    warmer: Page
+    lighter: dict[str, Page]
+    warmer: dict[str, Page]
+
+    @property
+    def lighter_ids(self) -> set[str]:
+        return {page.id for page in self.lighter.values()}
+
+    @property
+    def warmer_ids(self) -> set[str]:
+        return {page.id for page in self.warmer.values()}
+
+
+def _weather(name: str, celsius: int, lighter: Page, warmer: Page) -> Weather:
+    return Weather(name, celsius, _for_both(lighter), _for_both(warmer))
 
 
 WEATHER = (
-    Weather("cold", 1, _page("t1a", "cold", "", "beige|vest, navy|sweater, blue|jeans, brown|boots"), _page("t1b", "cold", "", "navy|puffer coat, cream|scarf, blue|jeans, brown|winter boots")),
-    Weather("mild", 12, _page("t2a", "mild", "", "white|long-sleeve t-shirt, blue|jeans, white|sneakers"), _page("t2b", "mild", "", "olive|quilted jacket, cream|sweater, blue|jeans, brown|boots")),
-    Weather("warm", 21, _page("t3a", "warm", "", "white|t-shirt, beige|shorts, tan|sandals"), _page("t3b", "warm", "", "light blue|button-up shirt, blue|jeans, white|sneakers")),
+    _weather("cold", 1, _page("t1a", "men", "", "beige|vest, navy|sweater, blue|jeans, brown|boots"), _page("t1b", "women", "", "navy|puffer coat, cream|scarf, blue|jeans, brown|winter boots")),
+    _weather("mild", 12, _page("t2a", "men", "", "white|long-sleeve t-shirt, blue|jeans, white|sneakers"), _page("t2b", "women", "", "olive|quilted jacket, cream|sweater, blue|jeans, brown|boots")),
+    _weather("warm", 21, _page("t3a", "men", "", "white|t-shirt, beige|shorts, tan|sandals"), _page("t3b", "men", "", "light blue|button-up shirt, blue|jeans, white|sneakers")),
 )
-_WEATHER_PAGES = {page.id: weather for weather in WEATHER for page in (weather.lighter, weather.warmer)}
+_WEATHER_PAGES = {key: weather for weather in WEATHER for key in weather.lighter_ids | weather.warmer_ids}
 _DRESSES_UP = {"dressy": 0.5, "classic": 0.25, "romantic": 0.25, "laid-back": -0.25, "sporty": -0.25}
 SHIFT = 3.0  # how many degrees Celsius warmer or colder someone's day is than the average person's
 STYLES = ("classic", "minimal", "laid-back", "streetwear", "sporty", "dressy", "colorful", "edgy", "romantic")
@@ -214,7 +250,7 @@ def _numbers(key: str) -> np.ndarray:
 
 
 def _pool(who: Who) -> list[str]:
-    return [page.id for page in LOOKBOOK.values() if who == "mix" or page.who in ("any", who)]
+    return [page.id for page in LOOKBOOK.values() if who in ("mix", "", page.who)]
 
 
 def _looks_only(picks: Iterable[Pick]) -> list[Pick]:
@@ -226,7 +262,7 @@ def _fit(picks: Sequence[Pick]) -> np.ndarray:
     known = _looks_only(picks)
     if not known:
         return np.zeros(len(_NAMES))
-    average = np.mean([_numbers(key) for key in LOOKBOOK], axis=0)
+    average = np.mean([_numbers(key) for key in _PAGES], axis=0)
     rows, weights = [], []
     for pick in known:
         a, b = _numbers(pick.a), _numbers(pick.b)
@@ -268,7 +304,8 @@ def next_round(who: Who, picks: Sequence[Pick], rounds: int = ROUNDS, seed: int 
     asked = {_WEATHER_PAGES[p.a].name for p in picks if p.a in _WEATHER_PAGES}
     for weather in WEATHER:
         if weather.name not in asked:
-            sides = [weather.lighter, weather.warmer]
+            whose = who if who in _LETTER else chance.choice(sorted(_LETTER))
+            sides = [weather.lighter[whose], weather.warmer[whose]]
             chance.shuffle(sides)
             return Round(sides[0], sides[1], weather.celsius)
     return None
@@ -280,7 +317,8 @@ def has_more(who: Who, picks: Sequence[Pick]) -> bool:
 
 def _next_pair(who: Who, picks: Sequence[Pick], rounds: int, chance: random.Random) -> Round | None:
     seen = Counter(key for p in picks for key in (p.a, p.b))
-    left = [key for key in _pool(who) if not seen[key]]
+    worn = {_same_clothes(key) for key in seen}
+    left = [key for key in _pool(who) if _same_clothes(key) not in worn]
     if len(left) < 2:
         return None
     numbers = np.array([_numbers(key) for key in left])
@@ -358,7 +396,7 @@ def learn(picks: Sequence[Pick]) -> Learned | None:
         weather = _WEATHER_PAGES.get(pick.a)
         if weather and pick.b in _WEATHER_PAGES:
             chosen = {"a": pick.a, "b": pick.b}.get(pick.choice)
-            warmth[weather.celsius] = SHIFT if chosen == weather.lighter.id else -SHIFT if chosen == weather.warmer.id else 0.0
+            warmth[weather.celsius] = SHIFT if chosen in weather.lighter_ids else -SHIFT if chosen in weather.warmer_ids else 0.0
     if not known and not warmth:
         return None
 

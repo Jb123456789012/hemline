@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from test_rules import item
 
 from app import share
-from app.ai.lookbook import LOOKBOOK, ROUNDS, STYLES, WEATHER, Pick, Who, has_more, learn, next_round
+from app.ai.lookbook import LOOKBOOK, ROUNDS, STYLES, WEATHER, Pick, Who, has_more, learn, next_round, shown_to
 from app.ai.rules import Stylist, Taste, daytime_celsius
 from app.ai.tasks import _client
 
@@ -19,8 +19,8 @@ def sit_down(who: Who, style: str, seed: int, rounds: int = ROUNDS, warm: bool =
     chance, picks = random.Random(seed), []
     while now := next_round(who, picks, rounds, seed):
         if now.celsius is not None:
-            warmer = next(w.warmer.id for w in WEATHER if w.celsius == now.celsius)
-            choice = "both" if not warm else "a" if now.a.id == warmer else "b"
+            warmer = next(w.warmer_ids for w in WEATHER if w.celsius == now.celsius)
+            choice = "both" if not warm else "a" if now.a.id in warmer else "b"
         else:
             a, b = (LOOKBOOK[p.id].styles.get(style, 0) + chance.gauss(0, 0.25) for p in (now.a, now.b))
             choice = "neither" if max(a, b) < 0.15 else "a" if a > b else "b"
@@ -30,7 +30,7 @@ def sit_down(who: Who, style: str, seed: int, rounds: int = ROUNDS, warm: bool =
 
 def test_every_outfit_has_its_picture() -> None:
     folder = share.APP_DIR / "frontend/public/looks"
-    pages = [*LOOKBOOK, *(p.id for w in WEATHER for p in (w.lighter, w.warmer))]
+    pages = [*LOOKBOOK, *(key for w in WEATHER for key in w.lighter_ids | w.warmer_ids)]
     assert not [key for key in pages if not (folder / f"{key}.webp").is_file()]
     assert sum(path.stat().st_size for path in folder.iterdir()) < 4_000_000  # they are sent to phones and friends
 
@@ -43,11 +43,34 @@ def test_a_sitting_shows_different_outfits_and_ends(who: Who) -> None:
     assert len(set(shown)) == len(shown)
     looks = [LOOKBOOK[key] for key in shown if key in LOOKBOOK]
     if who != "mix":
-        assert {look.who for look in looks} <= {"any", who}
+        assert {look.who for look in looks} == {who}
     styles = {style for look in looks for style in look.styles}
     assert len(styles) >= 8 - (who == "men")
     everything = sit_down(who, "classic", 4, rounds=40)
     assert not has_more(who, everything) and has_more(who, picks)
+
+
+@pytest.mark.parametrize("who", ["women", "men"])
+def test_nobody_sees_clothes_for_someone_else(who: Who) -> None:
+    for seed in range(12):
+        choices = random.Random(seed)
+        picks: list[Pick] = []
+        while now := next_round(who, picks, 40, seed):
+            assert now.a.who == now.b.who == who
+            picks.append(Pick(now.a.id, now.b.id, choices.choice(("a", "b", "both", "neither"))))
+        assert len(picks) > 12
+
+
+def test_picks_from_before_there_were_two_pictures() -> None:
+    old = [Pick("s07", "m11", "a"), Pick("s08", "s04", "both"), Pick("t1b", "t1a", "a")]
+    learned = learn(old)
+    assert learned and dict(learned.warmth)[1] < 0
+    assert {shown_to("men", key).id for key in learned.favorites} == {"s07m", "s08m", "s04"}
+    assert {shown_to("women", key).id for key in learned.favorites} == {"s07", "s08", "s04w"}
+    later = list(old)
+    while now := next_round("men", later, 40, 1):
+        later.append(Pick(now.a.id, now.b.id, "a"))
+    assert not {"s07m", "s08m", "s04"} & {key for p in later[3:] for key in (p.a, p.b)}  # they have seen those clothes
 
 
 def test_picks_show_what_someone_likes() -> None:

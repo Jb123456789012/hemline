@@ -41,7 +41,12 @@ class ClothingTags(ApiModel):
     notes: str = Field(default="", max_length=1000)
     price: float = Field(default=0, ge=0, le=1_000_000, description="What they paid, or 0 when they haven't said")
 
-    @field_validator("sub_category", "primary_color", "brand", "size", "print_text", "print_about", "notes")
+    material: str = Field(default="", max_length=60, description="What it is made of, such as cashmere")
+    is_gift: bool = False
+    gift_from: str = Field(default="", max_length=80)
+    worth: float = Field(default=0, ge=0, le=10_000_000, description="What they say it is worth now, or 0")
+
+    @field_validator("sub_category", "primary_color", "brand", "size", "print_text", "print_about", "notes", "material", "gift_from")
     @classmethod
     def _trim(cls, value: str) -> str:
         return value.strip()
@@ -69,6 +74,9 @@ class ItemOut(ClothingTags):
     in_wash: bool
     is_basic: bool
     print_read: bool
+    estimate_low: float
+    estimate_high: float
+    estimate_currency: str
     wear_count: int
     last_worn_at: datetime | None
     created_at: datetime
@@ -76,6 +84,11 @@ class ItemOut(ClothingTags):
 
 class RotateRequest(ApiModel):
     degrees: Literal[90, 180, 270]  # clockwise
+
+
+class EstimateRequest(ApiModel):
+    item_ids: list[int] = Field(min_length=1, max_length=40)
+    currency: str = Field(pattern="^[A-Z]{3}$")
 
 
 class PictureRequest(ApiModel):

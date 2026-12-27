@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
-/* Both are open fonts (SIL OFL), served from this PC like everything else. */
+/* All are open fonts (SIL OFL), served from this PC like everything else. */
+@font-face {
+  font-family: "Literata";
+  src: url("../fonts/literata.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+/* Only for the name of the app. Its thin strokes are too thin to read anything else in. */
 @font-face {
   font-family: "Bodoni Moda";
   src: url("../fonts/bodoni-moda.woff2") format("woff2");
@@ -8,9 +15,9 @@
   font-display: swap;
 }
 @font-face {
-  font-family: "Instrument Sans";
-  src: url("../fonts/instrument-sans.woff2") format("woff2");
-  font-weight: 400 700;
+  font-family: "Figtree";
+  src: url("../fonts/figtree.woff2") format("woff2");
+  font-weight: 300 900;
   font-display: swap;
 }
 
@@ -129,8 +136,12 @@
   --color-warn-soft: var(--warn-soft);
   --color-bad: var(--bad);
   --color-bad-soft: var(--bad-soft);
-  --font-sans: "Instrument Sans", system-ui, sans-serif;
-  --font-display: "Bodoni Moda", "Bodoni 72", Didot, Georgia, serif;
+  --font-sans: "Figtree", system-ui, sans-serif;
+  --font-display: "Literata", Georgia, serif;
+  --font-brand: "Bodoni Moda", "Bodoni 72", Didot, Georgia, serif;
+  /* A step larger than usual, for reading at arm's length. */
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
 }
 
 /* Phones with little height, such as an iPhone SE with Safari's bars. */
@@ -206,6 +217,17 @@
   .hanger {
     transform-origin: 51% 9%;
   }
+  .rail {
+    background: linear-gradient(color-mix(in oklab, var(--accent), white 35%), var(--accent) 60%);
+  }
+  /* Clothes come in along the rail, and swing on it until they hang still. */
+  .slide-in {
+    animation: slide-in 0.85s cubic-bezier(0.16, 0.85, 0.3, 1) var(--wait, 0ms) both;
+  }
+  .swing {
+    transform-origin: 50% 0;
+    animation: swing 1.6s ease-out var(--wait, 0ms) both;
+  }
   @media (prefers-reduced-motion: no-preference) {
     .settle, .group:hover .hanger {
       animation: settle 1.5s ease-out both;
@@ -243,6 +265,17 @@
   38% { rotate: -7deg; }
   60% { rotate: 4deg; }
   80% { rotate: -1.5deg; }
+  100% { rotate: 0deg; }
+}
+@keyframes slide-in {
+  from { translate: 100vw; }
+}
+@keyframes swing {
+  0% { rotate: 9deg; }
+  30% { rotate: 7deg; }
+  52% { rotate: -6deg; }
+  70% { rotate: 3.5deg; }
+  86% { rotate: -1.5deg; }
   100% { rotate: 0deg; }
 }
 @keyframes sway {

@@ -2,7 +2,7 @@
 
 import { Dices, LoaderCircle, Plus, ScanText, Search, SlidersHorizontal, Sparkles, WashingMachine } from "lucide-react";
 import Link from "next/link";
-import { addTransitionType, startTransition, useMemo, useState, ViewTransition, type ReactNode } from "react";
+import { addTransitionType, startTransition, useCallback, useEffect, useMemo, useState, ViewTransition, type CSSProperties, type ReactNode } from "react";
 import { cloth, Garment, itemName } from "@/components/garment";
 import { useItems } from "@/components/item-provider";
 import { OutfitCard } from "@/components/outfit-card";
@@ -16,7 +16,9 @@ import { readPrints, stopReading, useReading } from "@/lib/reading";
 import { find } from "@/lib/search";
 import { put, useKept, useStore } from "@/lib/store";
 import { CAN_FLATTEN, CATEGORIES, SEASONS, WARMTH, type Category, type Item, type Season } from "@/lib/types";
+import { middle, valueOf } from "@/lib/value";
 import { Insights } from "./insights";
+import { Hook, Rail } from "./rail";
 
 type View = "items" | "looks" | "insights";
 
@@ -24,6 +26,7 @@ const SORTS = {
   newest: "Newest first",
   rested: "Longest unworn",
   most: "Most worn",
+  worth: "Worth the most",
   name: "Name",
 } as const;
 type Sort = keyof typeof SORTS;
@@ -32,8 +35,12 @@ const ORDER: Record<Sort, (a: Item, b: Item) => number> = {
   newest: () => 0, // the server's order
   rested: (a, b) => (a.lastWornAt ?? "").localeCompare(b.lastWornAt ?? ""),
   most: (a, b) => b.wearCount - a.wearCount,
+  worth: (a, b) => middle(valueOf(b)) - middle(valueOf(a)),
   name: (a, b) => (a.subCategory || a.category).localeCompare(b.subCategory || b.category),
 };
+
+/** How many pieces come in on the rail. More than these don't fit on a screen. */
+const ON_SCREEN = 10;
 
 /** Lets the pieces that stay glide to their new places. */
 const rearrange = (change: () => void) =>
@@ -44,6 +51,9 @@ const rearrange = (change: () => void) =>
 
 export function Closet() {
   const [view, setView] = useKept<View>("closet.view", "items");
+  // The clothes slide in on their rail when the closet is opened, and not again for every filter.
+  const [arriving, setArriving] = useState(true);
+  const settled = useCallback(() => setArriving(false), []);
   return (
     <>
       <PageTitle title="Closet">
@@ -55,12 +65,12 @@ export function Closet() {
           options={[{ value: "items", label: "Clothes" }, { value: "looks", label: "Looks" }, { value: "insights", label: "Insights" }]}
         />
       </PageTitle>
-      <Settled key={view}>{view === "looks" ? <SavedLooks /> : view === "insights" ? <Insights onShow={() => setView("items")} /> : <Clothes />}</Settled>
+      <Settled key={view}>{view === "looks" ? <SavedLooks /> : view === "insights" ? <Insights onShow={() => setView("items")} /> : <Clothes arriving={arriving} onArrived={settled} />}</Settled>
     </>
   );
 }
 
-function Clothes() {
+function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => void }) {
   const { data: items, error } = useStore("items");
   const { flatten, open, openFrom } = useItems();
   const [category, setCategory] = useKept<Category | null>("closet.category", null);
@@ -95,6 +105,13 @@ function Clothes() {
       ).sort(ORDER[sort]),
     [items, search, sort, category, color, brand, season, warmth, washing],
   );
+
+  const hung = arriving && shown.length > 0;
+  useEffect(() => {
+    if (!hung) return;
+    const timer = setTimeout(onArrived, 2200);
+    return () => clearTimeout(timer);
+  }, [hung, onArrived]);
 
   if (!items) return <Loading error={error} />;
   if (items.length === 0) {
@@ -213,17 +230,20 @@ function Clothes() {
           <Button onClick={() => rearrange(clearFilters)}>Show everything</Button>
         </Empty>
       ) : (
+        <>
+        <Rail />
         <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 xl:grid-cols-5">
-          {shown.map((item) => {
+          {shown.map((item, n) => {
             const from = `closet-${item.id}`;
             return (
               <ViewTransition key={item.id} default={{ rearrange: "auto", default: "none" }} enter={{ rearrange: "auto", default: "none" }} exit={{ rearrange: "auto", default: "none" }}>
-                <li>
+                <li className={`relative ${arriving && n < ON_SCREEN ? "slide-in" : ""}`} style={{ "--wait": `${n * 55}ms` } as CSSProperties}>
+                  <Hook place={n} />
                   <button type="button" onClick={() => open(item, from)} className="group block w-full text-left">
                     <span className={`stage relative block aspect-[4/5] overflow-hidden rounded-3xl p-4 transition-transform duration-300 group-active:scale-[0.97] ${atWork === item.id ? "sweep" : ""}`} style={cloth(item.primaryColor)}>
                       {openFrom !== from && (
                         <ViewTransition name={from} share={CARRY} default="none">
-                          <span className={`block size-full transition-transform duration-300 group-hover:scale-105 ${item.inWash ? "opacity-45" : ""}`}><Garment item={item} /></span>
+                          <span className={`block size-full transition-transform duration-300 group-hover:scale-105 ${arriving && n < ON_SCREEN ? "swing" : ""} ${item.inWash ? "opacity-45" : ""}`}><Garment item={item} /></span>
                         </ViewTransition>
                       )}
                       {item.inWash && atWork !== item.id && (
@@ -243,6 +263,7 @@ function Clothes() {
             );
           })}
         </ul>
+        </>
       )}
     </>
   );

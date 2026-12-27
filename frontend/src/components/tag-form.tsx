@@ -6,7 +6,7 @@ import { fromKind, KINDS } from "@/lib/clothes";
 import { sentenceCase, titleCase } from "@/lib/format";
 import { CATEGORIES, FORMALITIES, SEASONS, WARMTH, type ClothingTags } from "@/lib/types";
 import { Swatches } from "./swatches";
-import { Field, inputClass, Pill } from "./ui";
+import { Field, inputClass, Pill, Switch } from "./ui";
 
 interface TagFormProps {
   initial: ClothingTags;
@@ -29,10 +29,14 @@ const PINNED = {
 
 const EDGE = "-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0";
 
+const amount = (typed: string) => Math.max(0, Number(typed.replace(",", ".")) || 0);
+const digits = (typed: string) => typed.replace(/[^\d.,]/g, "");
+
 export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full = false }: TagFormProps) {
   const [tags, setTags] = useState(initial);
   const [colors, setColors] = useState(initial.secondaryColors.join(", "));
   const [price, setPrice] = useState(initial.price ? String(initial.price) : "");
+  const [worth, setWorth] = useState(initial.worth ? String(initial.worth) : "");
   const [more, setMore] = useState(full);
   const warmthId = useId();
   const moreId = useId();
@@ -53,7 +57,9 @@ export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full 
     onSubmit({
       ...tags,
       secondaryColors: colors.split(",").map((c) => c.trim()).filter(Boolean).slice(0, 8),
-      price: Math.max(0, Number(price.replace(",", ".")) || 0),
+      price: amount(price),
+      worth: amount(worth),
+      giftFrom: tags.isGift ? tags.giftFrom : "",
     });
   }
 
@@ -85,7 +91,7 @@ export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full 
         <button type="button" aria-expanded={more} aria-controls={moreId} onClick={() => setMore(!more)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left">
           <span className="min-w-0 flex-1">
             <span className="block font-medium">More details</span>
-            {!more && <span className="block truncate text-sm text-muted">{sentenceCase(summary) || "Brand, size, seasons and notes"}</span>}
+            {!more && <span className="block truncate text-sm text-muted">{sentenceCase(summary) || "Brand, size, material, gift and value"}</span>}
           </span>
           <ChevronDown className={`size-5 shrink-0 text-muted transition-transform ${more ? "rotate-180" : ""}`} aria-hidden />
         </button>
@@ -94,7 +100,16 @@ export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full 
             <Field label="Brand"><input className={inputClass} value={tags.brand} maxLength={80} placeholder="From the label" onChange={(e) => set({ brand: e.target.value })} /></Field>
             <Field label="Size"><input className={inputClass} value={tags.size} maxLength={40} placeholder="M, 32x30" onChange={(e) => set({ size: e.target.value })} /></Field>
             <Field label="Other colors"><input className={inputClass} value={colors} placeholder="white, red" autoCapitalize="none" onChange={(e) => { onEdit?.(); setColors(e.target.value); }} /></Field>
-            <Field label="What you paid"><input className={inputClass} value={price} inputMode="decimal" maxLength={10} placeholder="Optional" onChange={(e) => { onEdit?.(); setPrice(e.target.value.replace(/[^\d.,]/g, "")); }} /></Field>
+            <Field label="What you paid"><input className={inputClass} value={price} inputMode="decimal" maxLength={10} placeholder="Optional" onChange={(e) => { onEdit?.(); setPrice(digits(e.target.value)); }} /></Field>
+            <Field label="Material"><input className={inputClass} value={tags.material} maxLength={60} placeholder="Cotton, cashmere" autoCapitalize="none" onChange={(e) => set({ material: e.target.value })} /></Field>
+            <Field label="Worth today"><input className={inputClass} value={worth} inputMode="decimal" maxLength={10} placeholder="Or an estimate" onChange={(e) => { onEdit?.(); setWorth(digits(e.target.value)); }} /></Field>
+          </div>
+          <div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-medium" aria-hidden>It was a gift</span>
+              <Switch label="It was a gift" checked={tags.isGift} onChange={(isGift) => set({ isGift })} />
+            </div>
+            {tags.isGift && <input aria-label="Who gave it to you" className={`appear mt-2 ${inputClass}`} value={tags.giftFrom} maxLength={80} placeholder="Who from? Optional" onChange={(e) => set({ giftFrom: e.target.value })} />}
           </div>
           <fieldset>
             <legend className="mb-2 text-sm font-medium">Wear it for</legend>

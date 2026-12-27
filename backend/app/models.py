@@ -98,6 +98,16 @@ class ClothingItem(Base):
     in_wash: Mapped[bool] = mapped_column("inWash", Boolean, default=False, server_default="0")
     # What was paid for it, in whatever currency they use. 0 when they haven't said.
     price: Mapped[float] = mapped_column(Float, default=0, server_default="0")
+    # What it is made of, such as "cashmere". Care tips follow from it.
+    material: Mapped[str] = mapped_column(String(60), default="", server_default="")
+    is_gift: Mapped[bool] = mapped_column("isGift", Boolean, default=False, server_default="0")
+    gift_from: Mapped[str] = mapped_column("giftFrom", String(80), default="", server_default="")
+    # What they say it is worth today, such as an appraisal. 0 when they haven't said.
+    worth: Mapped[float] = mapped_column(Float, default=0, server_default="0")
+    # What the AI helper thinks it would sell for, in the currency they had then. 0 when it wasn't asked.
+    estimate_low: Mapped[float] = mapped_column("estimateLow", Float, default=0, server_default="0")
+    estimate_high: Mapped[float] = mapped_column("estimateHigh", Float, default=0, server_default="0")
+    estimate_currency: Mapped[str] = mapped_column("estimateCurrency", String(3), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column("createdAt", UtcDateTime, default=utcnow)
 
     @property

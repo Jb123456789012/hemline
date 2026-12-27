@@ -14,10 +14,10 @@ from sqlalchemy.orm import Session
 
 from .. import config, drafts, imaging, settings_store
 from ..ai.router import AiUnavailableError
-from ..ai.tasks import agreed_label, agreed_print, has_screen, label_task, print_task, tag_task, text_task
+from ..ai.tasks import agreed_label, agreed_print, has_screen, label_task, print_task, tag_task, text_task, value_task
 from ..models import BASIC_PREFIX, FLAT_PREFIX, ClothingItem, UserAvatar, Wear
 from ..schemas import (
-    ApiModel, AvatarOut, AvatarUpdate, ClothingTags, DraftOut, FlattenRequest, ItemOut, PictureRequest, RotateRequest,
+    ApiModel, AvatarOut, AvatarUpdate, ClothingTags, DraftOut, EstimateRequest, FlattenRequest, ItemOut, PictureRequest, RotateRequest,
 )
 from ..serializers import avatar_out, item_out
 from ..comfyui_client import ComfyError
@@ -159,6 +159,33 @@ def list_items(session: Db, person_id: PersonId) -> list[ItemOut]:
     return [item_out(row) for row in rows]
 
 
+def _what_it_is(item: ClothingItem) -> tuple[Any, ...]:
+    """The details that a value depends on."""
+    return item.category, item.sub_category, item.brand, item.material, item.price, item.print_text
+
+
+@router.post("/items/estimate")
+async def estimate_items(body: EstimateRequest, session: Db, ai: Ai, person_id: PersonId) -> list[ItemOut]:
+    """Ask the AI helper what these would sell for. It answers for as many as it can."""
+    mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.id.in_(body.item_ids))
+    items = mine.all()
+    if not items:
+        raise HTTPException(404, "Those items are no longer in your closet.")
+    asked = {item.id: _what_it_is(item) for item in items}
+    try:
+        found = (await ai.run(settings_store.load(), value_task(items, body.currency))).data
+    except AiUnavailableError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    session.expire_all()  # something may have changed while it was thinking
+    items = mine.all()
+    for item in items:
+        if item.id in found and _what_it_is(item) == asked.get(item.id):
+            item.estimate_low, item.estimate_high = found[item.id]
+            item.estimate_currency = body.currency
+    session.commit()
+    return [item_out(item) for item in items]
+
+
 @router.put("/items/{item_id}")
 def update_item(
     item_id: int, tags: ClothingTags, session: Db, person_id: PersonId, flatten: Flatten, later: BackgroundTasks
@@ -166,9 +193,12 @@ def update_item(
     item = _item(session, item_id, person_id)
     if item.category != tags.category:  # it may be something that can be flattened now
         later.add_task(flatten.add_waiting)
+    before = _what_it_is(item)
     # A page from before an update doesn't know the newer details, and must not empty them.
     for name, value in tags.model_dump(exclude_unset=True).items():
         setattr(item, name, value)
+    if _what_it_is(item) != before:  # the estimate was for something else
+        item.estimate_low = item.estimate_high = 0
     item.print_read = item.print_read or bool(item.print_text or item.print_about)
     session.commit()
     return item_out(item)

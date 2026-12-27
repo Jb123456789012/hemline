@@ -8,7 +8,7 @@ from pydantic import Field, field_validator
 from sqlalchemy.orm import Session
 
 from .. import access, drafts
-from ..ai.lookbook import LOOKBOOK, ROUNDS, Answer, Page, Pick, Who, has_more, learn, next_round
+from ..ai.lookbook import ROUNDS, Answer, Page, Pick, Who, has_more, learn, next_round, shown_to
 from ..models import ClothingItem, Outfit, Person, PlannedLook, Trip, UserAvatar, Wear
 from ..schemas import ApiModel
 from .common import Db, PersonId, find_person
@@ -134,7 +134,7 @@ def _style(taste: TasteIO) -> StyleOut | None:
         often=list(learned.often),
         rarely=list(learned.rarely),
         warmth=f"You {learned.warmth_line()}" if learned.warmth_line() else "",
-        favorites=[_look(LOOKBOOK[key]) for key in learned.favorites],
+        favorites=[_look(shown_to(taste.who, key)) for key in learned.favorites],
         more=has_more(taste.who, [Pick(p.a, p.b, p.choice) for p in taste.picks]),
     )
 

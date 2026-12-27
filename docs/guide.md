@@ -8,7 +8,7 @@ Open **You > Open on your phone** on the computer and point the phone's camera a
 
 **Away from home:** install [Tailscale](https://tailscale.com/download), which is free for personal use, on the computer and the phone, and sign in to the same account on both. A second code, **Anywhere**, then appears on that page.
 
-**With its own icon:** choose **Add to Home Screen** in Safari, or **Add to Home screen** in Chrome.
+**With its own icon:** open the link on the phone. In Safari, tap **Share**, then **View More**, then **Add to Home Screen**. In Chrome, tap the three dots, then **Add to Home screen**, then **Install**. The page shows these steps with their signs, for either kind of phone.
 
 **With the guided camera:** phones only let a page use the camera live at a secure (HTTPS) address, and Tailscale can give the app one for free. Press **Turn on the secure address** on that page. The code under **Anywhere** then uses it. It's a new address, so sign in there once and add the icon again. On Android, the app then also opens without the browser's bars.
 
@@ -56,12 +56,15 @@ New here? Open **You > How Hemline works** for a tour of about a minute. New peo
 **Closet** holds your clothes and saved looks.
 
 - **In the wash** keeps an item out of new looks. **All clean** under the Wash filter brings everything back.
-- **Insights** shows what you wear most, what is waiting for a turn, your colors, and what each wear has cost you if you enter prices.
+- **Insights** shows what you wear most, what is waiting for a turn, your colors, what it's all worth, and what each wear has cost you if you enter prices.
+- **Edit details** on an item also keeps its material, what you paid, what it's worth today, and whether it was a gift and from whom. **Find** searches the material and the giver too.
+- **What it's worth** is your own number if you enter one under **Worth today**. Otherwise it's a rough range for what the piece would sell for used, worked out on your computer from its type, brand, material and price. With an AI helper connected, a button under **Insights** asks it for better estimates. None of these are official appraisals, so ask an appraiser about anything valuable or for insurance.
+- **Caring for it** on an item says how to wash, dry and store it, going by its material and type. The label inside the piece has the last word.
 - **Build looks around it** on any item chooses outfits that include it.
 
 **You** holds your style, your photos and the settings.
 
-- **My style** shows ten pairs of outfits, then three for a cold, a mild and a warm day. From your picks the stylist learns which styles, colors and pieces you like, and how warmly you dress at each temperature. These are leans, so nothing is ruled out. **Pick a few more** sharpens the result, and **Anything you never wear?** is for firm rules.
+- **My style** asks whether to show women's clothes, men's or both, and shows only those. You get ten pairs of outfits, then three for a cold, a mild and a warm day. From your picks the stylist learns which styles, colors and pieces you like, and how warmly you dress at each temperature. These are leans, so nothing is ruled out. The first pairs show a bit of every style, and each later one depends on your picks so far. A pick counts for everything in that outfit, and the app works out which parts you keep choosing. **Pick a few more** sharpens the result, and **Anything you never wear?** is for firm rules.
 - **Version** at the bottom says which version is running and what changed in each. If the files on the computer are newer, it asks you to restart the app.
 
 Adding clothes and trying looks on carries on while you use other screens.
@@ -92,7 +95,7 @@ When no provider answers, the built-in stylist steps in. It works from fixed rul
 
 ### Privacy
 
-Cloud providers receive the cut-out picture of each garment, with close-ups of it, and a text list of your clothes, along with what your outfit picks say about your style, the weather and any plans you type. If background removal fails, they receive the full photo, and the app tells you when that happens. Free tiers may use requests to improve their products. Your own photos and try-on images are only sent to the ComfyUI address in Settings. For full privacy, turn off both cloud providers.
+Cloud providers receive the cut-out picture of each garment, with close-ups of it, and a text list of your clothes, along with what your outfit picks say about your style, the weather and any plans you type. If you ask for estimates, they receive the type, brand, material, size, printed words, price and number of wears of each piece, without pictures, notes or who gave it to you. If background removal fails, they receive the full photo, and the app tells you when that happens. Free tiers may use requests to improve their products. Your own photos and try-on images are only sent to the ComfyUI address in Settings. For full privacy, turn off both cloud providers.
 
 ## ComfyUI: flattening and photorealistic try-on (optional)
 

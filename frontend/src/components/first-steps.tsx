@@ -109,6 +109,7 @@ export function FirstSteps({ className = "" }: { className?: string }) {
     <section aria-label="First steps" className={`rise rounded-[1.75rem] bg-panel p-5 ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
+          <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-accent"><Sparkles className="size-4" aria-hidden /> Today</p>
           <h2 className="text-2xl leading-tight font-medium">{next ? "Your first steps" : "You know the way"}</h2>
           <p className="mt-0.5 text-sm text-muted">{next ? `${doneOf(steps)} of ${steps.length} done` : `That's everything. The tour stays under You, if you want it again.`}</p>
         </div>

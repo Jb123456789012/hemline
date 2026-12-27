@@ -28,6 +28,12 @@ export interface ClothingTags {
   notes: string;
   /** What they paid, or 0 when they haven't said. */
   price: number;
+  /** What it is made of, such as "cashmere". */
+  material: string;
+  isGift: boolean;
+  giftFrom: string;
+  /** What they say it is worth now, or 0 for an estimate. */
+  worth: number;
 }
 
 export interface Item extends ClothingTags {
@@ -45,6 +51,10 @@ export interface Item extends ClothingTags {
   isBasic: boolean;
   /** Whether AI has looked for words and graphics on it. */
   printRead: boolean;
+  /** What the AI helper thinks it would sell for, or 0 when it wasn't asked. */
+  estimateLow: number;
+  estimateHigh: number;
+  estimateCurrency: string;
   wearCount: number;
   lastWornAt: string | null;
   createdAt: string;

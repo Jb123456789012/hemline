@@ -1,14 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Sparkles } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { cloth, fullName, Garment, itemName } from "@/components/garment";
 import { useItems } from "@/components/item-provider";
-import { buttonClass, Loading } from "@/components/ui";
+import { useToast } from "@/components/toast";
+import { Button, buttonClass, Loading } from "@/components/ui";
+import { api } from "@/lib/api";
 import { lastWorn, plainColor, swatch, titleCase } from "@/lib/format";
-import { CATEGORY_LABELS, isOnePiece, money } from "@/lib/looks";
-import { keep, useStore } from "@/lib/store";
+import { CATEGORY_LABELS, currencyCode, isOnePiece, money } from "@/lib/looks";
+import { keep, putItem, useStore } from "@/lib/store";
 import { CATEGORIES, type Category, type Item } from "@/lib/types";
+import { hasAiEstimate, middle, range, total, valueOf } from "@/lib/value";
 
 const DAY = 86_400_000;
 const daysSince = (iso: string) => (Date.now() - new Date(iso).getTime()) / DAY;
@@ -77,6 +81,7 @@ export function Insights({ onShow }: { onShow: () => void }) {
       <Shelf title="Waiting for a turn" items={waiting} empty="Everything has been out lately. Well done." note={(item) => (item.lastWornAt ? lastWorn(item.lastWornAt).replace(/^Last worn /, "").replace(/^Worn /, "") : "Not yet")} />
       <Colors items={items} />
       <Kinds items={items} onShow={show} />
+      <Worth items={items} />
       <Value items={items} />
     </div>
   );
@@ -157,6 +162,52 @@ function Kinds({ items, onShow }: { items: Item[]; onShow: (category: Category) 
         ))}
       </ul>
     </Section>
+  );
+}
+
+const AT_ONCE = 40;
+
+/** What everything would sell for, for insurance, a clear-out, or out of curiosity. */
+function Worth({ items }: { items: Item[] }) {
+  const { notify, fail } = useToast();
+  const { data: status } = useStore("status");
+  const [asking, setAsking] = useState(false);
+  const sum = total(items);
+  const gifts = items.filter((item) => item.isGift).length;
+  const paid = items.reduce((all, item) => all + item.price, 0);
+  const top = items.filter((item) => valueOf(item)).sort((a, b) => middle(valueOf(b)) - middle(valueOf(a))).slice(0, 5);
+  const open = items.filter((item) => !item.worth && !hasAiEstimate(item));
+  if (sum.count === 0) return null;
+
+  async function ask() {
+    setAsking(true);
+    let found = 0;
+    try {
+      for (let at = 0; at < open.length; at += AT_ONCE) {
+        const answer = await api.estimateItems(open.slice(at, at + AT_ONCE).map((item) => item.id), currencyCode() || "USD");
+        answer.forEach(putItem);
+        found += answer.filter(hasAiEstimate).length;
+      }
+      notify(`New estimates for ${found} ${found === 1 ? "piece" : "pieces"}`);
+    } catch (error) {
+      fail(error);
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  return (
+    <section className="min-w-0 lg:col-span-2">
+      <h2 className="mb-2 text-2xl font-medium">What it&apos;s all worth</h2>
+      <p className="font-display text-3xl leading-tight font-medium">About {range(sum)}</p>
+      <p className="mt-2 max-w-prose text-muted">
+        A rough guess at what {sum.count === 1 ? "one piece" : `${sum.count} pieces`} would sell for used, not an official appraisal.{paid > 0 && ` You paid ${money(paid)} for the ones with a price.`}{gifts > 0 && ` ${gifts} ${gifts === 1 ? "was a gift" : "were gifts"}.`}
+      </p>
+      {status?.aiReady && open.length > 0 && (
+        <Button className="mt-4" busy={asking} icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void ask()}>{asking ? "Estimating" : `Ask the AI helper about ${open.length}`}</Button>
+      )}
+      <div className="mt-6"><Shelf title="Worth the most" items={top} empty="" note={(item) => { const value = valueOf(item); return value ? range(value) : ""; }} /></div>
+    </section>
   );
 }
 
