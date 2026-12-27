@@ -1,6 +1,7 @@
 """Request and response shapes. JSON uses camelCase."""
 from __future__ import annotations
 
+import re
 from datetime import datetime
 from typing import Any, Literal
 
@@ -13,7 +14,7 @@ Season = Literal["spring", "summer", "fall", "winter"]
 ProviderName = Literal["gemini", "openrouter", "lmstudio"]
 CloudProviderName = Literal["gemini", "openrouter"]
 FitSays = Literal["", "yes", "no"]
-VtonMode = Literal["mock", "catvton", "leffa", "custom_workflow"]
+VtonMode = Literal["mock", "catvton", "leffa", "custom_workflow", "cloudflare"]
 
 CATEGORIES: tuple[str, ...] = ("top", "bottom", "outerwear", "shoes", "accessory")
 FORMALITIES: tuple[str, ...] = ("casual", "smart-casual", "formal", "athletic")
@@ -191,6 +192,8 @@ class SettingsOut(ApiModel):
     comfy_ui_url: str
     auto_flatten: bool
     vton_mode: VtonMode
+    cloudflare_account: str
+    cloudflare_tokens: list[KeyInfo]
     custom_workflow_name: str
     weather_lat: float | None
     weather_lon: float | None
@@ -252,6 +255,29 @@ class SettingsUpdate(ApiModel):
 
 class AddKeysRequest(ApiModel):
     keys: str = Field(min_length=1, max_length=5000)
+
+
+class CloudflareConnection(ApiModel):
+    account: str = Field(min_length=1, max_length=200)
+    token: str = Field(min_length=1, max_length=400)
+    agreed: Literal[True]  # to photos of people being sent to Cloudflare
+
+    @field_validator("account")
+    @classmethod
+    def _find_account(cls, value: str) -> str:
+        # People can also paste the address of their dashboard, which has the ID in it.
+        found = re.search(r"(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])", value.lower())
+        if not found:
+            raise ValueError("An account ID is 32 letters and numbers.")
+        return found.group()
+
+    @field_validator("token")
+    @classmethod
+    def _check_token(cls, value: str) -> str:
+        value = value.strip().removeprefix("Bearer ").strip()
+        if not re.fullmatch(r"[\w-]{20,}", value, re.ASCII):
+            raise ValueError("That doesn't look like a Cloudflare API token.")
+        return value
 
 
 class KeyTestResult(ApiModel):

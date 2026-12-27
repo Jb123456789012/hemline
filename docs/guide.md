@@ -4,11 +4,11 @@ To install it, see the [front page](../README.md).
 
 ## Use it on your phone
 
-Open **You > Open on your phone** on the computer and point the phone's camera at the code. If the page has a ***Allow my phone** button instead, press that first.
+Open **You > Open on your phone** on the computer and point the phone's camera at the code. If the page has an **Allow my phone** button instead, press that first.
 
 **Away from home:** install [Tailscale](https://tailscale.com/download), which is free for personal use, on the computer and the phone, and sign in to the same account on both. A second code, **Anywhere**, then appears on that page.
 
-***Add it to your Home Screen:** open the link on the phone. In Safari, tap **Share**, then **View More**, then **Add to Home Screen**. In Chrome, tap the three dots, then **Add to Home screen**, then **Install**. The page shows these steps with pictures of the buttons, for iPhone and Android.
+**Add it to your Home Screen:** open the link on the phone. In Safari, tap **Share**, then **View More**, then **Add to Home Screen**. In Chrome, tap the three dots, then **Add to Home screen**, then **Install**. The page shows these steps with pictures of the buttons, for iPhone and Android.
 
 **With the guided camera:** phones only allow this on a secure (HTTPS) address, which you can get for free with Tailscale. Press **Turn on the secure address** on that page. The code under **Anywhere** then uses it. It's a new address, so sign in there once and add the icon again. On Android, the app then also opens without the browser's bars.
 
@@ -41,8 +41,8 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 **Today** shows the weather and your outfits. Pick a mood, add your plans if you like, and press **Pick my outfits**.
 
 - Tap the three dots on an outfit to plan it for a day, edit it, share it as a picture or say it's not for you. Hemline learns from what you save, wear and say no to, and from the outfits you picked under **You > My style**.
-- ***Wear today** keeps track of what you wore. You'll see those clothes less for a while.
-- ***Try it on** shows the outfit on your own photo. **On you** and **Clothes** switch between the two pictures.
+- **Wear today** keeps track of what you wore. You'll see those clothes less for a while.
+- **Try it on** shows the outfit on your own photo. **On you** and **Clothes** switch between the two pictures.
 - **Mix and match** lets you swipe through your clothes, lock what you like and shuffle the rest. It also tells you how well the clothes go together.
 
 **Plan** has three parts:
@@ -53,19 +53,19 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 
 **Add** takes photos of your clothes, or adds basics without one. You can replace a drawing with a real photo at any time.
 
-***Closet** has your clothes and saved outfits. Your clothes hang on a rail, with shoes and accessories on shelves below. The button next to **Find** switches to tiles, and each device remembers which one you chose.
+**Closet** has your clothes and saved outfits. Your clothes hang on a rail, with shoes and accessories on shelves below. The button next to **Find** switches to tiles, and each device remembers which one you chose.
 
-- ***Doesn't fit** shows the clothes that are left out because of your measurements (see **You** below). You only see this button when there are any.
+- **Doesn't fit** shows the clothes that are left out because of your measurements (see **You** below). You only see this button when there are any.
 - **In the wash** keeps an item out of new outfits. **Mark all clean** under the Wash filter brings everything back.
 - **Insights** shows what you wear most, what you haven't worn in a while, your colors, what your closet is worth and, if you enter prices, what each wear has cost you.
-- ***Edit details** on an item is where you add its material, what you paid, what it's worth today, and whether it was a gift and who gave it to you. **Find** can search by material and by who gave it to you.
+- **Edit details** on an item is where you add its material, what you paid, what it's worth today, and whether it was a gift and who gave it to you. **Find** can search by material and by who gave it to you.
 - **What it's worth** is your own number if you enter one under **Worth today**. Otherwise it's a rough range for what the item would sell for used, worked out on your computer from its type, brand, material and price. With an AI helper connected, a button under **Insights** asks it for better estimates. None of these are official appraisals, so ask an appraiser about anything valuable or for insurance.
-- ***Care tips** on an item tell you how to wash, dry and store it, based on its material and type. If the care label says something else, follow the label.
-- ***Get outfits with this** on any item picks outfits that include it.
+- **Care tips** on an item tell you how to wash, dry and store it, based on its material and type. If the care label says something else, follow the label.
+- **Get outfits with this** on any item picks outfits that include it.
 
-***You** has your style, your photos and the settings.
+**You** has your style, your photos and the settings.
 
-- **My style** asks whether to show women's clothes, men's or both, and shows only those. You get ten pairs of outfits, then three for a cold, a mild and a warm day. From your picks, Hemline learns which styles, colors and clothes you like, and how warmly you dress at each temperature. It won't rule anything out completely. The first pairs show a bit of every style, and each later one depends on your picks so far. A pick counts for everything in that outfit, and the app works out which parts you keep choosing. ***Pick a few more** makes the result more accurate, and **Anything you never wear?** is for things you want to rule out.
+- **My style** asks whether to show women's clothes, men's or both, and shows only those. You get ten pairs of outfits, then three for a cold, a mild and a warm day. From your picks, Hemline learns which styles, colors and clothes you like, and how warmly you dress at each temperature. It won't rule anything out completely. The first pairs show a bit of every style, and each later one depends on your picks so far. A pick counts for everything in that outfit, and the app works out which parts you keep choosing. **Pick a few more** makes the result more accurate, and **Anything you never wear?** is for things you want to rule out.
 - **My measurements** is optional. Fill in any of chest, waist, hips, inseam and shoe size, in inches or centimeters, and clothes that don't fit you right now stay out of searches, new outfits, your week, trips and mix and match. Nothing is deleted. *Under **What do you want to leave out?** you can choose nothing, only what doesn't fit, or anything that might not fit.
   - Hemline compares your measurements with the size of each item, using typical charts for women's and men's clothes. Brands vary, so if one is wrong, open the item and answer **Does it fit right now?** Your answer counts more than the size.
   - Clothes without a size, with a collar or children's size, and accessories are never left out automatically.
@@ -79,13 +79,13 @@ You can use other screens while Hemline adds clothes or works on a try-on.
 
 - **Taking photos:** the guided camera finds the item, tells you what to fix and takes the photo when everything looks right. You can turn off **Auto** and use the round button instead. **Add the label** takes a close-up, so the AI helper can read the brand and size. Without the secure address, your phone's own camera opens, and the app checks the photo afterwards. All of this checking happens on the phone.
 - **A good scan:** lay the item flat on a plain surface in a different color, in good light, with the whole item in the photo. Hangers won't be removed. If you want the brand and size filled in, make sure the label is readable.
-- ***Background removal** happens on your computer and takes about 5 seconds per photo on a fast PC. Gaps inside a garment, such as a missing stripe, are filled from the original photo. Nothing is made up, so if a sleeve is outside the photo it stays missing, and Hemline warns you.
-- ***Redo background** on an item removes the background again from your original photo, which is always kept.
+- **Background removal** happens on your computer and takes about 5 seconds per photo on a fast PC. Gaps inside a garment, such as a missing stripe, are filled from the original photo. Nothing is made up, so if a sleeve is outside the photo it stays missing, and Hemline warns you.
+- **Redo background** on an item removes the background again from your original photo, which is always kept.
 - **Save all** under Add puts every item the AI recognized without a warning in your closet at once. **Discard** and **Wear today** can be undone.
-- ***Turning photos:** filling in the details with AI also turns sideways items upright. You can also use the round arrows on a photo.
-- ***Smooth out** straightens a top, bottom or outerwear item and removes creases, so the photos in your closet match. The AI works out the shape, and the app bends your real photo to fit it. Then the AI smooths a copy, and the app takes only the crease repairs from it, so prints, stripes, labels and fabric stay the real ones. Faint creases can remain. It runs on your PC and needs ComfyUI, which the app sets up for you (see below). It takes about a minute per item on a 16 GB card. New clothes are smoothed out automatically in the background. This pauses while you add clothes, pick outfits or run a try-on. You can turn it off under **You > Try-on and smoothing**.
+- **Turning photos:** filling in the details with AI also turns sideways items upright. You can also use the round arrows on a photo.
+- **Smooth out** straightens a top, bottom or outerwear item and removes creases, so the photos in your closet match. The AI works out the shape, and the app bends your real photo to fit it. Then the AI smooths a copy, and the app takes only the crease repairs from it, so prints, stripes, labels and fabric stay the real ones. Faint creases can remain. It runs on your PC and needs ComfyUI, which the app sets up for you (see below). It takes about a minute per item on a 16 GB card. New clothes are smoothed out automatically in the background. This pauses while you add clothes, pick outfits or run a try-on. You can turn it off under **You > Try-on and smoothing**.
 - This works best with clothes laid on the floor with the sleeves or legs spread out. Clothes on a hanger usually can't be straightened, and the app then keeps your photo. Tap **My photo** on an item to switch back, or **Smooth again** to try again. Brand and size are always read from the original photo.
-- **Words and graphics:** the AI writes down the words on an item and what its picture or logo shows, such as a band, film or team. The words become part of the name, like "Route 66" T-Shirt, and both can be changed under **Edit details**. **Closet > Find** searches them along with the brand, color and notes, and forgives a small typing mistake. For clothes added before version 1.6, ***Check them** in the same place reads all of them once, with one or two AI requests per item.
+- **Words and graphics:** the AI writes down the words on an item and what its picture or logo shows, such as a band, film or team. The words become part of the name, like "Route 66" T-Shirt, and both can be changed under **Edit details**. **Closet > Find** searches them along with the brand, color and notes, and forgives a small typing mistake. For clothes added before version 1.6, **Check them** in the same place reads all of them once, with one or two AI requests per item.
 - **Read text** on an item fills in an empty brand, size, words and graphic. The AI reads labels and words twice, and only matching answers are saved. Ornate lettering can still be misread, so check it before saving.
 
 ## How AI requests are routed
@@ -101,7 +101,7 @@ When no provider answers, the built-in stylist steps in. It runs on your compute
 
 ### Privacy
 
-Cloud providers receive the cut-out picture of each garment, with close-ups of it, and a text list of your clothes, along with what your outfit picks say about your style, the weather and any plans you type. If you ask for estimates, they receive the type, brand, material, size, printed words, price and number of wears of each piece, without pictures, notes or who gave it to you. If background removal fails, they receive the full photo, and the app tells you when that happens. Free tiers may use requests to improve their products. Your own photos and try-on images are only sent to the ComfyUI address in Settings. For full privacy, turn off both cloud providers.
+Cloud providers receive the cut-out picture of each garment, with close-ups of it, and a text list of your clothes, along with what your outfit picks say about your style, the weather and any plans you type. If you ask for estimates, they receive the type, brand, material, size, printed words, price and number of wears of each piece, without pictures, notes or who gave it to you. If background removal fails, they receive the full photo, and the app tells you when that happens. Free tiers may use requests to improve their products. Your own photos and try-on images are only sent to the ComfyUI address in Settings, and to Cloudflare if you turn that on (see below). For full privacy, turn off both cloud providers.
 
 ## ComfyUI: smoothing out photos and realistic try-on (optional)
 
@@ -161,6 +161,17 @@ Titles run the workflow once per garment. For more control, type placeholders in
 | `{{garment_description}}`, `{{outfit_description}}` | Text such as `navy oxford shirt` |
 | `{{seed}}` | A new random number |
 
+## Realistic try-on without a strong graphics card
+
+Cloudflare can make the try-on picture instead of your own graphics card. This works on any computer that runs Hemline, including a Mac. It's off until you turn it on.
+
+**What it sends:** each time someone tries on an outfit, their photo and pictures of the clothes are sent to Cloudflare. This applies to everyone who uses this Hemline. Cloudflare [says](https://developers.cloudflare.com/workers-ai/platform/data-usage/) it doesn't keep them or train AI with them. Nothing is sent until a try-on starts.
+
+1. Make a free account at Cloudflare. You don't need a credit card. Stay on the free plan so it can't cost anything.
+2. Open **You > Try-on and smoothing** and press **Set up Cloudflare**. The app shows where to find the account ID and how to make the token.
+
+The free plan is enough for about 20 outfits a day and resets at midnight UTC. The pictures are a little less sharp than those from a strong graphics card. **Disconnect** removes the account from Hemline. Smoothing out clothes still needs ComfyUI.
+
 ## Your data
 
 Hemline Setup keeps your things in the folder `%LOCALAPPDATA%\Hemline`, apart from the program. If you start the app with `start.bat`, they are in the app's own folder.
@@ -175,7 +186,7 @@ Hemline Setup keeps your things in the folder `%LOCALAPPDATA%\Hemline`, apart fr
 
 ## Troubleshooting
 
-- ***"Another program is using the same address" or "Port 3000 is in use":** another program is using it. Close that program, or restart the computer.
+- **"Another program is using the same address" or "Port 3000 is in use":** another program is using it. Close that program, or restart the computer.
 - **The phone can't connect:** check that both devices are on the same network, and that **Use it on my phone** is on in the menu of the hanger icon by the clock. With `start.bat`, Windows Firewall has to allow Node.js.
 - **Local tagging is slow or fails:** the first request loads the model. A model that can see images and fits in your free VRAM works best.
 - **A cloud model stopped working:** free models change often. Pick another from the suggestions under **You > AI helper > Other providers**.
