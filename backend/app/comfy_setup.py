@@ -358,7 +358,7 @@ def add_gguf_node(install: Install, archive: Path, stop: threading.Event) -> Non
     with zipfile.ZipFile(archive) as bundle:
         bundle.extractall(unfinished)
     _run(
-        [str(install.python), "-s", "-m", "pip", "install", "--disable-pip-version-check", *GGUF_PACKAGES],
+        [str(install.python), "-s", "-m", "pip", "install", "--disable-pip-version-check", "--no-cache-dir", *GGUF_PACKAGES],
         "The GGUF add-on's packages couldn't be installed.",
         stop,
     )

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ComponentType } from "react";
+import { NAME } from "@/lib/brand";
 import { Screen } from "@/components/screen";
 import { BackupPage } from "../backup-page";
 import { FitPage } from "../fit-page";
 import { PeoplePage } from "../people-page";
 import { PhonePage } from "../phone-page";
 import { PhotosPage } from "../photos-page";
+import { RemovePage } from "../remove-page";
 import { SharePage } from "../share-page";
 import { AiPage } from "../ai-page";
 import { StylePage } from "../style-page";
@@ -26,6 +28,7 @@ const SECTIONS: Record<string, { title: string; Page: ComponentType }> = {
   backup: { title: "Backup", Page: BackupPage },
   tour: { title: "How it works", Page: TourPage },
   share: { title: "Give it to a friend", Page: SharePage },
+  remove: { title: `Remove ${NAME}`, Page: RemovePage },
 };
 
 export const dynamicParams = false;

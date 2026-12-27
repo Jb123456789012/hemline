@@ -7,7 +7,7 @@ from typing import Any
 import httpx
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, UploadFile
 
-from .. import config, settings_store, share
+from .. import config, settings_store, share, updates
 from ..ai import lmstudio
 from ..ai.router import GEMINI_BASE, OPENROUTER_BASE, ProviderError
 from ..comfyui_client import ComfyClient, ComfyError, prepare_custom_workflow
@@ -87,6 +87,7 @@ async def status(request: Request, session: Db, person_id: PersonId) -> dict[str
         "hasSetupFile": share.setup_file() is not None,
         "phonesOff": config.PHONES_OFF,
         "mac": config.MAC,
+        "remover": updates.remover(),
         "aiReady": any(ready.values()),
         "providers": ready,
         "itemCount": session.query(ClothingItem).filter(ClothingItem.person_id == person_id).count(),

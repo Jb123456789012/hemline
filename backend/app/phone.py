@@ -19,6 +19,7 @@ from . import config
 _TAILSCALE_RANGE = ipaddress.ip_network("100.64.0.0/10")
 _VIRTUAL = re.compile("vethernet|virtualbox|vmware|docker|wsl|hyper-v|^bridge|^vmenet", re.I)
 _HTTPS_PORTS = (443, 8443, 10000, 10443)
+_MADE_HERE = config.DATA_DIR / "tailscale.txt"  # the port of the secure address, if this app turned it on
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -95,16 +96,34 @@ def turn_on_secure(port: int) -> None:
     if free is None:
         raise SecureError("Other apps on this computer already use all of Tailscale's usual secure addresses.")
     _tailscale("serve", "--bg", f"--https={free}", f"http://127.0.0.1:{port}", timeout=10)
+    _MADE_HERE.write_text(str(free), "utf-8")
     if not _secure_urls(port, _serve_config()):
         raise SecureError("Tailscale took the setting, but the address isn't there yet. Try again in a minute.")
+
+
+def turn_off_secure(port: int) -> None:
+    """Take back the address that turn_on_secure() made, when Hemline is removed. One that someone made by hand stays."""
+    try:
+        made = _MADE_HERE.read_text("utf-8").strip()
+    except OSError:
+        return
+    for host, entry in (_serve_config().get("Web") or {}).items():
+        handlers = entry.get("Handlers") or {}
+        ours = list(handlers) == ["/"] and _leads_here(handlers["/"], port)
+        if made.isdigit() and ours and host.endswith(f":{made}"):
+            _tailscale("serve", f"--https={made}", "off", timeout=10)
+    _MADE_HERE.unlink()
+
+
+def _leads_here(handler: dict[str, Any], port: int) -> bool:
+    return re.fullmatch(rf"https?://(127\.0\.0\.1|localhost):{port}/?", handler.get("Proxy", "")) is not None
 
 
 def _secure_urls(port: int, config: dict[str, Any]) -> list[str]:
     """HTTPS addresses that Tailscale already passes on to this app, if any."""
     urls = []
     for host, entry in (config.get("Web") or {}).items():
-        target = (entry.get("Handlers") or {}).get("/", {}).get("Proxy", "")
-        if re.fullmatch(rf"https?://(127\.0\.0\.1|localhost):{port}/?", target):
+        if _leads_here((entry.get("Handlers") or {}).get("/", {}), port):
             urls.append(f"https://{host.removesuffix(':443')}")
     return urls
 

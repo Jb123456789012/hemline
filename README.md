@@ -72,7 +72,12 @@ Your clothes stay on the computer, so it has to be on and awake while you use th
 
 **How do I get a new version?** Hemline says so on the **Today** page when there is one. Press **Update now**, on the computer or on your phone. It installs the new version and comes back by itself, in about a minute. Your clothes and photos stay. To find new versions it asks GitHub a few times a day, and it tells GitHub nothing about you or your clothes.
 
-**How do I remove it?** In Windows, open **Settings > Apps > Installed apps**, find Hemline and choose **Uninstall**. It asks whether to keep your clothes. On a Mac, click the hanger at the top of the screen and choose **Remove Hemline**.
+**How do I remove it?** On the computer, open Hemline and go to **You > Remove Hemline**. Or, without opening it:
+
+- On Windows, open the Start menu, type **Uninstall Hemline** and press Enter. If it isn't there, open **Settings > Apps > Installed apps**, find Hemline and choose **Uninstall**.
+- On a Mac, click the hanger at the top of the screen and choose **Remove Hemline**. Dragging the app to the Trash leaves about 2 GB of its files behind.
+
+It asks whether to keep your clothes and photos. If you delete them, you can save a copy first. Other programs stay as they are, such as Tailscale, or a ComfyUI you already had.
 
 **It doesn't install or open.** Press **Try again** first, which carries on where it stopped. Restarting the computer often helps too. If your virus scanner is checking the file, give it a minute.
 

@@ -45,6 +45,7 @@ powershell -ExecutionPolicy Bypass -File windows\build.ps1
 This makes `dist\Hemline-Setup.exe`, and `dist\Hemline-update-1.zip` for the Update button. It needs Node.js, and Hemline has to be closed if it runs from the same folder. **You > Give it to a friend** hands this file over when it's there and matches the version.
 
 - `windows/Setup.cs` installs: it downloads Node.js, Python and the background removal model from the addresses in `windows/downloads.txt`, checks each against its checksum, and installs the Python packages from PyPI. The app itself is inside the file, already built.
+- `windows/Uninstall.cs` removes it again, by name and only what Hemline made. It's in `Hemline.exe` and in the setup file. `--uninstall --quiet` works without a window and keeps the clothes, and `--everything` deletes those too. On your own PC, only try it together with `--folder`.
 - `windows/Tray.cs` is the hanger by the clock. It starts `scripts/run.mjs` and ends everything with it.
 - Updates from inside the app: `backend/app/updates.py` looks at the Releases page, fetches `Hemline-update-1.zip` and checks it against GitHub's checksum. `Hemline.exe` then puts the files in place and starts the new version. If that doesn't start, or the PC is switched off halfway, it goes back to the version before.
 - `Hemline.exe` itself stays the same in such an update. When a new version can't do without a change in `windows/`, raise `Edition` in `windows/Shared.cs`. The app then asks people to download the setup file again.
@@ -63,6 +64,7 @@ This makes `dist/Hemline.dmg`, and `dist/Hemline-update-mac-1.zip` for the Updat
 
 - `mac/App.swift` is the hanger in the menu bar. It starts `scripts/run.mjs` and ends everything with it.
 - `mac/Installer.swift` does the same work as `windows/Setup.cs`, at the first start and for updates, with the addresses in `mac/downloads.txt`.
+- `mac/Removal.swift` removes it again. `Hemline --uninstall` works without a window and keeps the clothes, and `--everything` deletes those too.
 - Everything is in `~/Library/Application Support/Hemline`: the program in `Program`, the clothes and the logs in `Wardrobe`.
 - The app needs macOS 15, because of the opencv package, and an Apple chip, because of onnxruntime, numba and llvmlite.
 - It's signed without an Apple account, so macOS blocks the first opening until someone presses **Open Anyway** in System Settings.

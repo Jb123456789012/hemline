@@ -248,7 +248,7 @@ final class Installer {
         try say("Setting up the photo tools", packages)
         let backend = at("app.new/backend")
         let count = Double(Files.text(backend.appendingPathComponent("constraints.txt")).split(separator: "\n").count)
-        let list = ["-m", "pip", "install", "--isolated", "--disable-pip-version-check", "--no-warn-script-location", "--no-input", "--progress-bar", "off", "--only-binary=:all:", "-r", "requirements.txt", "-c", "constraints.txt"]
+        let list = ["-m", "pip", "install", "--isolated", "--disable-pip-version-check", "--no-warn-script-location", "--no-input", "--progress-bar", "off", "--only-binary=:all:", "--cache-dir", fetched.appendingPathComponent("pip").path, "-r", "requirements.txt", "-c", "constraints.txt"]
         for attempt in 1...3 {
             var seen = 0.0
             let code = Commands.run(at("python.new/bin/python3").path, list, seconds: 1800, folder: backend, stop: { stopped }) { [self] line in

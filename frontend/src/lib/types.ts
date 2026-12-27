@@ -367,6 +367,8 @@ export interface Status {
   phonesOff: boolean;
   /** It runs on a Mac. The page itself may be open on a phone. */
   mac: boolean;
+  /** How this copy is removed: from the page, by hand with an older program, or not at all because it runs from its source. */
+  remover: "window" | "byHand" | null;
   aiReady: boolean;
   providers: Record<Provider, boolean>;
   itemCount: number;

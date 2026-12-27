@@ -1,5 +1,5 @@
-// Hemline for Windows. One program with two jobs: Hemline-Setup.exe installs the app (Setup.cs), and the copy of it
-// that setup leaves behind, Hemline.exe, runs the app from the hanger by the clock (Tray.cs).
+// Hemline for Windows. One program with a few jobs: Hemline-Setup.exe installs the app (Setup.cs), and the copy of it
+// that setup leaves behind, Hemline.exe, runs the app from the hanger by the clock (Tray.cs). Both can remove it (Uninstall.cs).
 // It's built by build.ps1 with the C# compiler that comes with Windows, so it's written in C# 5.
 using System;
 using System.Collections.Generic;
@@ -40,8 +40,8 @@ namespace Hemline
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
             Application.ThreadException += (_, e) => Commands.Explain(e.Exception, places);
             bool running = Tray.IsRunning(places);
+            if (args.Contains("--uninstall")) return Uninstall.Run(places, quiet, args.Contains("--everything"));
             if (places.IsOwnCopy && !running) Installer.Repair(places);
-            if (args.Contains("--uninstall")) return Uninstall.Run(places, quiet);
             if (places.IsInstalledCopy || (places.IsOwnCopy && running)) return Tray.Run(places, args);
             return Setup.Run(places, quiet, args.Contains("--phones"));
         }
@@ -338,7 +338,7 @@ namespace Hemline
             if (first != null) first.Select();
         }
 
-        static IEnumerable<Button> Buttons(Control parent)
+        protected static IEnumerable<Button> Buttons(Control parent)
         {
             foreach (Control child in parent.Controls)
             {

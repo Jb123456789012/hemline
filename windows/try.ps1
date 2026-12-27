@@ -45,6 +45,39 @@ function Publish-Pretend([string]$Version, [switch]$Broken) {
     $asset = @{ name = Split-Path $package -Leaf; size = (Get-Item "$pretend\app.zip").Length; digest = "sha256:" + (Get-FileHash "$pretend\app.zip").Hash.ToLower(); browser_download_url = "http://127.0.0.1:9100/app.zip" }
     [IO.File]::WriteAllText("$pretend\latest", (@{ tag_name = "v$Version"; body = "- Something new"; assets = @($asset) } | ConvertTo-Json -Depth 4))
 }
+# Presses the buttons of the window that removes Hemline, like a person would.
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+$ui = [Windows.Automation.AutomationElement]
+function Get-Named($Inside, [string]$Name, [string]$Scope = "Descendants") {
+    $Inside.FindFirst($Scope, (New-Object Windows.Automation.PropertyCondition $ui::NameProperty, $Name))
+}
+function Get-RemoveWindow { Get-Named $ui::RootElement "Remove Hemline" "Children" }
+function Find-InWindow([string]$Name) { $window = Get-RemoveWindow; if ($window) { Get-Named $window $Name } }
+function Push-Button([string]$Name) {
+    $isButton = New-Object Windows.Automation.PropertyCondition $ui::ControlTypeProperty, ([Windows.Automation.ControlType]::Button)
+    $isNamed = New-Object Windows.Automation.PropertyCondition $ui::NameProperty, $Name
+    $button = (Get-RemoveWindow).FindFirst("Descendants", (New-Object Windows.Automation.AndCondition $isButton, $isNamed))
+    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+function Select-Choice([string]$Name) { (Find-InWindow $Name).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
+function Save-Screen([string]$Name) {
+    New-Item -ItemType Directory -Force "$root\logs" | Out-Null
+    $size = [Windows.Forms.Screen]::PrimaryScreen.Bounds
+    $picture = New-Object Drawing.Bitmap $size.Width, $size.Height
+    [Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+    $picture.Save("$root\logs\$Name.png")
+}
+function Confirm-Removed {
+    Wait-Until "the program is gone" { -not (Test-Path $program) } 40
+    foreach ($icon in "Desktop\Hemline", "Programs\Hemline", "Programs\Uninstall Hemline") {
+        $folder, $name = $icon -split "\\"
+        Confirm-That "the icon $icon is gone" (-not (Test-Path (Join-Path ([Environment]::GetFolderPath($folder)) "$name.lnk")))
+    }
+    Confirm-That "Windows doesn't list it anymore" (-not (Test-Path HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Hemline))
+    Confirm-That "nothing of it runs" (-not (Get-Listening 3000) -and -not (Get-Listening 8765))
+    netsh advfirewall firewall show rule name=Hemline | Out-Null
+    Confirm-That "Windows' firewall has no rule for it" ($LASTEXITCODE -ne 0)
+}
 function Get-Listening([int]$Port) { @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue).LocalAddress }
 
 try {
@@ -52,6 +85,7 @@ try {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     $setup = Start-Process "$root\dist\Hemline-Setup.exe" "--quiet" -Wait -PassThru
     Confirm-That "setup finished, after $([int]$clock.Elapsed.TotalSeconds) seconds" ($setup.ExitCode -eq 0)
+    Confirm-That "the Start menu can remove it too" (Test-Path (Join-Path ([Environment]::GetFolderPath("Programs")) "Uninstall Hemline.lnk"))
     foreach ($folder in "Desktop", "Programs") { Confirm-That "there's an icon in $folder" (Test-Path (Join-Path ([Environment]::GetFolderPath($folder)) "Hemline.lnk")) }
     Confirm-That "Windows lists it under Installed apps" (Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Hemline).DisplayVersion
     Write-Host ("  it uses {0:N0} MB" -f ((Get-ChildItem $program, $data -Recurse -File | Measure-Object Length -Sum).Sum / 1MB))
@@ -118,13 +152,55 @@ try {
     $env:PYTHONPATH = $null
     Confirm-That "all backend tests pass" ($tests -eq 0)
 
-    Write-Host "Remove"
-    Start-Process "$program\Hemline.exe" "--uninstall", "--quiet" -Wait
-    Wait-Until "the program is gone" { -not (Test-Path $program) } 30
-    Confirm-That "the icon is gone" (-not (Test-Path (Join-Path ([Environment]::GetFolderPath("Desktop")) "Hemline.lnk")))
+    Write-Host "Remove, from the app itself, and keep the clothes"
+    New-Item -ItemType Directory -Force "$root\logs" | Out-Null
+    Copy-Item "$data\*.log" "$root\logs" # the logs go too
+    Set-Content "$data\mine.txt" "Not Hemline's"
+    Start-Process "$program\Hemline.exe" "--background"
+    Wait-Until "it opens again" { Test-Answers "$app/api/health" }
+    Confirm-That "the page can ask for it" ((Invoke-RestMethod "$app/api/status").remover -eq "window")
+    Invoke-RestMethod "$app/api/remove" -Method Post | Out-Null
+    Wait-Until "the window opens" { Get-RemoveWindow } 60
+    Save-Screen "remove-1"
+    Confirm-That "nothing is gone before someone says so" (Test-Answers "$app/api/health")
+    Push-Button "Remove Hemline"
+    Wait-Until "it says that it's done" { Find-InWindow "Hemline is removed" } 240
+    Save-Screen "remove-2"
+    Push-Button "Close"
+    Confirm-Removed
     Confirm-That "the clothes are still there" (Test-Path "$data\data\wardrobe.db")
+    Confirm-That "and the large downloads aren't" (-not (Test-Path "$data\data\models"))
+    Confirm-That "someone else's file is still there" (Test-Path "$data\mine.txt")
+    Remove-Item "$data\mine.txt"
+
+    Write-Host "Install it again, and remove everything"
+    $setup = Start-Process "$root\dist\Hemline-Setup.exe" "--quiet" -Wait -PassThru
+    Confirm-That "setup finished again" ($setup.ExitCode -eq 0)
+    Start-Process "$program\Hemline.exe" "--background"
+    Wait-Until "the app answers" { Test-Answers "$app/api/health" }
+    $copy = "$env:RUNNER_TEMP\My copy.zip"
+    $env:WARDROBE_ROOT = $data
+    Push-Location "$program\app\backend"
+    & $python -m app.leaving backup $copy
+    Pop-Location
+    $env:WARDROBE_ROOT = $null
+    Confirm-That "a copy can be saved first" ((Get-Item $copy).Length -gt 1000)
+    Start-Process "$root\dist\Hemline-Setup.exe" "--uninstall" # the setup file can do it too
+    Wait-Until "the window opens" { Get-RemoveWindow } 60
+    Select-Choice "Delete them too"
+    Push-Button "Remove Hemline"
+    Wait-Until "it asks once more" { Find-InWindow "Delete it all?" } 20
+    Save-Screen "remove-3"
+    Confirm-That "nothing is gone yet" (Test-Path "$data\data\wardrobe.db")
+    Push-Button "Delete everything"
+    Wait-Until "it says that it's done" { Find-InWindow "Hemline is removed" } 240
+    Save-Screen "remove-4"
+    Push-Button "Close"
+    Confirm-Removed
+    Wait-Until "nothing is left of the clothes" { -not (Test-Path $data) } 30
+    Confirm-That "the saved copy is" (Test-Path $copy)
 } finally {
     New-Item -ItemType Directory -Force "$root\logs" | Out-Null
-    Copy-Item "$data\*.log" "$root\logs" -ErrorAction SilentlyContinue
+    if (Test-Path "$data\*.log") { Copy-Item "$data\*.log" "$root\logs" -ErrorAction SilentlyContinue }
     if (-not $?) { Get-Content "$data\setup.log" -Tail 40 -ErrorAction SilentlyContinue }
 }

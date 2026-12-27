@@ -131,7 +131,61 @@ echo "Backend tests, with the installed Python"
 (cd "$root/backend" && PYTHONPATH=/tmp/pytest U2NET_HOME=$data/data "$python" -m pytest -q -p no:cacheprovider -n auto)
 ok "all backend tests pass"
 
-echo "Remove"
-"$exe" --uninstall
-confirm "the program is gone" test ! -e "$program"
+press() { # a button or a choice in the window that removes Hemline, like a person would
+  osascript -e 'on run {wanted}
+    tell application "System Events" to tell process "Hemline"
+      repeat with thing in (entire contents of window 1)
+        try
+          if (role of thing is "AXButton" or role of thing is "AXRadioButton") and (name of thing is wanted) then
+            perform action "AXPress" of thing
+            return
+          end if
+        end try
+      end repeat
+    end tell
+    error "There is no " & wanted
+  end run' "$1" > /dev/null
+}
+shows() { osascript -e 'tell application "System Events" to tell process "Hemline" to get value of static texts of entire contents of window 1' 2> /dev/null | grep -qF "$1" \
+  || osascript -e 'tell application "System Events" to tell process "Hemline" to get value of every static text of window 1' 2> /dev/null | grep -qF "$1"; }
+no_app() { [ ! -e "$bundle" ]; }
+
+echo "Remove, from the app itself, and keep the clothes"
+cp "$data"/*.log "$logs" # the logs go too
+echo "Not Hemline's" > "$data/mine.txt"
+opened
+confirm "the page can ask for it" test "$(curl -s "$app/api/status" | jq -r .remover)" = window
+curl -sf -X POST "$app/api/remove"
+sleep 5 && screencapture -x "$logs/5-remove.png" || true
+confirm "nothing is gone before someone says so" answers "$app"
+if press "Cancel" 2> "$logs/press.txt"; then # not every Mac at GitHub lets a script press buttons
+  confirm "it keeps running after Cancel" answers "$app"
+  "$exe" --remove && sleep 3
+  press "Remove Hemline"
+  until_so "the program is gone" 120 test ! -e "$program"
+  until_so "the app is in the Trash" 60 no_app
+  sleep 2 && screencapture -x "$logs/6-removed.png" || true
+  press "Close"
+  until_so "nothing of it runs" 20 closed
+else
+  echo "  This Mac doesn't let a script press buttons: $(cat "$logs/press.txt")"
+  quit
+  "$exe" --uninstall
+  confirm "the program is gone" test ! -e "$program"
+fi
 confirm "the clothes are still there" test -f "$data/data/wardrobe.db"
+confirm "and the large download isn't" test ! -e "$data/data/models"
+confirm "someone else's file is still there" test -f "$data/mine.txt"
+rm "$data/mine.txt"
+
+echo "Install it again, and remove everything"
+hdiutil attach -nobrowse -readonly "$root/dist/Hemline.dmg" > /dev/null
+rm -rf "$bundle" && ditto /Volumes/Hemline/Hemline.app "$bundle"
+hdiutil detach /Volumes/Hemline > /dev/null
+"$exe" --install || fail "it installs again"
+copy="/tmp/My copy.zip"
+(cd "$program/app/backend" && WARDROBE_ROOT=$data "$python" -m app.leaving backup "$copy")
+confirm "a copy can be saved first" test -s "$copy"
+"$exe" --uninstall --everything
+confirm "nothing is left of it" test ! -e "$home"
+confirm "the saved copy is" test -s "$copy"

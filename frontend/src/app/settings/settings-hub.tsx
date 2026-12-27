@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, CloudSun, Compass, Gift, HandHeart, Heart, Images, MonitorDown, Ruler, Smartphone, Sparkles, UsersRound, WandSparkles } from "lucide-react";
+import { Archive, CloudSun, Compass, Gift, HandHeart, Heart, Images, MonitorDown, Ruler, Smartphone, Sparkles, Trash2, UsersRound, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import { Signature } from "@/components/brand";
 import { DONATE, NAME } from "@/lib/brand";
@@ -68,6 +68,7 @@ export function SettingsHub() {
         {install && <Row icon={MonitorDown} title="Install the app here" detail="Its own window and icon, without the browser" onClick={() => void install()} />}
         <Row href="/settings/backup" icon={Archive} title="Backup" detail="Keep a copy, or move computers" />
         <Row href="/settings/share" icon={Gift} title="Give it to a friend" detail="The app, without your things" />
+        {status?.remover && <Row href="/settings/remove" icon={Trash2} title={`Remove ${NAME}`} detail="Take it off the computer" />}
       </div>
       <div className="mt-12 text-center">
         {DONATE && (

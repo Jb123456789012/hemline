@@ -88,6 +88,13 @@ def program() -> Path | None:
     return Path(installed) if installed and Path(installed).is_file() else None
 
 
+def remover() -> str | None:
+    """How this copy is taken off the computer: by its own window, or by hand with a program from before it had one."""
+    if program() is None:
+        return None
+    return "window" if os.environ.get("HEMLINE_REMOVER") else "byHand"
+
+
 @dataclass
 class Updates:
     http: httpx.AsyncClient

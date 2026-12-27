@@ -63,7 +63,7 @@ $resources = @{ "app.zip" = "$stage\app.zip"; "hemline.ico" = "$root\scripts\hem
 $parts = @($resources.Keys | ForEach-Object { "/resource:$($resources[$_]),$_" })
 Invoke-Step "Making the setup program" {
     & "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /platform:x64 /optimize+ /warn:4 "/out:$Out\Hemline-Setup.exe" "/win32icon:$root\scripts\hemline.ico" "/win32manifest:$PSScriptRoot\app.manifest" `
-        /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll $parts "$PSScriptRoot\Shared.cs" "$PSScriptRoot\Setup.cs" "$PSScriptRoot\Tray.cs" "$stage\Version.cs"
+        /reference:System.IO.Compression.dll /reference:System.IO.Compression.FileSystem.dll $parts "$PSScriptRoot\Shared.cs" "$PSScriptRoot\Setup.cs" "$PSScriptRoot\Tray.cs" "$PSScriptRoot\Uninstall.cs" "$stage\Version.cs"
 }
 Set-Content "$Out\Hemline-Setup.version" $version
 $edition = [regex]::Match((Get-Content "$PSScriptRoot\Shared.cs" -Raw), "Edition = (\d+);").Groups[1].Value

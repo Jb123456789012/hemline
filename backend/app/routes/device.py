@@ -112,6 +112,15 @@ async def update(request: Request) -> UpdateOut:
     return await look_for_update(request)
 
 
+@router.post("/remove", status_code=204)
+async def ask_to_remove() -> None:
+    """Opens the window that removes Hemline, on the computer itself. Nothing is gone until someone there says so."""
+    program = updates.program()
+    if program is None or updates.remover() != "window":
+        raise HTTPException(409, "This copy of Hemline can't remove itself.")
+    await asyncio.to_thread(subprocess.Popen, [str(program), "--remove"])
+
+
 @router.get("/backup")
 async def download_backup(later: BackgroundTasks) -> FileResponse:
     path = await asyncio.to_thread(backup.create)

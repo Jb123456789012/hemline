@@ -8,18 +8,20 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var activity: NSObjectProtocol?
     private var server: Process?, log: FileHandle?, window: BrandWindow?
     private var problem = "", ready = false, wanted: Bool, leaving = false
+    private var installing = false, removing: Bool
     private var update: Installer?
     private var trial: ((Bool) -> Void)? // hears whether a new version works
 
-    init(open: Bool) { wanted = open }
+    init(open: Bool, removing: Bool = false) { wanted = open; self.removing = removing }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if let event = NSAppleEventManager.shared().currentAppleEvent, event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem { wanted = false }
         activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Phones can open Hemline")
         makeMenu()
-        for (name, action) in [("open", open), ("phones", { self.setPhones(true) }), ("update", startUpdate), ("quit", quit)] as [(String, () -> Void)] {
+        for (name, action) in [("open", open), ("phones", { self.setPhones(true) }), ("update", startUpdate), ("remove", askToRemove), ("quit", quit)] as [(String, () -> Void)] {
             DistributedNotificationCenter.default().addObserver(forName: Running.name(name), object: nil, queue: .main) { _ in action() }
         }
+        if removing { removing = false; askToRemove(); return }
         do { try Installer.repair() } catch { Installer.log("Repair failed: \(error)") }
         Update.tidyUp()
         if isInWrongPlace { askToMove() }
@@ -65,8 +67,9 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         phones.state = Places.phones ? .on : .off
         login.state = SMAppService.mainApp.status == .enabled ? .on : .off
-        let busy = server == nil || update != nil
-        for item in menu.items where item.action != #selector(open) && item.action != #selector(quit) && item.action != #selector(switchLogin) { item.isEnabled = !busy }
+        let busy = server == nil || update != nil || removing
+        for item in menu.items where item.action != #selector(open) && item.action != #selector(quit) && item.action != #selector(switchLogin) && item.action != #selector(askToRemove) { item.isEnabled = !busy }
+        menu.items.first { $0.action == #selector(askToRemove) }?.isEnabled = update == nil && !installing // also when it doesn't start
     }
 
     // --- Setting it up ---
@@ -88,8 +91,10 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func askToMove() {
         let window = newWindow("Hemline")
         window.closed = quit
-        window.show(Look.title("One step first"), Look.text("Drag Hemline to your Applications folder, then open it there."),
-                    Look.row(ActionButton("Show Applications", primary: true) { NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications")); self.quit() }))
+        let show = ActionButton("Show Applications", primary: true) { NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications")); self.quit() }
+        // For someone who put the app in the Trash by hand, which leaves everything it installed behind.
+        let remove = ActionButton("Remove Hemline") { window.closed = {}; self.askToRemove() }
+        window.show(Look.title("One step first"), Look.text("Drag Hemline to your Applications folder, then open it there."), Removal.isNeeded ? Look.row(show, remove) : Look.row(show))
     }
 
     private func welcome() {
@@ -114,6 +119,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             shown += max(0, next - shown) * 0.002
             bar.value = shown
         }
+        installing = true
         window.mayClose = { // closes by itself once the step has stopped
             closing = true
             installer.stopped = true
@@ -132,6 +138,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             do { try installer.run() } catch { failure = error; Installer.log("Failed: \(error)") }
             DispatchQueue.main.async {
                 clock.invalidate()
+                self.installing = false
                 window.mayClose = { true }
                 if closing || failure is Cancelled { window.close(); return }
                 if let failure {
@@ -191,6 +198,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func isReady() {
         ready = true
         trial?(true)
+        if removing { return } // that window stays in front
         if let window { window.closed = {}; window.close(); self.window = nil }
         if wanted { open() }
     }
@@ -199,6 +207,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func hasStopped() {
         endServer()
         if let trial { trial(false); return }
+        removing = false
         let window = newWindow("Hemline")
         let message = problem != "" ? problem : ready ? "Hemline stopped. Your clothes and photos are safe." : "Hemline couldn't start. Restarting the Mac often helps."
         window.closed = quit
@@ -234,7 +243,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// backend/app/updates.py has fetched and checked the app files of a new version.
     private func startUpdate() {
-        guard update == nil, server != nil, Files.exists(Update.package) else { return }
+        guard update == nil, !removing, server != nil, Files.exists(Update.package) else { return }
         let installer = Installer(Update.package)
         installer.closeApp = { DispatchQueue.main.sync { self.endServer() } }
         installer.startApp = tryNewVersion
@@ -272,7 +281,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     @objc private func switchPhones() { setPhones(!Places.phones) }
 
     private func setPhones(_ on: Bool) {
-        guard update == nil, on != Places.phones else { return }
+        guard update == nil, !removing, on != Places.phones else { return }
         Places.phones = on
         wanted = false // the page that asked for it comes back by itself
         endServer()
@@ -306,30 +315,88 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
         if !worked { _ = ask("The password couldn't be removed", "Restart the Mac and try again.", ["OK"]) }
     }
 
-    @objc private func askToRemove() {
-        guard update == nil else { return }
-        let answer = ask("Remove Hemline from this Mac?", "You can keep your clothes and photos here, in case you install Hemline again.", ["Remove, Keep My Clothes", "Cancel", "Remove Everything"])
-        if answer == 1 { return }
-        if answer == 2, ask("Delete everyone's clothes too?", "This deletes the clothes, photos and looks of everyone who uses this Hemline. It can't be undone.", ["Cancel", "Delete Everything"]) != 1 { return }
-        endServer()
-        Removal.run(everything: answer == 2)
-        NSWorkspace.shared.recycle([Bundle.main.bundleURL]) { _, _ in DispatchQueue.main.async { NSApp.terminate(nil) } }
-    }
-}
+    // --- Taking it off the Mac again ---
 
-enum Removal {
-    static func run(everything: Bool) {
-        try? SMAppService.mainApp.unregister()
-        try? Files.clear(Places.program)
-        var names = ["downloads", "update"]
-        // Only what the app made itself, by name.
-        if everything { names += ["data", "storage", "hemline.log", "hemline.old.log", "setup.log", "update.txt"] }
-        for name in names { try? Files.clear(Places.data.appendingPathComponent(name)) }
-        if everything {
-            UserDefaults.standard.removePersistentDomain(forName: Hemline.id)
-            rmdir(Places.data.path) // these only go if they're empty
-            try? Files.clear(Places.lock)
-            rmdir(Places.root.path)
+    @objc private func askToRemove() {
+        guard update == nil, !installing else { return }
+        if let window, window.isVisible, removing { window.makeKeyAndOrderFront(nil); NSApp.activate(ignoringOtherApps: true); return }
+        removing = true
+        let window = newWindow("Remove Hemline")
+        // Whoever changes their mind gets Hemline back as it was. Without it, there's nothing to go back to.
+        window.closed = { self.removing = false; if self.server == nil { self.quit() } }
+        if Removal.hasClothes { chooseWhatToKeep(in: window, delete: false) }
+        else {
+            window.show(Look.title("Remove Hemline"), Look.text("This takes Hemline off this Mac."),
+                        Look.row(ActionButton("Remove Hemline", primary: true) { self.remove(in: window, clothes: true, had: false) }, ActionButton("Cancel") { window.close() }))
         }
+    }
+
+    private func chooseWhatToKeep(in window: BrandWindow, delete: Bool) {
+        let choice = Choice(["Keep my clothes and photos", "Delete them too"], selected: delete ? 1 : 0)
+        window.show(Look.title("Remove Hemline"), Look.text("What should happen to your clothes and photos?"),
+                    choice.buttons[0], Look.under("They stay on this Mac, and they're back if you install Hemline again."),
+                    choice.buttons[1], Look.under("For everyone who uses Hemline on this Mac."),
+                    Look.row(ActionButton("Remove Hemline", primary: true) {
+                        if choice.selected == 1 { self.confirmDeleting(in: window) } else { self.remove(in: window, clothes: false, had: true) }
+                    }, ActionButton("Cancel") { window.close() }))
+    }
+
+    /// One more question before anything is gone for good.
+    private func confirmDeleting(in window: BrandWindow) {
+        let told = Look.small("A copy is one file. You can bring it back in Hemline later.")
+        let back = ActionButton("Go back", primary: true) { self.chooseWhatToKeep(in: window, delete: true) }
+        let all = ActionButton("Delete everything") { self.remove(in: window, clothes: true, had: true) }
+        var save: ActionButton!
+        save = ActionButton("Save a copy first") {
+            let panel = NSSavePanel()
+            panel.nameFieldStringValue = "Hemline backup \(ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: .withFullDate)).zip"
+            panel.directoryURL = Files.all.urls(for: .documentDirectory, in: .userDomainMask).first
+            guard panel.runModal() == .OK, let file = panel.url else { return }
+            if file.path.hasPrefix(Places.root.path + "/") { told.stringValue = "That folder gets removed too. Choose another one, such as Documents."; return }
+            told.stringValue = "Saving. This can take a few minutes."
+            let buttons = [back, all, save!]
+            buttons.forEach { $0.isEnabled = false }
+            window.mayClose = { false }
+            DispatchQueue.global(qos: .userInitiated).async {
+                let saved = Removal.ask(["backup", file.path], seconds: 3600)
+                DispatchQueue.main.async {
+                    window.mayClose = { true }
+                    buttons.forEach { $0.isEnabled = true }
+                    told.stringValue = saved ? "Saved as \(file.lastPathComponent)." : "The copy couldn't be saved. Nothing is deleted. Try another folder or drive."
+                }
+            }
+        }
+        save.isEnabled = Files.exists(Places.python)
+        window.show(Look.title("Delete it all?"), Look.text("Everyone's clothes, photos and looks will be deleted from this Mac. This can't be undone."), save, told, Look.row(back, all))
+    }
+
+    private func remove(in window: BrandWindow, clothes: Bool, had: Bool) {
+        window.show(Look.title("Removing Hemline"), Look.text("This can take a few minutes."))
+        window.mayClose = { false }
+        DispatchQueue.global(qos: .userInitiated).async {
+            Removal.beforeClosing()
+            DispatchQueue.main.sync { self.endServer() }
+            var failure: Error?
+            do { try Removal.run(clothes: clothes) } catch { failure = error; Installer.log("Removing failed: \(error)") }
+            DispatchQueue.main.async {
+                window.mayClose = { true }
+                window.closed = self.quit
+                if failure != nil {
+                    window.show(Look.title("Not all of it is gone"), Look.text("Your Mac is still using one of Hemline's files. Try again, or restart the Mac first."),
+                                Look.row(ActionButton("Try again", primary: true) { self.remove(in: window, clothes: clothes, had: had) }, ActionButton("Close") { window.close() }))
+                    return
+                }
+                Removal.throwAwayApp { gone in self.removed(in: window, clothes: clothes, had: had, gone: gone) }
+            }
+        }
+    }
+
+    private func removed(in window: BrandWindow, clothes: Bool, had: Bool, gone: Bool) {
+        let text = !clothes ? "Your clothes and photos are still on this Mac. Install Hemline again, and they're back."
+            : had ? "Thank you for trying it. Your clothes and photos are deleted too. Copies that you saved yourself are still where you put them." : "Thank you for trying it."
+        let last = Look.small((gone ? "" : "One thing is left: drag Hemline from Applications to the Trash.\n\n") + "If Hemline has an icon on your phone, delete it there like any other app.")
+        let close = ActionButton("Close", primary: true) { window.close() }
+        let buttons = clothes ? Look.row(close) : Look.row(close, ActionButton("Show their folder") { NSWorkspace.shared.open(Places.data) })
+        window.show(Look.title("Hemline is removed"), Look.text(text), last, buttons)
     }
 }

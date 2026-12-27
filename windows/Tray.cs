@@ -27,6 +27,7 @@ namespace Hemline
                 { "HEMLINE_API_PORT", places.ApiPort.ToString() },
                 { "HEMLINE_EDITION", Program.Edition.ToString() },
                 { "HEMLINE_LOCAL", places.Phones ? "0" : "1" },
+                { "HEMLINE_REMOVER", "1" }, // this program knows "--remove"
             };
         }
     }
@@ -57,10 +58,10 @@ namespace Hemline
                 {
                     // It's already running, so pass the wish on.
                     EventWaitHandle signal;
-                    if (EventWaitHandle.TryOpenExisting(places.Signal(args.Contains("--quit") ? "quit" : args.Contains("--phones") ? "phones" : args.Contains("--update") ? "update" : "open"), out signal)) using (signal) signal.Set();
+                    if (EventWaitHandle.TryOpenExisting(places.Signal(args.Contains("--quit") ? "quit" : args.Contains("--phones") ? "phones" : args.Contains("--update") ? "update" : args.Contains("--remove") ? "remove" : "open"), out signal)) using (signal) signal.Set();
                     return 0;
                 }
-                if (args.Contains("--quit")) return 0;
+                if (args.Contains("--quit") || args.Contains("--remove")) return 0;
                 using (var tray = new Tray(places, !args.Contains("--background"))) Application.Run(tray);
                 running.ReleaseMutex();
             }
@@ -99,7 +100,7 @@ namespace Hemline
             first.Font = new Font(first.Font, FontStyle.Bold);
             phones = new ToolStripMenuItem("Use it on my phone", null, (_, __) => { if (places.Phones && update == null) SetPhones(false); else AskForPhones(); });
             startup = new ToolStripMenuItem("Start when Windows starts", null, (_, __) => StartWithWindows(places, !startup.Checked));
-            menu.Items.AddRange(new ToolStripItem[] { first, new ToolStripSeparator(), phones, startup, new ToolStripMenuItem("I forgot the password", null, (_, __) => RemovePassword()), new ToolStripSeparator(), new ToolStripMenuItem("Close Hemline", null, (_, __) => Quit()) });
+            menu.Items.AddRange(new ToolStripItem[] { first, new ToolStripSeparator(), phones, startup, new ToolStripMenuItem("I forgot the password", null, (_, __) => RemovePassword()), new ToolStripSeparator(), new ToolStripMenuItem("Remove Hemline", null, (_, __) => Remove()), new ToolStripMenuItem("Close Hemline", null, (_, __) => Quit()) });
             menu.Opening += (_, __) => { phones.Checked = places.Phones; startup.Checked = StartsWithWindows(); };
             icon = new NotifyIcon { Icon = Look.SmallIcon(), Text = "Hemline", ContextMenuStrip = menu, Visible = true };
             icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) Open(); };
@@ -107,6 +108,7 @@ namespace Hemline
             Listen("open", Open);
             Listen("phones", AskForPhones);
             Listen("update", Update);
+            Listen("remove", Remove);
             Listen("quit", Quit);
             Start();
         }
@@ -271,6 +273,9 @@ namespace Hemline
 
         // --- Choices ---
 
+        /// <summary>In a program of its own, because this one has to close for it.</summary>
+        void Remove() { if (update == null) Process.Start(places.Exe, "--uninstall"); }
+
         void AskForPhones()
         {
             if (places.Phones || asking || update != null) return;
@@ -314,6 +319,8 @@ namespace Hemline
                 if (on) key.SetValue("Hemline", "\"" + places.Exe + "\" --background");
                 else key.DeleteValue("Hemline", false);
             }
+            // Where Windows keeps that someone switched it off in Task Manager.
+            if (!on) using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run", true)) if (key != null) key.DeleteValue("Hemline", false);
         }
 
         // --- The small window while it starts ---

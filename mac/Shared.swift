@@ -65,6 +65,7 @@ enum Places {
         all["HEMLINE_API_PORT"] = String(Hemline.apiPort)
         all["HEMLINE_EDITION"] = String(Hemline.edition)
         all["HEMLINE_LOCAL"] = phones ? "0" : "1"
+        all["HEMLINE_REMOVER"] = "1" // this program knows "--remove"
         return all
     }
 }
@@ -180,6 +181,15 @@ enum Look {
 
     static func small(_ words: String) -> NSTextField { text(words, size: 12, color: muted) }
 
+    /// Explains the choice above it.
+    static func under(_ words: String) -> NSStackView {
+        let label = small(words)
+        label.preferredMaxLayoutWidth = width - 20
+        let row = NSStackView(views: [label])
+        row.edgeInsets = NSEdgeInsets(top: -10, left: 20, bottom: 0, right: 0)
+        return row
+    }
+
     static func title(_ words: String) -> NSTextField {
         let label = text(words)
         label.font = NSFont(name: "Georgia", size: 27) ?? .systemFont(ofSize: 27)
@@ -213,6 +223,24 @@ final class ActionButton: NSButton {
 
     required init?(coder: NSCoder) { fatalError() }
     @objc private func pressed() { press() }
+}
+
+/// Round buttons, of which one is chosen.
+final class Choice: NSObject {
+    private(set) var buttons: [NSButton] = []
+    var selected: Int { buttons.firstIndex { $0.state == .on } ?? 0 }
+
+    init(_ titles: [String], selected: Int) {
+        super.init()
+        for (index, title) in titles.enumerated() {
+            let button = NSButton(radioButtonWithTitle: title, target: self, action: #selector(choose))
+            button.font = .systemFont(ofSize: 14, weight: .medium)
+            button.state = index == selected ? .on : .off
+            buttons.append(button)
+        }
+    }
+
+    @objc private func choose(_ chosen: NSButton) { for button in buttons { button.state = button === chosen ? .on : .off } }
 }
 
 final class Bar: NSView {

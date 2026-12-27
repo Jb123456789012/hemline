@@ -286,11 +286,12 @@ namespace Hemline
                 Progress(null, (done + Packages * 0.7 * Math.Min(1, (double)seen / count)) / total, (double)(done + Packages) / total);
             };
             const string pip = "-m pip install --isolated --disable-pip-version-check --no-warn-script-location --no-input --progress-bar off --only-binary=:all: ";
+            string cache = "--cache-dir \"" + Path.Combine(Downloads, "pip") + "\" "; // cleared afterwards, so nothing stays in the folder that other programs share
             foreach (string list in new[] { "-r windows-runtime.txt", "-r requirements.txt -c constraints.txt" })
             {
                 for (int attempt = 1; ; attempt++)
                 {
-                    int? code = Commands.Run(In(@"python.new\python.exe"), pip + list, 1800, backend, null, said, () => Stopped);
+                    int? code = Commands.Run(In(@"python.new\python.exe"), pip + cache + list, 1800, backend, null, said, () => Stopped);
                     if (Stopped) throw new OperationCanceledException();
                     if (code == 0) break;
                     if (attempt == 3) throw new PlainError("Some parts couldn't be downloaded. Check that this PC is on the internet, then press Try again.");
@@ -372,7 +373,7 @@ namespace Hemline
 
         void Register(string version)
         {
-            if (package == null) foreach (string folder in Shortcuts.Folders) Shortcuts.Create(folder, places); // an update leaves removed icons alone
+            if (package == null) Shortcuts.Create(places); // an update leaves removed icons alone
             using (RegistryKey key = Registry.CurrentUser.CreateSubKey(Uninstall.Key))
             {
                 key.SetValue("DisplayName", "Hemline");
@@ -431,20 +432,29 @@ namespace Hemline
         public static readonly string[] Folders = { Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Environment.GetFolderPath(Environment.SpecialFolder.Programs) };
 
         static string In(string folder) { return Path.Combine(folder, "Hemline.lnk"); }
+        /// <summary>In the Start menu, where people look for it.</summary>
+        static readonly string Remover = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Uninstall Hemline.lnk");
 
-        public static void Create(string folder, Places places)
+        public static void Create(Places places)
+        {
+            foreach (string folder in Folders) Create(In(folder), places, "", "Your closet and daily stylist");
+            Create(Remover, places, "--uninstall", "Take Hemline off this PC");
+        }
+
+        static void Create(string file, Places places, string arguments, string description)
         {
             Type type = Type.GetTypeFromProgID("WScript.Shell");
             object shell = Activator.CreateInstance(type);
-            object link = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { In(folder) });
+            object link = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { file });
             Action<string, string> set = (name, value) => link.GetType().InvokeMember(name, BindingFlags.SetProperty, null, link, new object[] { value });
             set("TargetPath", places.Exe);
+            set("Arguments", arguments);
             set("WorkingDirectory", places.Program);
-            set("Description", "Your closet and daily stylist");
+            set("Description", description);
             link.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
         }
 
-        public static void Remove() { foreach (string folder in Folders) File.Delete(In(folder)); }
+        public static void Remove() { foreach (string file in Folders.Select(In).Concat(new[] { Remover })) File.Delete(file); }
     }
 
     static class Setup
@@ -453,8 +463,9 @@ namespace Hemline
         {
             if (!quiet)
             {
-                using (var window = new SetupWindow(places)) Application.Run(window);
-                return 0;
+                bool remove;
+                using (var window = new SetupWindow(places)) { Application.Run(window); remove = window.WantsRemoval; }
+                return remove ? Uninstall.Run(places, false, false) : 0;
             }
             var installer = new Installer(places);
             try
@@ -526,6 +537,8 @@ namespace Hemline
         readonly bool update;
         Installer installer;
         bool closing, phones = true;
+        /// <summary>Someone who has Hemline opened this file to get rid of it.</summary>
+        public bool WantsRemoval;
 
         public SetupWindow(Places places) : base("Hemline Setup")
         {
@@ -545,12 +558,12 @@ namespace Hemline
             string installed = Installer.Installed(places);
             if (Installer.IsNewer(installed, Installer.Version))
             {
-                Page(Look.Title("You have a newer one"), Look.Text("Version " + installed + " is on this PC, and this file brings version " + Installer.Version + ". There's nothing to do."), Look.Button("Open Hemline", true, () => { Process.Start(places.Exe); Close(); }));
+                Page(Look.Title("You have a newer one"), Look.Text("Version " + installed + " is on this PC, and this file brings version " + Installer.Version + ". There's nothing to do."), Look.Row(Look.Button("Open Hemline", true, () => { Process.Start(places.Exe); Close(); }), RemoveButton()));
                 return;
             }
             if (update)
             {
-                Page(Look.Title("Update Hemline"), Look.Text("This puts version " + Installer.Version + " on this PC. Your clothes, photos and settings stay as they are."), Look.Button("Update", true, Start));
+                Page(Look.Title("Update Hemline"), Look.Text("This puts version " + Installer.Version + " on this PC. Your clothes, photos and settings stay as they are."), Look.Row(Look.Button("Update", true, Start), RemoveButton()));
                 return;
             }
             var choice = new CheckBox { Text = "I want to use it on my phone too", Checked = phones, AutoSize = true, Font = new System.Drawing.Font("Segoe UI", 10.5f), ForeColor = Look.Ink, Margin = new Padding(6, 2, 0, 2) };
@@ -563,6 +576,8 @@ namespace Hemline
                 Look.Button("Install", true, Start),
                 Look.Text("\r\nThis downloads about 700 MB, which takes 5 to 10 minutes on most connections.", true));
         }
+
+        Button RemoveButton() { return Look.Button("Remove Hemline", false, () => { WantsRemoval = true; Close(); }); }
 
         void Start()
         {
@@ -625,63 +640,6 @@ namespace Hemline
         {
             string message = problem is PlainError ? problem.Message : "Something unexpected went wrong. Press Try again. If it happens again, the details say why.";
             Page(Look.Title("That didn't work yet"), Look.Text(message), Look.Row(Look.Button("Try again", true, Start), Look.Button("Show details", false, () => Process.Start("notepad.exe", "\"" + places.SetupLog + "\""))));
-        }
-    }
-
-    static class Uninstall
-    {
-        public const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Hemline";
-
-        public static int Run(Places places, bool quiet)
-        {
-            if (!places.IsInstalledCopy) return 1;
-            if (quiet) { Remove(places, false); return 0; }
-            using (var window = new Window("Remove Hemline"))
-            {
-                Action<bool> remove = everything =>
-                {
-                    if (everything && MessageBox.Show(window, "This deletes the clothes, photos and looks of everyone who uses this Hemline. It can't be undone.", "Remove Hemline", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.OK) return;
-                    window.Page(Look.Title("Removing Hemline"), Look.Text("This takes a moment."));
-                    window.Update();
-                    Remove(places, everything);
-                    window.Page(Look.Title("Hemline is removed"), Look.Text(everything ? "Nothing of it is left on this PC." : "Your clothes and photos are still here. They come back if you install Hemline again."), Look.Button("Close", true, window.Close));
-                };
-                window.Load += (_, __) => window.Page(
-                    Look.Title("Remove Hemline"),
-                    Look.Text("Do you want to keep your clothes and photos on this PC, in case you install Hemline again?"),
-                    Look.Button("Remove Hemline, keep my clothes", true, () => remove(false)),
-                    Look.Button("Remove everything", false, () => remove(true)),
-                    Look.Button("Cancel", false, window.Close));
-                Application.Run(window);
-            }
-            return 0;
-        }
-
-        static void Remove(Places places, bool everything)
-        {
-            Tray.Close(places);
-            Firewall.Remove(places);
-            if (!places.Test)
-            {
-                Shortcuts.Remove();
-                Registry.CurrentUser.DeleteSubKeyTree(Key, false);
-                Tray.StartWithWindows(places, false);
-            }
-            var folders = new List<string>();
-            foreach (string name in new[] { "app", "node", "python" }) folders.AddRange(new[] { name, name + ".new", name + ".old" }.Select(n => Path.Combine(places.Program, n)));
-            folders.AddRange(new[] { "downloads", "update" }.Select(n => Path.Combine(places.Data, n)));
-            // Only what the app made itself, by name.
-            if (everything) folders.AddRange(new[] { "data", "storage", "comfyui" }.Select(n => Path.Combine(places.Data, n)));
-            foreach (string folder in folders)
-                for (int attempt = 0; attempt < 20 && Directory.Exists(folder); attempt++)
-                {
-                    try { Directory.Delete(folder, true); }
-                    catch (Exception e) { if (!(e is IOException || e is UnauthorizedAccessException)) throw; Thread.Sleep(300); }
-                }
-            if (everything) foreach (string name in new[] { "hemline.log", "hemline.old.log", "setup.log", "windows.txt", "update.txt" }) File.Delete(Path.Combine(places.Data, name));
-            // This program can't delete itself while it runs. The folders only go if they're empty.
-            string after = string.Format("ping -n 4 127.0.0.1 >nul & del /q \"{0}\" & del /q \"{1}\" & rmdir \"{2}\"{3}", places.Exe, Path.Combine(places.Program, "test.txt"), places.Program, everything ? " & rmdir \"" + places.Data + "\"" : "");
-            AppDomain.CurrentDomain.ProcessExit += (_, __) => Process.Start(new ProcessStartInfo("cmd.exe", "/c \"" + after + "\"") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetTempPath() });
         }
     }
 }
