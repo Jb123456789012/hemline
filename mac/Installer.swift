@@ -200,7 +200,10 @@ final class Installer {
     }
 
     private func checkSpace(_ needed: Int64) throws {
-        let free = (try? Places.data.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage ?? .max
+        // The first number counts what macOS would clear away by itself, but it's 0 now and then. The second one is always there.
+        let withCleared = (try? Places.data.resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]))?.volumeAvailableCapacityForImportantUsage ?? 0
+        guard let unused = (try? Files.all.attributesOfFileSystem(forPath: Places.data.path))?[.systemFreeSize] as? Int64 else { return }
+        let free = max(withCleared, unused)
         if free >= needed { return }
         throw PlainError(message: String(format: "There isn't enough free space. Hemline needs %.1f GB while it installs, and this Mac has %.1f GB left. Make some room, then try again.", Double(needed) / 1e9, Double(free) / 1e9))
     }
