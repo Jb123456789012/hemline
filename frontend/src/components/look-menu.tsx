@@ -16,7 +16,7 @@ import { WeatherIcon } from "./weather-icon";
 
 type Step = "all" | "day" | "name";
 
-const TITLES: Record<Step, string> = { all: "", day: "Which day?", name: "Rename look" };
+const TITLES: Record<Step, string> = { all: "", day: "Which day?", name: "Rename outfit" };
 
 /** Everything else that can be done with a look. */
 export function LookMenu({ outfit, planned, onClose }: { outfit: Outfit; planned?: Planned; onClose: () => void }) {
@@ -53,7 +53,7 @@ export function LookMenu({ outfit, planned, onClose }: { outfit: Outfit; planned
     try {
       await api.unplanLook(entry.id);
       await reload("plan");
-      notify(`Taken off the plan for ${onDay(entry.day)}`, {
+      notify(`Removed from the plan for ${onDay(entry.day)}`, {
         label: "Undo",
         run: () => void api.planLook(entry.day, outfit.id).then(() => reload("plan")).catch(fail),
       });
@@ -69,7 +69,7 @@ export function LookMenu({ outfit, planned, onClose }: { outfit: Outfit; planned
       back.restore();
       fail(error);
     });
-    notify(own ? "Look deleted" : "Noted. You'll see less like it", {
+    notify(own ? "Outfit deleted" : "Got it. You'll see fewer like this", {
       label: "Undo",
       run: () => {
         back.restore();
@@ -90,14 +90,14 @@ export function LookMenu({ outfit, planned, onClose }: { outfit: Outfit; planned
       {step === "all" && (
         <div className="-mx-3 space-y-1 pt-1">
           <Row icon={CalendarPlus} title={ahead ? "Move to another day" : "Plan for a day"} detail="The next two weeks" onClick={() => setStep("day")} />
-          <Row icon={Shirt} title="Change pieces" detail="Swap a piece, or add one" onClick={change} />
-          <Row icon={Share2} title="Share as a picture" detail="To ask a friend, or keep in your photos" busy={sharing} disabled={!outfit.items.length} onClick={() => void share()} />
+          <Row icon={Shirt} title="Edit outfit" detail="Swap, add or remove clothes" onClick={change} />
+          <Row icon={Share2} title="Share as a picture" detail="Send it to a friend or save it" busy={sharing} disabled={!outfit.items.length} onClick={() => void share()} />
           <Row icon={Pencil} title="Rename" onClick={() => setStep("name")} />
-          {ahead && <Row icon={CalendarX} title={`Take off the plan for ${onDay(planned.day)}`} onClick={() => void unplan(planned)} />}
+          {ahead && <Row icon={CalendarX} title={`Remove from the plan for ${onDay(planned.day)}`} onClick={() => void unplan(planned)} />}
           {own ? (
-            <Row icon={Trash2} tone="bad" title="Delete this look" detail="Your clothes stay in the closet" onClick={reject} />
+            <Row icon={Trash2} tone="bad" title="Delete this outfit" detail="Your clothes stay in your closet" onClick={reject} />
           ) : (
-            <Row icon={ThumbsDown} title="Not for me" detail="Teaches the stylist what you don't like" onClick={reject} />
+            <Row icon={ThumbsDown} title="Not for me" detail="See fewer outfits like this" onClick={reject} />
           )}
         </div>
       )}
@@ -144,7 +144,7 @@ function DayList({ outfit, planned, onDone }: { outfit: Outfit; planned?: Planne
             <button type="button" disabled={here || busy !== null} aria-busy={busy === day || undefined} onClick={() => void choose(day)} className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition hover:bg-tile disabled:opacity-55">
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{dayName(day)} <span className="font-normal text-muted">{shortDate(day)}</span></span>
-                <span className="block truncate text-sm text-muted">{here ? "This look is planned" : looks.length > 0 ? looks.map((look) => look.outfit.name).join(", ") : trip ? `In ${trip}` : "Nothing planned"}</span>
+                <span className="block truncate text-sm text-muted">{here ? "This outfit is planned" : looks.length > 0 ? looks.map((look) => look.outfit.name).join(", ") : trip ? `In ${trip}` : "Nothing planned"}</span>
               </span>
               {weather && (
                 <span className="inline-flex items-center gap-1.5 text-sm text-muted tabular-nums"><WeatherIcon name={weather.icon} />{weather.high}°</span>

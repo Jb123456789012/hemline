@@ -170,7 +170,7 @@ def remove_background(image: Image.Image) -> Cutout:
         return Cutout(
             source.convert("RGBA"),
             False,
-            "No clear garment was found, so the full photo is used. A plain background helps.",
+            "The item was hard to find in this photo, so the full photo is used. A plain background helps.",
         )
     result = source.convert("RGBA")
     result.putalpha(Image.fromarray(mask))
@@ -182,7 +182,7 @@ def remove_background(image: Image.Image) -> Cutout:
         min(result.width, int(cols[-1]) + 1 + pad),
         min(result.height, int(rows[-1]) + 1 + pad),
     )
-    warning = "Part of this item is outside the photo. Step back and retake it to get the whole thing."
+    warning = "Part of this item is outside the photo. Step back and take it again to get all of it."
     return Cutout(result.crop(box), True, warning if _cut_by_frame(mask) else None)
 
 
@@ -253,6 +253,8 @@ def delete_picture(path: str) -> None:
         file = config.STORAGE_DIR / path
         file.unlink(missing_ok=True)
         thumb_path(file).unlink(missing_ok=True)
+        for made in config.SHOWN_DIR.glob(f"{file.stem}.*"):
+            made.unlink(missing_ok=True)
 
 
 def on_white(image: Image.Image) -> Image.Image:

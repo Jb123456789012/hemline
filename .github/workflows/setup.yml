@@ -128,7 +128,7 @@ jobs:
       - name: Write what's new
         run: |
           {
-            echo "To install, download **Hemline-Setup.exe** for Windows or **Hemline.dmg** for Mac below and open it. The [front page](https://github.com/$GITHUB_REPOSITORY#install-it) shows each step. If you have Hemline already, press **Update now** in the app."
+            echo "To install, download **Hemline-Setup.exe** for Windows or **Hemline.dmg** for Mac below, then open it. The [front page](https://github.com/$GITHUB_REPOSITORY#install-it) shows each step. If you have Hemline already, press **Update now** in the app."
             printf '\n**What'"'"'s new**\n\n'
             jq -r '.[0].changes[] | "- " + .' frontend/src/lib/releases.json
           } > notes.md

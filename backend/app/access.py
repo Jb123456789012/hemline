@@ -95,5 +95,5 @@ def is_signed_in(cookie: str | None) -> bool:
 if __name__ == "__main__":  # used by reset-password.bat
     init_db()
     set_password(None)
-    print("The password is removed. Restart the app, then set a new one in Settings.")
+    print("The password has been removed. Restart the app, then set a new one under You > People and password.")
     sys.exit(0)

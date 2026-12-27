@@ -142,14 +142,14 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 window.mayClose = { true }
                 if closing || failure is Cancelled { window.close(); return }
                 if let failure {
-                    window.show(Look.title("That didn't work yet"), Look.text(Installer.explain(failure)),
+                    window.show(Look.title("That didn't work"), Look.text(Installer.explain(failure)),
                                 Look.row(ActionButton("Try again", primary: true) { self.install(in: window, isUpdate: isUpdate) }, ActionButton("Show details") { NSWorkspace.shared.open(Places.setupLog) }))
                     return
                 }
                 window.closed = {}
                 if isUpdate { self.wanted = true; self.start(); return }
                 window.closed = { self.wanted = false; self.start() }
-                window.show(Look.title("Hemline is ready"), Look.text("It opens in your browser. The hanger at the top of the screen, in the menu bar, opens and closes it.\n\nNext time, open Hemline from your Applications."),
+                window.show(Look.title("Hemline is ready"), Look.text("It opens in your browser. You can open or close it with the hanger icon in the menu bar at the top of the screen.\n\nNext time, open Hemline from your Applications folder."),
                             ActionButton("Open Hemline", primary: true) { window.closed = {}; self.wanted = true; self.start() })
             }
         }
@@ -174,7 +174,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard process === self.server else { return }
                 if line == "Hemline is running." { self.isReady() }
                 else if line.hasPrefix("Hemline is already running") { self.problem = "Another copy of Hemline is open on this Mac. Close that one first." }
-                else if line.hasPrefix("Port ") { self.problem = "Another program is in the way, because it uses the same address on this Mac. Restart the Mac, then open Hemline first." }
+                else if line.hasPrefix("Port ") { self.problem = "Another program is using the same address as Hemline on this Mac. Restart the Mac, then open Hemline before anything else." }
             }
         }
         process.executableURL = Places.node
@@ -307,7 +307,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func removePassword() {
-        guard update == nil, ask("Remove the password?", "This removes the password that everyone uses to open Hemline. Your clothes and photos stay. You can set a new one in the app, under You.", ["Remove Password", "Cancel"]) == 0 else { return }
+        guard update == nil, ask("Remove the password?", "This removes the password everyone uses to open Hemline. You'll keep your clothes and photos. You can set a new password in the app, under You.", ["Remove Password", "Cancel"]) == 0 else { return }
         endServer()
         let worked = Commands.run(Places.python.path, ["-m", "app.access"], seconds: 60, folder: Places.app.appendingPathComponent("backend")) == 0
         wanted = true
@@ -334,8 +334,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func chooseWhatToKeep(in window: BrandWindow, delete: Bool) {
         let choice = Choice(["Keep my clothes and photos", "Delete them too"], selected: delete ? 1 : 0)
         window.show(Look.title("Remove Hemline"), Look.text("What should happen to your clothes and photos?"),
-                    choice.buttons[0], Look.under("They stay on this Mac, and they're back if you install Hemline again."),
-                    choice.buttons[1], Look.under("For everyone who uses Hemline on this Mac."),
+                    choice.buttons[0], Look.under("They'll stay on this Mac. You'll see them again if you reinstall Hemline."),
+                    choice.buttons[1], Look.under("This includes everyone who uses Hemline on this Mac."),
                     Look.row(ActionButton("Remove Hemline", primary: true) {
                         if choice.selected == 1 { self.confirmDeleting(in: window) } else { self.remove(in: window, clothes: false, had: true) }
                     }, ActionButton("Cancel") { window.close() }))
@@ -343,7 +343,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// One more question before anything is gone for good.
     private func confirmDeleting(in window: BrandWindow) {
-        let told = Look.small("A copy is one file. You can bring it back in Hemline later.")
+        let told = Look.small("The copy is one file. You can restore it in Hemline later.")
         let back = ActionButton("Go back", primary: true) { self.chooseWhatToKeep(in: window, delete: true) }
         let all = ActionButton("Delete everything") { self.remove(in: window, clothes: true, had: true) }
         var save: ActionButton!
@@ -352,7 +352,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
             panel.nameFieldStringValue = "Hemline backup \(ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: .withFullDate)).zip"
             panel.directoryURL = Files.all.urls(for: .documentDirectory, in: .userDomainMask).first
             guard panel.runModal() == .OK, let file = panel.url else { return }
-            if file.path.hasPrefix(Places.root.path + "/") { told.stringValue = "That folder gets removed too. Choose another one, such as Documents."; return }
+            if file.path.hasPrefix(Places.root.path + "/") { told.stringValue = "That folder will be deleted too. Choose another one, such as Documents."; return }
             told.stringValue = "Saving. This can take a few minutes."
             let buttons = [back, all, save!]
             buttons.forEach { $0.isEnabled = false }
@@ -362,12 +362,12 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 DispatchQueue.main.async {
                     window.mayClose = { true }
                     buttons.forEach { $0.isEnabled = true }
-                    told.stringValue = saved ? "Saved as \(file.lastPathComponent)." : "The copy couldn't be saved. Nothing is deleted. Try another folder or drive."
+                    told.stringValue = saved ? "Saved as \(file.lastPathComponent)." : "The copy couldn't be saved. Your clothes and photos are still here. Try another folder or drive."
                 }
             }
         }
         save.isEnabled = Files.exists(Places.python)
-        window.show(Look.title("Delete it all?"), Look.text("Everyone's clothes, photos and looks will be deleted from this Mac. This can't be undone."), save, told, Look.row(back, all))
+        window.show(Look.title("Delete everything?"), Look.text("This deletes everyone's clothes, photos and outfits from this Mac. This can't be undone."), save, told, Look.row(back, all))
     }
 
     private func remove(in window: BrandWindow, clothes: Bool, had: Bool) {
@@ -382,7 +382,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 window.mayClose = { true }
                 window.closed = self.quit
                 if failure != nil {
-                    window.show(Look.title("Not all of it is gone"), Look.text("Your Mac is still using one of Hemline's files. Try again, or restart the Mac first."),
+                    window.show(Look.title("Some files couldn't be removed"), Look.text("Your Mac is still using one of Hemline's files. Try again. If that doesn't work, restart the Mac first."),
                                 Look.row(ActionButton("Try again", primary: true) { self.remove(in: window, clothes: clothes, had: had) }, ActionButton("Close") { window.close() }))
                     return
                 }
@@ -392,11 +392,11 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     private func removed(in window: BrandWindow, clothes: Bool, had: Bool, gone: Bool) {
-        let text = !clothes ? "Your clothes and photos are still on this Mac. Install Hemline again, and they're back."
-            : had ? "Thank you for trying it. Your clothes and photos are deleted too. Copies that you saved yourself are still where you put them." : "Thank you for trying it."
-        let last = Look.small((gone ? "" : "One thing is left: drag Hemline from Applications to the Trash.\n\n") + "If Hemline has an icon on your phone, delete it there like any other app.")
+        let text = !clothes ? "Your clothes and photos are still on this Mac. You'll see them again if you reinstall Hemline."
+            : had ? "Thanks for trying it. Your clothes and photos have been deleted too. If you saved a copy, it's still where you put it." : "Thanks for trying it."
+        let last = Look.small((gone ? "" : "There's one more step: drag Hemline from Applications to the Trash.\n\n") + "If you added Hemline to your phone, delete its icon there.")
         let close = ActionButton("Close", primary: true) { window.close() }
-        let buttons = clothes ? Look.row(close) : Look.row(close, ActionButton("Show their folder") { NSWorkspace.shared.open(Places.data) })
-        window.show(Look.title("Hemline is removed"), Look.text(text), last, buttons)
+        let buttons = clothes ? Look.row(close) : Look.row(close, ActionButton("Show folder") { NSWorkspace.shared.open(Places.data) })
+        window.show(Look.title("Hemline has been removed"), Look.text(text), last, buttons)
     }
 }

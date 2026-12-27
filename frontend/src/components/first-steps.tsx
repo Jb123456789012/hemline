@@ -32,11 +32,11 @@ function useFirstSteps(): Step[] | undefined {
   const { data: photos } = useStore("avatars");
   if (!person || !status || !items || !saved || !photos) return undefined;
   return [
-    { id: "city", icon: MapPin, title: "Set your city", detail: "So looks match the weather", href: "/settings/weather", done: status.locationSet },
-    { id: "clothes", icon: Shirt, title: `Add ${ENOUGH} pieces`, detail: items.length ? `${items.length} of ${ENOUGH} so far` : "With photos, or by tapping basics", href: "/scan", done: items.length >= ENOUGH },
-    { id: "style", icon: Heart, title: "Pick outfits you like", detail: "A minute, and looks get more you", href: "/settings/style#pick", done: person.style !== null },
-    { id: "look", icon: Sparkles, title: "Wear or save a look", detail: "On Today, once clothes are in", href: "/", done: saved.length > 0 || items.some((item) => item.lastWornAt !== null) },
-    { id: "photo", icon: UserRound, title: "Add a photo of yourself", detail: "To see looks on you", href: "/settings/photos", done: photos.length > 0 },
+    { id: "city", icon: MapPin, title: "Set your city", detail: "To match the weather", href: "/settings/weather", done: status.locationSet },
+    { id: "clothes", icon: Shirt, title: `Add ${ENOUGH} items`, detail: items.length ? `${items.length} of ${ENOUGH} so far` : "With photos, or from the basics", href: "/scan", done: items.length >= ENOUGH },
+    { id: "style", icon: Heart, title: "Pick outfits you like", detail: "To learn your style", href: "/settings/style#pick", done: person.style !== null },
+    { id: "look", icon: Sparkles, title: "Wear or save an outfit", detail: "Once you've added clothes", href: "/", done: saved.length > 0 || items.some((item) => item.lastWornAt !== null) },
+    { id: "photo", icon: UserRound, title: "Add a photo of yourself", detail: "To see outfits on you", href: "/settings/photos", done: photos.length > 0 },
   ];
 }
 
@@ -110,10 +110,10 @@ export function FirstSteps({ className = "" }: { className?: string }) {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-accent"><Sparkles className="size-4" aria-hidden /> Today</p>
-          <h2 className="text-2xl leading-tight font-medium">{next ? "Your first steps" : "You know the way"}</h2>
-          <p className="mt-0.5 text-sm text-muted">{next ? `${doneOf(steps)} of ${steps.length} done` : `That's everything. The tour stays under You, if you want it again.`}</p>
+          <h2 className="text-2xl leading-tight font-medium">{next ? "Your first steps" : "You're all set"}</h2>
+          <p className="mt-0.5 text-sm text-muted">{next ? `${doneOf(steps)} of ${steps.length} done` : `You can take the tour again anytime. It's under You.`}</p>
         </div>
-        {next && <IconButton label="Put the first steps away" className="-mt-2 -mr-2" disabled={busy} onClick={() => void putAway()}><X className="size-5" aria-hidden /></IconButton>}
+        {next && <IconButton label="Hide first steps" className="-mt-2 -mr-2" disabled={busy} onClick={() => void putAway()}><X className="size-5" aria-hidden /></IconButton>}
       </div>
       <div className="mt-3"><Progress steps={steps} /></div>
       {next ? (

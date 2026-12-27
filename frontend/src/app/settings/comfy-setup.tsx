@@ -72,7 +72,7 @@ export function ComfySetupPanel({ onSettings }: { onSettings: (settings: Setting
             <p className="mt-2 text-sm text-muted tabular-nums">{gb(job.doneBytes)} of {gb(job.totalBytes)} downloaded</p>
           </>
         )}
-        <p className="mt-2 text-sm text-muted">You can leave this page. Keep the app running on your computer.</p>
+        <p className="mt-2 text-sm text-muted">You can leave this page. Just keep Hemline open on your computer.</p>
         <Button className="mt-3" busy={busy} onClick={() => void act(api.pauseComfySetup)}>Pause</Button>
       </div>
     );
@@ -82,7 +82,7 @@ export function ComfySetupPanel({ onSettings }: { onSettings: (settings: Setting
     return (
       <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-tile p-4 text-sm">
         <Badge tone="good">Ready</Badge>
-        <span>{state.comfyRunning ? "ComfyUI is running." : "ComfyUI is set up. It starts by itself when it's needed."}</span>
+        <span>{state.comfyRunning ? "ComfyUI is running." : "ComfyUI is set up. It starts when it's needed."}</span>
       </div>
     );
   }
@@ -92,8 +92,8 @@ export function ComfySetupPanel({ onSettings }: { onSettings: (settings: Setting
     <div className="rounded-2xl bg-tile p-4">
       <p className="text-sm font-semibold">{state.needsInstall ? "Set up ComfyUI" : "Finish setting up ComfyUI"}</p>
       <p className="mt-1 max-w-prose text-sm text-muted">
-        ComfyUI is the free program that helps straighten your clothes and draws realistic try-ons on your own graphics card.{" "}
-        {state.needsInstall ? "The app installs it for you, along with the AI models." : "It's on this computer. The app adds what's missing."}
+        ComfyUI is a free program that smooths out photos of your clothes and makes realistic try-ons. It uses your own graphics card.{" "}
+        {state.needsInstall ? "Hemline installs it for you, along with the AI models it needs." : "It's already on this computer, so Hemline only adds what's missing."}
       </p>
       {state.downloadBytes > 0 && (
         <p className="mt-2 text-sm">

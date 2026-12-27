@@ -40,6 +40,7 @@ export function lookColor(outfit: Outfit): string {
   return order.map((c) => outfit.items.find((item) => item.category === c)).find(Boolean)?.primaryColor ?? "";
 }
 
-export function Garment({ item, className = "" }: { item: Item; className?: string }) {
-  return <Picture src={item.thumbUrl} alt="" draggable={false} className={`garment size-full object-contain ${className}`} />;
+/** An item about as large as every other one. With `tight` it fills the room it gets, for looks, where the layout sets the sizes. */
+export function Garment({ item, className = "", tight = false }: { item: Item; className?: string; tight?: boolean }) {
+  return <Picture src={tight ? item.thumbUrl : item.evenUrl} alt="" draggable={false} className={`garment size-full object-contain ${className}`} />;
 }

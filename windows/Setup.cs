@@ -163,7 +163,7 @@ namespace Hemline
             {
                 CloseApp();
                 Repair(places);
-                throw new PlainError("The new version didn't start on this PC, so Hemline went back to the one you had.");
+                throw new PlainError("The new version didn't start on this PC, so Hemline went back to your old version.");
             }
             Keep();
             CopyItself();
@@ -191,7 +191,7 @@ namespace Hemline
         {
             var drive = new DriveInfo(Path.GetPathRoot(places.Data));
             if (drive.AvailableFreeSpace >= needed) return;
-            throw new PlainError(string.Format("There isn't enough free space. Hemline needs {0:0.0} GB while it installs, and drive {1} has {2:0.0} GB left. Make some room, then try again.", needed / 1e9, drive.Name.TrimEnd('\\'), drive.AvailableFreeSpace / 1e9));
+            throw new PlainError(string.Format("There isn't enough free space. Hemline needs {0:0.0} GB while it installs, and drive {1} has {2:0.0} GB left. Free up some space, then try again.", needed / 1e9, drive.Name.TrimEnd('\\'), drive.AvailableFreeSpace / 1e9));
         }
 
         string Fetched(string name) { return Path.Combine(Downloads, name); }
@@ -216,7 +216,7 @@ namespace Hemline
                     {
                         if (!(e is WebException || e is IOException)) throw;
                         Log("Attempt " + attempt + ": " + e.Message);
-                        if (attempt == 5) throw new PlainError("The download stopped. Check that this PC is on the internet, then press Try again. It carries on where it left off.", e);
+                        if (attempt == 5) throw new PlainError("The download stopped. Check that this PC is connected to the internet, then press Try again. It picks up where it left off.", e);
                         for (int i = 0; i < attempt * 20 && !Stopped; i++) Thread.Sleep(100);
                         if (Stopped) throw new OperationCanceledException();
                     }
@@ -294,7 +294,7 @@ namespace Hemline
                     int? code = Commands.Run(In(@"python.new\python.exe"), pip + cache + list, 1800, backend, null, said, () => Stopped);
                     if (Stopped) throw new OperationCanceledException();
                     if (code == 0) break;
-                    if (attempt == 3) throw new PlainError("Some parts couldn't be downloaded. Check that this PC is on the internet, then press Try again.");
+                    if (attempt == 3) throw new PlainError("Some files couldn't be downloaded. Check that this PC is connected to the internet, then press Try again.");
                     Thread.Sleep(3000);
                 }
             }
@@ -308,12 +308,12 @@ namespace Hemline
             bool ready = false;
             Commands.Run(Path.Combine(python, "python.exe"), "-c \"" + test + "\"", 300, In(@"app.new\backend"), Starting.Environment(places), line => { Log("  " + line); ready |= line == "Ready"; }, () => Stopped);
             if (Stopped) throw new OperationCanceledException();
-            if (!ready) throw new PlainError("Everything is downloaded, but one part doesn't start on this PC. Restart the PC and try again. If it still doesn't work, the details say why.");
+            if (!ready) throw new PlainError("Everything downloaded, but part of Hemline won't start on this PC. Restart the PC and try again. If it still doesn't work, press Show details to see why.");
         }
 
         void CloseRunning()
         {
-            if (!Tray.Close(places)) throw new PlainError("Hemline is still open. Right-click the hanger by the clock, choose Close Hemline, then try again.");
+            if (!Tray.Close(places)) throw new PlainError("Hemline is still open. Right-click the hanger icon by the clock, choose Close Hemline, then try again.");
         }
 
         // While this file is there, the new folders are on trial: the old ones are kept, and Repair brings them back.
@@ -490,7 +490,7 @@ namespace Hemline
     /// </summary>
     static class Update
     {
-        const string Stopped = "failed\nThe update stopped halfway. Hemline still works as before. Try again.";
+        const string Stopped = "failed\nThe update didn't finish. Hemline still works as before. Try again.";
         public static string Package(Places places) { return Path.Combine(places.Data, "update", "app.zip"); }
         static string Note(Places places) { return Path.Combine(places.Data, "update.txt"); }
 
@@ -558,12 +558,12 @@ namespace Hemline
             string installed = Installer.Installed(places);
             if (Installer.IsNewer(installed, Installer.Version))
             {
-                Page(Look.Title("You have a newer one"), Look.Text("Version " + installed + " is on this PC, and this file brings version " + Installer.Version + ". There's nothing to do."), Look.Row(Look.Button("Open Hemline", true, () => { Process.Start(places.Exe); Close(); }), RemoveButton()));
+                Page(Look.Title("You already have a newer version"), Look.Text("This PC has version " + installed + ", and this file is version " + Installer.Version + ". There's nothing to install."), Look.Row(Look.Button("Open Hemline", true, () => { Process.Start(places.Exe); Close(); }), RemoveButton()));
                 return;
             }
             if (update)
             {
-                Page(Look.Title("Update Hemline"), Look.Text("This puts version " + Installer.Version + " on this PC. Your clothes, photos and settings stay as they are."), Look.Row(Look.Button("Update", true, Start), RemoveButton()));
+                Page(Look.Title("Update Hemline"), Look.Text("This updates Hemline to version " + Installer.Version + ". You'll keep your clothes, photos and settings."), Look.Row(Look.Button("Update", true, Start), RemoveButton()));
                 return;
             }
             var choice = new CheckBox { Text = "I want to use it on my phone too", Checked = phones, AutoSize = true, Font = new System.Drawing.Font("Segoe UI", 10.5f), ForeColor = Look.Ink, Margin = new Padding(6, 2, 0, 2) };
@@ -625,21 +625,21 @@ namespace Hemline
         {
             if (!update && phones)
             {
-                Page(Look.Title("Almost there"), Look.Text("Windows now asks whether Windows Command Processor may make changes. That lets your phone open Hemline at home. Choose Yes."));
+                Page(Look.Title("Almost there"), Look.Text("Windows will ask if Windows Command Processor can make changes. Choose Yes so your phone can open Hemline at home."));
                 Update();
                 places.Phones = Firewall.Open(places);
                 Activate();
             }
             Page(
                 Look.Title("Hemline is ready"),
-                Look.Text(update ? "Version " + Installer.Version + " is on this PC." : "Next time, open it with the hanger on your desktop."),
+                Look.Text(update ? "Version " + Installer.Version + " is on this PC." : "Next time, open it with the hanger icon on your desktop."),
                 Look.Button("Open Hemline", true, () => { Process.Start(places.Exe); Close(); }));
         }
 
         void Failed(Exception problem)
         {
-            string message = problem is PlainError ? problem.Message : "Something unexpected went wrong. Press Try again. If it happens again, the details say why.";
-            Page(Look.Title("That didn't work yet"), Look.Text(message), Look.Row(Look.Button("Try again", true, Start), Look.Button("Show details", false, () => Process.Start("notepad.exe", "\"" + places.SetupLog + "\""))));
+            string message = problem is PlainError ? problem.Message : "Something went wrong. Press Try again. If it keeps happening, press Show details to see why.";
+            Page(Look.Title("That didn't work"), Look.Text(message), Look.Row(Look.Button("Try again", true, Start), Look.Button("Show details", false, () => Process.Start("notepad.exe", "\"" + places.SetupLog + "\""))));
         }
     }
 }

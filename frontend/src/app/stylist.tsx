@@ -90,11 +90,11 @@ function FirstClothes({ missing }: { missing: ("top" | "bottom")[] }) {
         <BasicTile name="jeans" color="blue" className="mt-6 aspect-[3/4] p-3 md:mt-10 md:p-7" />
         <BasicTile name="sneakers" color="cream" className="aspect-[3/4] p-3 md:p-7" />
       </div>
-      <h2 className="mt-7 text-4xl leading-tight font-medium">{missing.length > 1 ? "Start with what you wore this week" : `One ${only} to go`}</h2>
-      <p className="mt-2 max-w-prose text-muted">{missing.length > 1 ? "A top and a bottom are enough for your first outfit. Five or six pieces make it fun." : `Add a ${only} and your first outfit is ready.`}</p>
+      <h2 className="mt-7 text-4xl leading-tight font-medium">{missing.length > 1 ? "Start with what you wore this week" : `You just need a ${only}`}</h2>
+      <p className="mt-2 max-w-prose text-muted">{missing.length > 1 ? "You need a top and a bottom for your first outfit. With five or six items, you'll have more to choose from." : `Add a ${only} and your first outfit is ready.`}</p>
       <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
         <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}><Camera className="size-5" aria-hidden /> Take photos</Link>
-        <Link href="/scan#basics" transitionTypes={["forward"]} className={buttonClass("secondary")}><Shirt className="size-5" aria-hidden /> Tap basics you own</Link>
+        <Link href="/scan#basics" transitionTypes={["forward"]} className={buttonClass("secondary")}><Shirt className="size-5" aria-hidden /> Start with basics</Link>
       </div>
       <FirstSteps className="mt-9 sm:max-w-xl" />
       <div className="mt-8 sm:max-w-xl"><PickOutfits /></div>
@@ -125,15 +125,15 @@ function Ideas({ items }: { items: Item[] }) {
         <Idea
           onClick={() => void pickLooks("", "", forgotten)}
           picture={<span className="stage block size-20 shrink-0 rounded-2xl p-2" style={cloth(forgotten.primaryColor)}><Garment item={forgotten} /></span>}
-          title={`Bring back your ${nameInText(forgotten)}`}
-          detail={`${lastWorn(forgotten.lastWornAt)}. Build a look around it.`}
+          title={`Wear your ${nameInText(forgotten)} again`}
+          detail={`${lastWorn(forgotten.lastWornAt)}. Get outfits with it.`}
         />
       )}
       <Idea
         href="/create"
         picture={<span className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent"><Dices className="size-8" strokeWidth={1.7} aria-hidden /></span>}
         title="Mix and match"
-        detail="Swipe through your clothes and put a look together yourself."
+        detail="Swipe through your clothes and make your own outfit."
       />
     </section>
   );
@@ -149,7 +149,7 @@ function PickOutfits() {
       href="/settings/style#pick"
       picture={<span className="flex shrink-0 gap-1" aria-hidden>{["w08", "m18"].map((id) => <Picture key={id} src={`/looks/${id}.webp`} alt="" className="h-20 w-[3.35rem] rounded-xl object-cover" />)}</span>}
       title="Which outfits do you like?"
-      detail="Tap your favorites for a minute, and your looks get more you."
+      detail="Tap your favorites so Hemline knows your style."
     />
   );
 }
@@ -260,9 +260,9 @@ function Choosing() {
       </div>
       <p role="status" className="mt-5 flex items-center gap-3.5 font-display text-[1.75rem] leading-tight font-medium">
         <Mark className="hanger sway w-11 text-accent" />
-        {around ? `Building looks around your ${nameInText(around)}` : "Looking through your closet"}
+        {around ? `Picking outfits with your ${nameInText(around)}` : "Looking through your closet"}
       </p>
-      <p className="mt-1.5 min-h-[1.5em] text-muted">{status?.aiReady && "Usually a few seconds. An AI on your own computer can take a few minutes."}</p>
+      <p className="mt-1.5 min-h-[1.5em] text-muted">{status?.aiReady && "This usually takes a few seconds, or a few minutes if the AI runs on your own computer."}</p>
     </section>
   );
 }
@@ -291,7 +291,7 @@ function Composer({ again = false, mood: last }: { again?: boolean; mood?: strin
       </div>
       {picking.around && !picking.busy && (
         <p className="mt-3 flex items-center gap-1 font-medium">
-          Around your {nameInText(picking.around)}
+          With your {nameInText(picking.around)}
           <button type="button" aria-label="Use any clothes instead" onClick={clearAround} className="flex size-11 items-center justify-center text-muted hover:text-ink"><X className="size-4" aria-hidden /></button>
         </p>
       )}
@@ -306,13 +306,13 @@ function Composer({ again = false, mood: last }: { again?: boolean; mood?: strin
           onKeyDown={(e) => e.key === "Enter" && go()}
         />
         <Button variant="primary" busy={picking.busy} icon={<WandSparkles className="size-4" aria-hidden />} onClick={go}>
-          {picking.busy ? "Choosing" : again ? "Choose new looks" : "Choose my looks"}
+          {picking.busy ? "Choosing" : again ? "Pick new outfits" : "Pick my outfits"}
         </Button>
       </div>
       {picking.error && <div className="mt-3"><Notice tone="bad">{picking.error}</Notice></div>}
       {status && !status.aiReady && (
         <p className="mt-4 text-sm text-muted">
-          The built-in stylist is choosing. <Link href="/settings/ai" transitionTypes={["forward"]} className="font-semibold text-accent underline underline-offset-4">Connect a free AI helper</Link> for picks that understand your plans.
+          Want outfits that suit your plans? <Link href="/settings/ai" transitionTypes={["forward"]} className="font-semibold text-accent underline underline-offset-4">Connect a free AI helper</Link>.
         </p>
       )}
     </section>

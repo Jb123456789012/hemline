@@ -44,7 +44,7 @@ function useFlatten(): Flatten {
       if (next.running || !asked.current) return;
       asked.current = false;
       if (next.error) fail(new Error(next.error));
-      else if (next.done > 0) notify(next.done === 1 ? "Item flattened" : `${next.done} items flattened`);
+      else if (next.done > 0) notify(next.done === 1 ? "Photo smoothed out" : `${next.done} photos smoothed out`);
     },
     [notify, fail],
   );

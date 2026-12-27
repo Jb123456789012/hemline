@@ -1,6 +1,6 @@
 "use client";
 
-import { Dices, LoaderCircle, Plus, Ruler, ScanText, Search, SlidersHorizontal, Sparkles, WashingMachine } from "lucide-react";
+import { Dices, LayoutGrid, LoaderCircle, Plus, Ruler, ScanText, Search, Shirt, SlidersHorizontal, Sparkles, WashingMachine } from "lucide-react";
 import Link from "next/link";
 import { addTransitionType, startTransition, useCallback, useEffect, useMemo, useState, ViewTransition, type CSSProperties, type ReactNode } from "react";
 import { cloth, Garment, itemName } from "@/components/garment";
@@ -18,15 +18,16 @@ import { put, useKept, useStore } from "@/lib/store";
 import { CAN_FLATTEN, CATEGORIES, SEASONS, WARMTH, type Category, type Item, type Outfit, type Season } from "@/lib/types";
 import { middle, valueOf } from "@/lib/value";
 import { Insights } from "./insights";
+import { Hanging } from "./hanging";
 import { Hook, Rail } from "./rail";
 
 type View = "items" | "looks" | "insights";
 
 const SORTS = {
   newest: "Newest first",
-  rested: "Longest unworn",
+  rested: "Not worn lately",
   most: "Most worn",
-  worth: "Worth the most",
+  worth: "Highest value",
   name: "Name",
 } as const;
 type Sort = keyof typeof SORTS;
@@ -41,6 +42,23 @@ const ORDER: Record<Sort, (a: Item, b: Item) => number> = {
 
 /** How many pieces come in on the rail. More than these don't fit on a screen. */
 const ON_SCREEN = 10;
+
+/** Whether this device shows the clothes on the rail, which it does until someone chooses the tiles. */
+const PLACE = "closet.tiles";
+function onRail(): boolean {
+  try {
+    return typeof window === "undefined" || localStorage.getItem(PLACE) !== "1";
+  } catch {
+    return true; // the browser keeps nothing
+  }
+}
+function keepOnRail(rail: boolean) {
+  try {
+    localStorage.setItem(PLACE, rail ? "0" : "1");
+  } catch {
+    // Then it lasts until the page is closed.
+  }
+}
 
 /** Lets the pieces that stay glide to their new places. */
 const rearrange = (change: () => void) =>
@@ -62,7 +80,7 @@ export function Closet() {
           value={view}
           onChange={setView}
           className="w-full sm:w-auto"
-          options={[{ value: "items", label: "Clothes" }, { value: "looks", label: "Looks" }, { value: "insights", label: "Insights" }]}
+          options={[{ value: "items", label: "Clothes" }, { value: "looks", label: "Outfits" }, { value: "insights", label: "Insights" }]}
         />
       </PageTitle>
       <Settled key={view}>{view === "looks" ? <SavedLooks /> : view === "insights" ? <Insights onShow={() => setView("items")} /> : <Clothes arriving={arriving} onArrived={settled} />}</Settled>
@@ -83,6 +101,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const [filtersOpen, setFiltersOpen] = useKept("closet.filters", false);
   const [washing, setWashing] = useKept("closet.washing", false);
   const [misfits, setMisfits] = useKept("closet.misfits", false);
+  const [hangs, setHangs] = useState(onRail);
   const [starting, setStarting] = useState(false);
   const { notify, fail } = useToast();
   const { data: status } = useStore("status");
@@ -120,7 +139,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   if (!items) return <Loading error={error} />;
   if (items.length === 0) {
     return (
-      <Empty title="An empty rail" text="Photograph a few favorites, or tap the basics you own.">
+      <Empty title="Your closet is empty" text="Add photos of your clothes, or start with some basics.">
         <Link href="/scan" transitionTypes={["back"]} className={buttonClass("primary")}>
           <Plus className="size-4" aria-hidden /> Add clothes
         </Link>
@@ -136,6 +155,9 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const filtered = Boolean(category) || washing || misfits || picked > 0 || search.trim() !== "";
   const atWork = flatten.running && flatten.status && !flatten.status.message ? flatten.status.currentId : null;
 
+  const note = (item: Item) =>
+    item.inWash ? "In the wash" : item.leftOut ? (item.fit === "no" ? "Doesn't fit right now" : "Might not fit well") : item.brand || (item.lastWornAt ? lastWorn(item.lastWornAt) : titleCase(item.primaryColor));
+
   async function flattenAll() {
     setStarting(true);
     await flatten.start(unflattened);
@@ -145,14 +167,14 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   async function readAll() {
     const result = await readPrints(unread);
     if (result?.error) fail(result.error);
-    else if (result) notify(result.found > 0 ? `Found words or a graphic on ${result.found} ${result.found === 1 ? "piece" : "pieces"}` : "No words or graphics on these");
+    else if (result) notify(result.found > 0 ? `Found words or a graphic on ${result.found} ${result.found === 1 ? "item" : "items"}` : "No words or graphics found");
   }
 
   async function allClean() {
     try {
       put("items", await api.allClean());
       setWashing(false);
-      notify(inWash === 1 ? "Back in the closet" : `${inWash} pieces back in the closet`);
+      notify(inWash === 1 ? "Marked as clean" : `${inWash} items marked as clean`);
     } catch (e) {
       fail(e);
     }
@@ -182,17 +204,20 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
       <div className="mt-2 mb-2 flex min-h-12 items-center gap-1">
         <span className="mr-auto min-w-0 text-muted" role="status">
           {flatten.running && flatten.status
-            ? flatten.status.message || `Flattening ${Math.min(flatten.status.done + 1, flatten.status.total)} of ${flatten.status.total}`
-            : `${shown.length} ${shown.length === 1 ? "piece" : "pieces"}`}
+            ? flatten.status.message || `Smoothing ${Math.min(flatten.status.done + 1, flatten.status.total)} of ${flatten.status.total}`
+            : `${shown.length} ${shown.length === 1 ? "item" : "items"}`}
         </span>
         {flatten.running && <Button variant="quiet" className="px-3.5" onClick={flatten.stop}>Stop</Button>}
-        {washing && inWash > 0 && <Button variant="quiet" className="px-3.5" onClick={() => void allClean()}>All clean</Button>}
+        {washing && inWash > 0 && <Button variant="quiet" className="px-3.5" onClick={() => void allClean()}>Mark all clean</Button>}
         {filtered && <Button variant="quiet" className="px-3.5" onClick={() => rearrange(clearFilters)}>Clear</Button>}
         {!flatten.running && unflattened.length > 0 && (
-          <Button variant="quiet" className="px-3.5" busy={starting} title="Straighten these photos into neat flat lays" icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void flattenAll()}>
-            Flatten {unflattened.length}
+          <Button variant="quiet" className="px-3.5" busy={starting} title="Straighten these photos and smooth out the creases" icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void flattenAll()}>
+            Smooth out {unflattened.length}
           </Button>
         )}
+        <Button variant="quiet" className="px-3" aria-label={hangs ? "Show as tiles" : "Show on the rail"} title={hangs ? "Show as tiles" : "Show on the rail"} onClick={() => { keepOnRail(!hangs); setHangs(!hangs); }}>
+          {hangs ? <LayoutGrid className="size-4.5" aria-hidden /> : <Shirt className="size-4.5" aria-hidden />}
+        </Button>
         <Button variant="quiet" className="-mr-2 px-3.5" aria-expanded={filtersOpen} aria-controls="filters" icon={<SlidersHorizontal className="size-4" aria-hidden />} onClick={() => setFiltersOpen(!filtersOpen)}>
           Find{picked > 0 ? ` (${picked})` : ""}
         </Button>
@@ -227,25 +252,27 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
           <p role="status" className="min-w-48 flex-1 text-sm text-muted">
             {reading.running
               ? `Reading ${reading.done + 1} of ${reading.total}`
-              : `${unread.length} ${unread.length === 1 ? "piece hasn't" : "pieces haven't"} been checked for printed words yet, so search can't find those.`}
+              : `${unread.length} ${unread.length === 1 ? "item hasn't" : "items haven't"} been checked for printed words yet, so searching for those words won't find everything.`}
           </p>
-          {reading.running ? <Button variant="quiet" onClick={stopReading}>Stop</Button> : <Button icon={<ScanText className="size-4" aria-hidden />} onClick={() => void readAll()}>Read them</Button>}
+          {reading.running ? <Button variant="quiet" onClick={stopReading}>Stop</Button> : <Button icon={<ScanText className="size-4" aria-hidden />} onClick={() => void readAll()}>Check them</Button>}
         </div>
       )}
       {hidden > 0 && shown.length > 0 && (picked > 0 || search.trim() !== "") && (
         <p className="appear -mt-2 mb-4 text-sm text-muted">
-          {hidden === 1 ? "1 more matches, but doesn't fit right now." : `${hidden} more match, but don't fit right now.`}{" "}
+          {hidden === 1 ? "1 more match doesn't fit right now." : `${hidden} more matches don't fit right now.`}{" "}
           <button type="button" className="min-h-11 font-semibold text-accent underline underline-offset-4" onClick={() => rearrange(() => setMisfits(true))}>Show {hidden === 1 ? "it" : "them"}</button>
         </p>
       )}
       {shown.length === 0 && hidden > 0 ? (
-        <Empty title="Nothing here fits right now" text={`${hidden === 1 ? "1 piece matches, but is" : `${hidden} pieces match, but are`} left out because of the size.`}>
+        <Empty title="Nothing here fits right now" text={`${hidden === 1 ? "1 item matches, but it's" : `${hidden} items match, but they're`} hidden because of the fit.`}>
           <Button onClick={() => rearrange(() => setMisfits(true))}>Show {hidden === 1 ? "it" : "them"}</Button>
         </Empty>
       ) : shown.length === 0 ? (
-        <Empty title="Nothing matches" text="Try fewer words or filters.">
+        <Empty title="No matches" text="Try fewer words, or remove a filter.">
           <Button onClick={() => rearrange(clearFilters)}>Show everything</Button>
         </Empty>
+      ) : hangs ? (
+        <Hanging items={shown} note={note} atWork={atWork ?? null} arriving={arriving} onScreen={ON_SCREEN} />
       ) : (
         <>
         <Rail />
@@ -268,12 +295,12 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
                       )}
                       {atWork === item.id && (
                         <span className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[0.8125rem] font-semibold text-[#5c1226]">
-                          <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> Flattening
+                          <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> Smoothing
                         </span>
                       )}
                     </span>
                     <span className="mt-2.5 block truncate px-1 font-semibold">{itemName(item)}</span>
-                    <span className="block truncate px-1 text-sm text-muted">{item.inWash ? "In the wash" : item.leftOut ? (item.fit === "no" ? "Doesn't fit right now" : "Might not fit well") : item.brand || (item.lastWornAt ? lastWorn(item.lastWornAt) : titleCase(item.primaryColor))}</span>
+                    <span className="block truncate px-1 text-sm text-muted">{note(item)}</span>
                   </button>
                 </li>
               </ViewTransition>
@@ -306,7 +333,7 @@ function SavedLooks() {
     </Link>
   );
   if (data.length === 0) {
-    return <Empty title="No saved looks yet" text="Put one together yourself, or tap the heart on one you're shown.">{mix}</Empty>;
+    return <Empty title="No saved outfits yet" text="Make one yourself, or tap the heart on an outfit you like.">{mix}</Empty>;
   }
   const later = data.filter((look) => look.items.some((item) => item.leftOut));
   const now = data.filter((look) => !later.includes(look));
@@ -321,8 +348,8 @@ function SavedLooks() {
       {grid(now)}
       {later.length > 0 && (
         <section className={now.length > 0 ? "mt-14" : ""}>
-          <h2 className="text-2xl font-medium">For another time</h2>
-          <p className="mt-1 mb-5 text-muted">Something in {later.length === 1 ? "this look" : "each of these"} doesn&apos;t fit right now.</p>
+          <h2 className="text-2xl font-medium">Outfits that don&apos;t fit right now</h2>
+          <p className="mt-1 mb-5 text-muted">Something in {later.length === 1 ? "this outfit" : "each of these outfits"} doesn&apos;t fit right now.</p>
           {grid(later)}
         </section>
       )}

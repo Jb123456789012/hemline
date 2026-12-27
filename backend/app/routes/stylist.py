@@ -83,7 +83,7 @@ async def generate(
     taste = styling.taste_of(session, person_id)
     choice = await styling.choose(ai, settings_store.load(), items, snapshot, body.mood, note, taste, chosen)
     if not choice.looks:
-        raise HTTPException(409, "There is nothing in your closet to wear with it yet.")
+        raise HTTPException(409, "You don't have anything to wear with that yet.")
     outfits = [
         Outfit(
             person_id=person_id,
@@ -138,7 +138,7 @@ def find_outfit(session: Session, outfit_id: int, person_id: int) -> Outfit:
 def _name(items: list[ClothingItem]) -> str:
     core = [i for i in items if i.category in ("top", "bottom")] or items
     colors = list(dict.fromkeys(i.primary_color.title() for i in core if i.primary_color))
-    return " and ".join(colors[:2]) or "My look"
+    return " and ".join(colors[:2]) or "My outfit"
 
 
 @router.post("/outfits", status_code=201)
@@ -171,7 +171,7 @@ async def suggest(body: SuggestRequest, request: Request, session: Db, person_id
     stylist = Stylist(await _weather_if_known(request), "", "", taste)
     looks = stylist.looks(items, 1, locked, used=Counter(body.current_ids))
     if not looks:
-        raise HTTPException(409, "There is nothing else to go with these yet.")
+        raise HTTPException(409, "You don't have anything else to go with these yet.")
     return looks[0].ids
 
 

@@ -145,7 +145,7 @@ namespace Hemline
                 if (e.Data == null) return;
                 lock (log) if (log.BaseStream != null) log.WriteLine(e.Data);
                 if (e.Data == "Hemline is running." || e.Data.StartsWith("Hemline is already running")) OnScreen(() => { if (process == server) Ready(); });
-                else if (e.Data.StartsWith("Port ")) problem = "Another program is in the way, because it uses the same address on this PC. Restart the PC, then open Hemline first.";
+                else if (e.Data.StartsWith("Port ")) problem = "Another program is using the same address as Hemline on this PC. Restart the PC, then open Hemline before anything else.";
             };
             process.OutputDataReceived += hear;
             process.ErrorDataReceived += hear;
@@ -284,7 +284,7 @@ namespace Hemline
             var window = new Window("Hemline");
             window.Page(
                 Look.Title("Use it on your phone"),
-                Look.Text("Windows now asks whether Windows Command Processor may make changes. That lets phones on your own Wi-Fi open Hemline. Choose Yes."),
+                Look.Text("Windows will ask if Windows Command Processor can make changes. Choose Yes so phones on your Wi-Fi can open Hemline."),
                 Look.Row(Look.Button("Continue", true, () => { bool open = Firewall.Open(places); window.Close(); if (open) SetPhones(true); }), Look.Button("Not now", false, window.Close)));
             window.FormClosed += (_, __) => asking = false;
             window.TopMost = true;
@@ -302,7 +302,7 @@ namespace Hemline
         void RemovePassword()
         {
             if (update != null) return;
-            if (MessageBox.Show("This removes the password that everyone uses to open Hemline. Your clothes and photos stay. You can set a new one in the app, under You.", "Hemline", MessageBoxButtons.OKCancel, MessageBoxIcon.None) != DialogResult.OK) return;
+            if (MessageBox.Show("This removes the password everyone uses to open Hemline. You'll keep your clothes and photos. You can set a new password in the app, under You.", "Hemline", MessageBoxButtons.OKCancel, MessageBoxIcon.None) != DialogResult.OK) return;
             EndServer();
             bool worked = Commands.Run(places.Python, "-m app.access", 60, Path.Combine(places.App, "backend"), Starting.Environment(places)) == 0;
             wanted = true;

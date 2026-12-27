@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.18",
+    "date": "2026-12-27",
+    "changes": [
+      "Your clothes hang on a rail in the Closet, with shoes and accessories on shelves. Use the button next to Find to switch to tiles",
+      "Clothes are shown at about the same size, so small photos don't look tiny",
+      "Simpler wording everywhere. Looks are now called outfits, and Flatten is now Smooth out"
+    ]
+  },
+  {
     "version": "1.17",
     "date": "2026-12-27",
     "changes": [

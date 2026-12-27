@@ -513,8 +513,11 @@ def _client(taste: Taste) -> str:
 
 _STYLIST = "You are a thoughtful personal stylist. You only use clothes the client already owns.\n"
 _LOOK_FIELDS = (
-    "Each has name (2-4 words), itemIds (integer ids from the inventory) and reasoning "
-    "(2 sentences spoken to the client, on why it suits the weather, the mood and the colors).\n"
+    "Each has name (2-4 plain words, such as \"Navy Sweater and Jeans\"), itemIds (integer ids from the inventory) and reasoning "
+    "(2 short sentences spoken to the client, on why it suits the weather, the mood and the colors).\n"
+    "Write the way a friend would say it, in simple, everyday words, and mention the actual clothes. "
+    "No fashion-magazine language, metaphors, slogans or exclamation marks, and no words such as effortless, elevate, "
+    "timeless, chic, vibe, statement, palette or versatile.\n"
 )
 _RULES = (
     "Rules:\n"

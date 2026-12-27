@@ -20,7 +20,7 @@ const city = (trip: Trip) => trip.place.split(",")[0] ?? trip.place;
 function countdown(trip: Trip): string {
   const days = daysUntil(trip.startDay);
   if (daysUntil(trip.endDay) < 0) return "Past trip";
-  if (days <= 0) return "Under way";
+  if (days <= 0) return "Happening now";
   return days === 1 ? "Tomorrow" : `In ${days} days`;
 }
 
@@ -42,8 +42,8 @@ export function Trips() {
     <>
       {trips.length === 0 ? (
         <div className="stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("tan")}>
-          <h2 className="text-3xl font-medium">Pack without the pile</h2>
-          <p className="mx-auto mt-2 mb-6 max-w-sm text-pretty">Say where and when. You get a look for each day, from as few pieces as possible, and a list to tick off while you pack.</p>
+          <h2 className="text-3xl font-medium">Going somewhere?</h2>
+          <p className="mx-auto mt-2 mb-6 max-w-sm text-pretty">Enter where you&apos;re going and when. You&apos;ll get an outfit for each day, using as few clothes as possible, and a packing list.</p>
           {add}
         </div>
       ) : (
@@ -60,7 +60,7 @@ export function Trips() {
                       <span className="truncate font-display text-3xl font-medium">{city(trip)}</span>
                       <span className="shrink-0 text-sm font-semibold">{countdown(trip)}</span>
                     </span>
-                    <span className="mt-1 block text-sm">{dateRange(trip.startDay, trip.endDay)}, {trip.items.length} pieces</span>
+                    <span className="mt-1 block text-sm">{dateRange(trip.startDay, trip.endDay)}, {trip.items.length} items</span>
                     <span className="mt-4 flex h-24 gap-2">
                       {trip.items.slice(0, 5).map((item) => <span key={item.id} className="min-w-0 flex-1"><Garment item={item} /></span>)}
                     </span>
@@ -139,11 +139,11 @@ function NewTrip({ onClose, onAdded }: { onClose: () => void; onAdded: (trip: Tr
             <input type="date" required min={start || today} max={start ? dayKey(addDays(fromKey(start), 20)) : undefined} value={end} onChange={(e) => setEnd(e.target.value)} className={DATE} />
           </Field>
         </div>
-        <Field label="What will you be doing?" hint="Leave it empty if you don't know yet.">
+        <Field label="What will you be doing?" hint="You can leave this blank.">
           <input value={note} maxLength={200} placeholder="Beach days, one nice dinner" onChange={(e) => setNote(e.target.value)} className={inputClass} />
         </Field>
         {error && <Notice tone="bad">{error}</Notice>}
-        <Button type="submit" variant="primary" className="w-full" busy={busy} disabled={!place || !start || !end}>{busy ? "Checking the weather and packing" : "Pack for me"}</Button>
+        <Button type="submit" variant="primary" className="w-full" busy={busy} disabled={!place || !start || !end}>{busy ? "Checking the weather and packing" : "Plan my trip"}</Button>
       </form>
     </Sheet>
   );
@@ -218,12 +218,12 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
               <span className="stage relative block aspect-[4/5] overflow-hidden rounded-3xl transition-transform duration-300 group-active:scale-[0.97]" style={cloth(entry.look ? lookColor(entry.look) : "")}>
                 {entry.look && <FlatLay key={entry.look.id} outfit={entry.look} still />}
               </span>
-              <span className="mt-1.5 block truncate px-1 text-sm text-muted">{entry.look?.name ?? "No look"}</span>
+              <span className="mt-1.5 block truncate px-1 text-sm text-muted">{entry.look?.name ?? "No outfit"}</span>
             </button>
           </li>
         ))}
       </ul>
-      {guessed && !over && <p className="mt-3 text-sm text-muted">&ldquo;About&rdquo; means last year&apos;s weather on that date. The forecast takes over when it reaches your trip.</p>}
+      {guessed && !over && <p className="mt-3 text-sm text-muted">&ldquo;About&rdquo; means it&apos;s based on last year&apos;s weather. You&apos;ll see the real forecast closer to your trip.</p>}
 
       <div className="mt-8 flex items-baseline justify-between gap-3">
         <h3 className="text-2xl font-medium">Packing list</h3>
@@ -263,7 +263,7 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
       <div className="mt-8 border-t border-line pt-4">
         {removing ? (
           <div className="flex flex-wrap items-center gap-2">
-            <p className="mr-auto font-medium">Delete this trip and its looks?</p>
+            <p className="mr-auto font-medium">Delete this trip and its outfits?</p>
             <Button variant="danger" busy={busy} onClick={() => void remove()}>Delete</Button>
             <Button onClick={() => setRemoving(false)}>Keep it</Button>
           </div>

@@ -85,7 +85,7 @@ def _check(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
         raise BackupError("That backup is from a newer version of the app. Update this one first.")
     entries = [e for e in archive.infolist() if e.filename not in ("backup.json", "wardrobe.db") and not e.is_dir()]
     if not all(_PICTURE.fullmatch(e.filename) for e in entries):
-        raise BackupError("That backup has files in it that don't belong there.")
+        raise BackupError("That backup has files in it that aren't from Hemline.")
     if sum(e.file_size for e in archive.infolist()) + 200_000_000 > shutil.disk_usage(config.DATA_DIR).free:
         raise BackupError(NO_ROOM)
     return entries
@@ -102,7 +102,7 @@ def _open_database(path: Path) -> None:
     except BackupError:
         raise
     except Exception as exc:
-        raise BackupError("The wardrobe in that backup can't be read.") from exc
+        raise BackupError("The clothes in that backup can't be read.") from exc
     finally:
         old.dispose()
 
@@ -128,7 +128,7 @@ def receive(upload: str | None, start: int, data: bytes) -> str:
         _upload_path(upload).touch()
     path = _upload_path(upload)
     if not path.exists() or path.stat().st_size != start:
-        raise BackupError("The backup didn't arrive in one piece. Choose it again.")
+        raise BackupError("The backup didn't finish uploading. Choose it again.")
     if len(data) + 200_000_000 > shutil.disk_usage(BACKUPS_DIR).free:
         path.unlink()
         raise BackupError(NO_ROOM)
@@ -184,7 +184,7 @@ def _replace_tables(database: Path) -> None:
             live.execute("COMMIT")
         except sqlite3.Error as exc:
             live.execute("ROLLBACK")
-            raise BackupError("The backup couldn't be put back. Nothing has changed.") from exc
+            raise BackupError("The backup couldn't be restored. Nothing has changed.") from exc
         finally:
             live.execute("DETACH DATABASE saved")
 

@@ -10,48 +10,48 @@ export interface Care {
   tip?: string;
 }
 
-const KNIT = { dry: "Roll it in a towel, then dry it flat. Never hang it wet.", keep: "Fold it. Hangers stretch the shoulders." };
+const KNIT = { dry: "Roll it in a towel to press out the water, then dry it flat. Don't hang it wet.", keep: "Fold it. Hangers can stretch the shoulders." };
 
 const MATERIAL: Record<Material, Care> = {
-  cashmere: { title: "Cashmere", wash: "By hand in cool water with wool wash, after every three to five wears.", ...KNIT, tip: "Pills are normal. Take them off with a cashmere comb, and store it clean, because moths go for worn wool." },
-  wool: { title: "Wool", wash: "Seldom. Air it overnight, and wash by hand or on the wool cycle, cool.", ...KNIT, tip: "Store it clean, with cedar or lavender against moths." },
-  silk: { title: "Silk", wash: "By hand in cool water with a gentle detergent, or dry clean.", dry: "Out of the sun, on a towel or a padded hanger. Don't wring it.", keep: "On a padded hanger, away from light.", tip: "Let perfume and deodorant dry before you put it on. They stain silk." },
-  leather: { title: "Leather", wash: "Never in the machine. Wipe it with a damp cloth.", dry: "In the air, away from heaters and sun.", keep: "On a wide hanger, with room around it. Not in plastic.", tip: "Use leather conditioner once or twice a year so it doesn't crack." },
-  suede: { title: "Suede", wash: "Never in water. Brush it with a suede brush, in one direction.", dry: "If it gets wet, blot it and let it dry by itself.", keep: "In a cloth bag, away from light.", tip: "A protector spray before the first wear keeps rain and stains out." },
-  "faux leather": { title: "Faux leather", wash: "Wipe it with a damp cloth and mild soap.", dry: "In the air. Heat makes it crack.", keep: "On a hanger, not folded, because creases stay." },
-  velvet: { title: "Velvet", wash: "Usually dry clean. Check the label first.", dry: "Hanging, without anything pressing on it.", keep: "On a hanger, because folds crush the pile.", tip: "Steam it from the inside instead of ironing." },
-  down: { title: "Down", wash: "Once or twice a season, on gentle and cool, with down detergent.", dry: "In the dryer on low with two clean tennis balls, until no clumps are left.", keep: "Hanging loose. Squashed down loses its warmth.", tip: "Leave out fabric softener." },
-  fleece: { title: "Fleece", wash: "Cool and inside out, without fabric softener.", dry: "In the air, or on low.", keep: "Folded.", tip: "Never iron it. It melts." },
-  linen: { title: "Linen", wash: "Cool or warm on gentle, with room in the drum.", dry: "Hang it while damp and smooth it by hand.", keep: "On a hanger.", tip: "Iron it slightly damp, or enjoy the creases." },
-  denim: { title: "Denim", wash: "Seldom, cold and inside out, so the color stays.", dry: "In the air. The dryer shrinks it and wears out the stretch.", keep: "Folded or hung by the waistband.", tip: "Wash dark denim by itself the first few times." },
-  viscose: { title: "Viscose", wash: "Cool, on delicate. It is weak when wet, so don't wring it.", dry: "Flat or on a hanger, never in the dryer.", keep: "On a hanger.", tip: "It can shrink in warm water." },
-  satin: { title: "Satin", wash: "Cool, on delicate and in a mesh bag, or dry clean if the label says so.", dry: "On a hanger, out of the sun.", keep: "On a padded hanger.", tip: "Iron it on the inside, on low." },
-  lace: { title: "Lace", wash: "By hand, or on delicate in a mesh bag.", dry: "Flat on a towel.", keep: "Folded, away from zippers and hooks." },
-  corduroy: { title: "Corduroy", wash: "Cool and inside out, so the ridges stay.", dry: "In the air. Smooth the ridges while it's damp.", keep: "On a hanger.", tip: "Steam it instead of ironing it flat." },
-  cotton: { title: "Cotton", wash: "Cool or warm with similar colors, inside out if it has a print.", dry: "On a line or on low. High heat shrinks it.", keep: "Fold knits, and hang shirts." },
-  synthetic: { title: "Synthetics", wash: "Cool, on gentle, without fabric softener.", dry: "In the air. It dries fast, and high heat damages it.", keep: "Folded or on a hanger." },
+  cashmere: { title: "Cashmere", wash: "Wash by hand in cool water with wool detergent, every three to five wears.", ...KNIT, tip: "Pilling is normal. Use a cashmere comb to remove it. Wash it before you store it, because moths like worn wool." },
+  wool: { title: "Wool", wash: "Wool rarely needs washing. Air it out overnight, or wash it cool by hand or on the wool cycle.", ...KNIT, tip: "Store it clean, with cedar or lavender to keep moths away." },
+  silk: { title: "Silk", wash: "Wash by hand in cool water with a gentle detergent, or have it dry cleaned.", dry: "Lay it on a towel or use a padded hanger, out of the sun. Don't wring it.", keep: "Use a padded hanger and keep it out of the light.", tip: "Let perfume and deodorant dry before you put it on. They can stain silk." },
+  leather: { title: "Leather", wash: "Don't machine wash it. Wipe it with a damp cloth.", dry: "Let it air dry, away from heaters and sun.", keep: "Use a wide hanger and give it some space. Don't store it in plastic.", tip: "Use leather conditioner once or twice a year to keep it from cracking." },
+  suede: { title: "Suede", wash: "Don't use water. Brush it in one direction with a suede brush.", dry: "If it gets wet, blot it and let it air dry.", keep: "Keep it in a cloth bag, out of the light.", tip: "Use a protector spray before you first wear it, to help with rain and stains." },
+  "faux leather": { title: "Faux leather", wash: "Wipe it with a damp cloth and mild soap.", dry: "Let it air dry. Heat can crack it.", keep: "Hang it up. Creases from folding don't come out." },
+  velvet: { title: "Velvet", wash: "Velvet usually needs dry cleaning. Check the label first.", dry: "Hang it up, with nothing pressing against it.", keep: "Hang it up. Folding leaves marks.", tip: "Steam it from the inside instead of ironing it." },
+  down: { title: "Down", wash: "Wash once or twice a season on a cool, gentle cycle with down detergent.", dry: "Tumble dry on low with two clean tennis balls until there are no clumps.", keep: "Hang it loosely. Down that stays squashed is less warm.", tip: "Don't use fabric softener." },
+  fleece: { title: "Fleece", wash: "Wash cool and inside out, without fabric softener.", dry: "Air dry, or tumble dry on low.", keep: "Fold it.", tip: "Don't iron it. It can melt." },
+  linen: { title: "Linen", wash: "Wash cool or warm on a gentle cycle. Don't overfill the machine.", dry: "Hang it up damp and smooth it out by hand.", keep: "Hang it up.", tip: "Iron it while it's still a little damp." },
+  denim: { title: "Denim", wash: "Wash it cold and inside out, and not too often, so it keeps its color.", dry: "Air dry. The dryer can shrink it and wear out the stretch.", keep: "Fold it, or hang it by the waistband.", tip: "Wash dark denim separately the first few times." },
+  viscose: { title: "Viscose", wash: "Wash cool on a delicate cycle. Don't wring it, because it's weak when wet.", dry: "Dry it flat or on a hanger. Don't use the dryer.", keep: "Hang it up.", tip: "It can shrink in warm water." },
+  satin: { title: "Satin", wash: "Wash cool on a delicate cycle in a mesh bag, or dry clean if the label says so.", dry: "Hang it up, out of the sun.", keep: "Use a padded hanger.", tip: "Iron it inside out on low." },
+  lace: { title: "Lace", wash: "Wash by hand, or in a mesh bag on a delicate cycle.", dry: "Dry it flat on a towel.", keep: "Fold it, and keep it away from zippers and hooks." },
+  corduroy: { title: "Corduroy", wash: "Wash cool and inside out to protect the ridges.", dry: "Air dry, and smooth out the ridges while it's damp.", keep: "Hang it up.", tip: "Steam it. Ironing can flatten the ridges." },
+  cotton: { title: "Cotton", wash: "Wash cool or warm with similar colors. Turn prints inside out.", dry: "Hang it to dry, or tumble dry on low. High heat can shrink it.", keep: "Fold T-shirts and knits. Hang shirts." },
+  synthetic: { title: "Synthetics", wash: "Wash cool on a gentle cycle, without fabric softener.", dry: "Air dry. It dries fast, and high heat can damage it.", keep: "Fold it or hang it up." },
 };
 
 /** Where what it is says more than what it is made of. */
 const KIND: [RegExp, Care][] = [
-  [/watch/, { title: "Watch", wash: "Wipe the case and band with a soft, dry cloth.", dry: "Dry the band after sweat or rain.", keep: "Apart from other metal, so nothing scratches it.", tip: "Take it off for the shower. Steam gets past most seals." }],
-  [/sunglasses|glasses/, { title: "Glasses", wash: "Lukewarm water and a drop of dish soap.", dry: "With a microfiber cloth. Shirts and paper scratch.", keep: "In a hard case, never in a hot car." }],
-  [/necklace|bracelet|earring|\bring\b|jewel/, { title: "Jewelry", wash: "Wipe it with a soft cloth after wearing.", dry: "Completely, before you put it away.", keep: "Each piece on its own, so chains don't tangle.", tip: "Put it on last, after perfume and lotion." }],
-  [/\bcap\b|baseball|\bhat\b|visor/, { title: "Hats and caps", wash: "Spot clean by hand with cool, soapy water. A machine bends the brim.", dry: "In the air, over a bowl to keep its shape.", keep: "On a shelf or hook, with nothing on top." }],
-  [/\bbelt\b/, { title: "Belts", wash: "Wipe it with a damp cloth.", dry: "In the air, away from heat.", keep: "Hanging or loosely rolled." }],
-  [/\btie\b/, { title: "Ties", wash: "Spot clean, or take it to a dry cleaner that knows ties.", dry: "In the air.", keep: "Untie it after wearing, then hang or roll it.", tip: "Hang it in a steamy bathroom to get creases out." }],
-  [/workout|running (tee|top|shirt|shorts)|legging|jogger|track (pants|jacket)|sports bra/, { title: "Activewear", wash: "Soon after wearing, cool and inside out, without fabric softener.", dry: "In the air. Heat wears out the stretch.", keep: "Folded.", tip: "Softener clogs the fabric, and then it holds on to smells." }],
-  [/rain ?(jacket|coat)|windbreaker|shell/, { title: "Rainwear", wash: "Cool, on gentle, with a detergent for rainwear.", dry: "In the air. Many labels allow low heat, which helps water bead off again.", keep: "On a hanger, dry.", tip: "When water stops beading, wash in a new water repellent." }],
-  [/puffer|padded|quilted/, { title: "Padded clothes", wash: "Once or twice a season, on gentle and cool.", dry: "On low with two clean tennis balls, so the filling doesn't clump.", keep: "Hanging loose, not squashed." }],
-  [/blazer|suit|dress pants|overcoat|trench|tuxedo|sport coat/, { title: "Tailoring", wash: "Seldom. Brush it, air it, and dry clean it when it needs it.", dry: "On a wide hanger, in the air.", keep: "On a shaped hanger, with empty pockets.", tip: "Give it a day of rest between wears, so creases fall out." }],
-  [/sweater|cardigan|pullover|knit/, { title: "Knitwear", wash: "Cool, by hand or on delicate, in a mesh bag.", ...KNIT }],
+  [/watch/, { title: "Watches", wash: "Wipe the case and band with a soft, dry cloth.", dry: "Dry the band after sweat or rain.", keep: "Keep it away from other metal so it doesn't get scratched.", tip: "Take it off before you shower. Steam can get past most seals." }],
+  [/sunglasses|glasses/, { title: "Glasses", wash: "Use lukewarm water and a drop of dish soap.", dry: "Use a microfiber cloth. Shirts and paper towels can scratch.", keep: "Keep them in a hard case, and don't leave them in a hot car." }],
+  [/necklace|bracelet|earring|\bring\b|jewel/, { title: "Jewelry", wash: "Wipe it with a soft cloth after you wear it.", dry: "Make sure it's completely dry before you put it away.", keep: "Store each one separately so chains don't tangle.", tip: "Put it on last, after perfume and lotion." }],
+  [/\bcap\b|baseball|\bhat\b|visor/, { title: "Hats and caps", wash: "Spot clean by hand with cool, soapy water. A washing machine can bend the brim.", dry: "Air dry it over a bowl to keep its shape.", keep: "Keep it on a shelf or hook, with nothing on top." }],
+  [/\bbelt\b/, { title: "Belts", wash: "Wipe it with a damp cloth.", dry: "Let it air dry, away from heat.", keep: "Hang it up or roll it loosely." }],
+  [/\btie\b/, { title: "Ties", wash: "Spot clean it, or take it to a dry cleaner who does ties.", dry: "Let it air dry.", keep: "Untie it after you wear it, then hang it up or roll it.", tip: "Hang it in a steamy bathroom to get creases out." }],
+  [/workout|running (tee|top|shirt|shorts)|legging|jogger|track (pants|jacket)|sports bra/, { title: "Activewear", wash: "Wash it soon after you wear it, cool and inside out, without fabric softener.", dry: "Air dry. Heat wears out the stretch.", keep: "Fold it.", tip: "Fabric softener builds up in the fabric and traps smells." }],
+  [/rain ?(jacket|coat)|windbreaker|shell/, { title: "Rainwear", wash: "Wash cool on a gentle cycle, with a detergent made for rainwear.", dry: "Air dry. If the label allows low heat, that helps it repel water again.", keep: "Make sure it's dry, then hang it up.", tip: "If water stops beading on it, use a wash-in water repellent." }],
+  [/puffer|padded|quilted/, { title: "Padded clothes", wash: "Wash once or twice a season on a cool, gentle cycle.", dry: "Tumble dry on low with two clean tennis balls so the filling doesn't clump.", keep: "Hang it loosely so it doesn't get squashed." }],
+  [/blazer|suit|dress pants|overcoat|trench|tuxedo|sport coat/, { title: "Tailored clothes", wash: "Brush it and air it out. Dry clean it only when it needs it.", dry: "Let it air dry on a wide hanger.", keep: "Empty the pockets and use a shaped hanger.", tip: "Give it a day off between wears so the creases can drop out." }],
+  [/sweater|cardigan|pullover|knit/, { title: "Knitwear", wash: "Wash cool by hand, or in a mesh bag on a delicate cycle.", ...KNIT }],
 ];
 
 const SHOES: Partial<Record<Material, Care>> = {
-  leather: { title: "Leather shoes", wash: "Wipe off dirt with a damp cloth, then polish or condition them.", dry: "In the air with paper inside, never on a heater.", keep: "On shoe trees, which keep their shape.", tip: "Give them a day of rest between wears." },
-  suede: { title: "Suede shoes", wash: "Dry brush them. Rub marks with a suede eraser.", dry: "In the air with paper inside.", keep: "In a cloth bag, with paper inside.", tip: "Use a protector spray before the first wear." },
+  leather: { title: "Leather shoes", wash: "Wipe off dirt with a damp cloth, then polish or condition them.", dry: "Stuff them with paper and let them air dry. Don't put them on a heater.", keep: "Use shoe trees to help them keep their shape.", tip: "Give them a day off between wears." },
+  suede: { title: "Suede shoes", wash: "Brush them dry, and use a suede eraser on marks.", dry: "Stuff them with paper and let them air dry.", keep: "Stuff them with paper and keep them in a cloth bag.", tip: "Use a protector spray before you first wear them." },
 };
-const SHOE: Care = { title: "Shoes", wash: "Brush off dirt, then use a soft brush with mild soapy water. Wash laces apart.", dry: "In the air with paper inside. Heat loosens the glue.", keep: "Somewhere dry, not stacked.", tip: "Two pairs in turn last longer than one worn every day." };
+const SHOE: Care = { title: "Shoes", wash: "Brush off dirt, then use a soft brush and mild soapy water. Wash the laces separately.", dry: "Stuff them with paper and let them air dry. Heat can loosen the glue.", keep: "Keep them somewhere dry, and don't stack them.", tip: "Shoes last longer if you don't wear the same pair every day." };
 
 /** How to look after an item, or null when there is too little to go on. */
 export function careFor(item: Item): Care | null {

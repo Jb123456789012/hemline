@@ -104,7 +104,7 @@ function WearScene() {
         <Heart key={String(saved)} className={`appear size-5 ${saved ? "fill-current" : ""}`} aria-hidden />
       </button>
       <div className="absolute inset-x-4 bottom-3 flex items-center justify-between gap-3 pl-1 md:bottom-4">
-        <p role="status" className="text-sm font-semibold text-[#5c1226]">{saved && worn ? "Just like that" : saved || worn ? "And the other one" : "Try both buttons"}</p>
+        <p role="status" className="text-sm font-semibold text-[#5c1226]">{saved && worn ? "That's it" : saved || worn ? "Now try the other one" : "Try both buttons"}</p>
         <Button variant="primary" aria-pressed={worn} className="min-w-38 bg-[#5c1226]! text-white!" icon={worn ? <Check className="size-4" aria-hidden /> : undefined} onClick={() => setWorn(!worn)}>{worn ? "Worn today" : "Wear today"}</Button>
       </div>
     </div>
@@ -164,36 +164,36 @@ export function TourPage() {
   const chapters: Chapter[] = [
     {
       title: "Scan it.",
-      text: "Lay a piece flat and take a photo. The background disappears by itself.",
-      tip: "The free AI helper adds type, color and brand. In a hurry? Tap basics you own.",
+      text: "Lay an item flat and take a photo. Hemline removes the background for you.",
+      tip: "The free AI helper fills in the type, color and brand. No time for photos? Start with basics.",
       where: { icon: CirclePlus, label: "Add" },
       scene: (on) => <ScanScene on={on} />,
     },
     {
       title: "Plan it.",
-      text: "Get looks from your own clothes, for the weather outside and your mood.",
-      tip: <>Thinking ahead? <CalendarDays className="mb-0.5 inline size-4" aria-hidden /> Plan does your whole week, and packs for a trip.</>,
+      text: "Get outfits from your own clothes, based on the weather and your mood.",
+      tip: <>Open <CalendarDays className="mb-0.5 inline size-4" aria-hidden /> Plan to do your whole week, or to pack for a trip.</>,
       where: { icon: Sparkles, label: "Today" },
       scene: (on) => <PlanScene on={on} />,
     },
     {
       title: "Wear it.",
-      text: "Tap Wear today, and those clothes take a break. The heart saves a look.",
-      tip: `Not quite right? The three dots change it, and ${NAME} learns your taste.`,
+      text: "Tap Wear today and you'll see those clothes less for a while. Tap the heart to save an outfit.",
+      tip: `Want to change something? Tap the three dots. ${NAME} learns what you like.`,
       where: { icon: Sparkles, label: "Today" },
       scene: () => <WearScene />,
     },
     {
       title: "See it on you.",
-      text: "Add a photo of yourself, then tap Try it on under any look.",
-      tip: status && (status.vtonMode === "mock" ? status.mac ? "You get a collage beside your photo." : "You get a collage. With a strong NVIDIA graphics card in the computer, it can look real." : "It takes a few minutes. A message tells you when it's ready."),
+      text: "Add a photo of yourself, then tap Try it on under any outfit.",
+      tip: status && (status.vtonMode === "mock" ? status.mac ? "You'll see the outfit next to your photo." : "You'll see a collage. With a strong NVIDIA graphics card in the computer, it can look realistic." : "It takes a few minutes. You'll get a message when it's ready."),
       where: { icon: CircleUserRound, label: "You" },
       scene: (on) => <TryOnScene on={on} men={men} />,
     },
     {
-      title: "Take it along.",
-      text: phone ? (hasIcon() ? `${NAME} is on your Home Screen, so your closet comes along.` : isAndroid() ? "In Chrome, tap the three dots, then Add to Home screen." : "In Safari, tap Share, then View More, then Add to Home Screen.") : "Point your phone's camera at the code, and your closet comes along.",
-      tip: `${phone && !hasIcon() && !isAndroid() ? "No Share button? It's behind the three dots. " : ""}Your clothes stay on ${phone ? "the" : "this"} computer, so keep it on while you use ${NAME}.`,
+      title: "Take it with you.",
+      text: phone ? (hasIcon() ? `${NAME} is on your Home Screen, so you're all set.` : isAndroid() ? "In Chrome, tap the three dots, then Add to Home screen." : "In Safari, tap Share, then View More, then Add to Home Screen.") : "Point your phone's camera at the code to open Hemline there.",
+      tip: `${phone && !hasIcon() && !isAndroid() ? "Don't see Share? Tap the three dots first. " : ""}Your clothes stay on ${phone ? "the" : "this"} computer, so keep it on while you use ${NAME}.`,
       where: { icon: CircleUserRound, label: "You" },
       scene: () => <PhoneScene />,
     },

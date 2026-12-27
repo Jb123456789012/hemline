@@ -34,16 +34,16 @@ interface Entry {
 const STAGE_TEXT: Partial<Record<Stage, string>> = {
   waiting: "Waiting",
   cutting: "Removing the background",
-  tagging: "Working out what it is",
+  tagging: "Figuring out what it is",
 };
 
 const formId = (entry: Entry) => `scan-${entry.key}`;
 
 const TIPS = [
-  "One item per photo, laid flat on a plain surface of another color.",
-  "Get the whole item in the frame, sleeves included.",
-  "Use good light, and hold the phone right above it.",
-  "Leave the label showing to catalog the brand and size.",
+  "Lay one item flat on a plain surface in a different color.",
+  "Get the whole item in the photo, including the sleeves.",
+  "Use good light and hold your phone directly above it.",
+  "Keep the label visible to have the brand and size filled in.",
 ];
 
 // Scans go on while you look at another screen.
@@ -160,7 +160,7 @@ export function Scanner() {
       try {
         patch(key, { stage: "review", draft: await api.addLabel(draft.id, photo) });
       } catch (error) {
-        patch(key, { stage: "review", message: `The label wasn't read. ${errorText(error)}` });
+        patch(key, { stage: "review", message: `The label couldn't be read. ${errorText(error)}` });
       }
     });
   }
@@ -329,8 +329,8 @@ export function Scanner() {
       <input ref={galleryInput} type="file" accept="image/*" multiple hidden onChange={choose} />
       {entries.length === 0 && (
         <div className="mt-3 rounded-[1.75rem] bg-panel p-2">
-          {plainCamera && <Row icon={ScanLine} title="Get the guided camera" detail="It gives live tips and takes the photo by itself" href="/settings/phone" />}
-          <Row icon={Shirt} title="Add basics without a photo" detail="Plain tees, jeans, sneakers: tap what you own" onClick={() => startTransition(() => setBasics(true))} />
+          {plainCamera && <Row icon={ScanLine} title="Get the guided camera" detail="It gives you tips and takes the photo for you" href="/settings/phone" />}
+          <Row icon={Shirt} title="Add basics without a photo" detail="Tap the tees, jeans and sneakers you own" onClick={() => startTransition(() => setBasics(true))} />
         </div>
       )}
       {basics && (
@@ -338,16 +338,16 @@ export function Scanner() {
           onClose={() => startTransition(() => setBasics(false))}
           onAdded={(count) => {
             savedCount.set((total) => total + count);
-            notify(count === 1 ? "Added to your closet" : `${count} pieces added to your closet`);
+            notify(count === 1 ? "Added to your closet" : `${count} items added to your closet`);
           }}
         />
       )}
       {entries.length === 0 ? (
         <section className="mt-7">
-          <h2 className="text-3xl font-medium">{saved > 0 ? "All hung up" : "For the best results"}</h2>
+          <h2 className="text-3xl font-medium">{saved > 0 ? "All done" : "For the best photos"}</h2>
           {saved > 0 ? (
             <>
-              <p className="mt-2 text-muted">{saved} {saved === 1 ? "piece" : "pieces"} added. {items && stillNeeded(items).length > 0 ? `Add a ${stillNeeded(items)[0]} for your first outfit.` : "Add more, or see what goes together."}</p>
+              <p className="mt-2 text-muted">{saved} {saved === 1 ? "item" : "items"} added. {items && stillNeeded(items).length > 0 ? `Add a ${stillNeeded(items)[0]} to get your first outfit.` : "Add more, or see some outfits."}</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 {items && stillNeeded(items).length === 0 && <Link href="/" transitionTypes={["back"]} className={buttonClass("primary", "grow sm:grow-0")}>See what to wear</Link>}
                 <Link href="/closet" transitionTypes={["forward"]} className={buttonClass("secondary", "grow sm:grow-0")}>See your closet</Link>
@@ -478,7 +478,7 @@ function Review({ entry, draft, canTag, onTag, onRotate, onSave, onDiscard }: Re
           <ProviderBadge provider={draft.provider ?? ""} model={draft.model} />
           {canTag && (
             <button type="button" onClick={() => onTag(draft)} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-accent">
-              <RefreshCw className="size-3.5" aria-hidden /> {draft.tags ? "Tag again" : "Auto-tag"}
+              <RefreshCw className="size-3.5" aria-hidden /> {draft.tags ? "Fill in again" : "Fill in details"}
             </button>
           )}
         </div>
@@ -486,7 +486,7 @@ function Review({ entry, draft, canTag, onTag, onRotate, onSave, onDiscard }: Re
       <div className="space-y-4">
         {draft.warning && <Notice>{draft.warning}</Notice>}
         {entry.message && <Notice tone="bad">{entry.message}</Notice>}
-        {!draft.tags && draft.guess && !entry.message && <p className="text-muted">The kind and color are a guess from the photo. Check them, then save.</p>}
+        {!draft.tags && draft.guess && !entry.message && <p className="text-muted">The type and color are a guess based on the photo. Check them before you save.</p>}
         <TagForm id={formId(entry)} pinned="page" initial={draft.tags ?? draft.guess ?? EMPTY_TAGS} onSubmit={onSave}>
           <Button type="submit" variant="primary" busy={entry.stage === "saving"} className="flex-1 sm:flex-none">Save to closet</Button>
           <Button variant="quiet" disabled={entry.stage === "saving"} icon={<Trash2 className="size-4" aria-hidden />} onClick={onDiscard}>Discard</Button>

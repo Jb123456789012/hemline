@@ -164,7 +164,7 @@ try {
     Save-Screen "remove-1"
     Confirm-That "nothing is gone before someone says so" (Test-Answers "$app/api/health")
     Push-Button "Remove Hemline"
-    Wait-Until "it says that it's done" { Find-InWindow "Hemline is removed" } 240
+    Wait-Until "it says that it's done" { Find-InWindow "Hemline has been removed" } 240
     Save-Screen "remove-2"
     Push-Button "Close"
     Confirm-Removed
@@ -189,11 +189,11 @@ try {
     Wait-Until "the window opens" { Get-RemoveWindow } 60
     Select-Choice "Delete them too"
     Push-Button "Remove Hemline"
-    Wait-Until "it asks once more" { Find-InWindow "Delete it all?" } 20
+    Wait-Until "it asks once more" { Find-InWindow "Delete everything?" } 20
     Save-Screen "remove-3"
     Confirm-That "nothing is gone yet" (Test-Path "$data\data\wardrobe.db")
     Push-Button "Delete everything"
-    Wait-Until "it says that it's done" { Find-InWindow "Hemline is removed" } 240
+    Wait-Until "it says that it's done" { Find-InWindow "Hemline has been removed" } 240
     Save-Screen "remove-4"
     Push-Button "Close"
     Confirm-Removed

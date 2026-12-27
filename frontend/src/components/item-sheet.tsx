@@ -67,13 +67,13 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
     onPhoto: (photo) =>
       void run("photo", async () => {
         putItem(await api.replacePhoto(item.id, photo));
-        notify("New photo in place");
+        notify("Photo replaced");
       }),
   });
   const recut = () =>
     run("recut", async () => {
       putItem(await api.recutItem(item.id));
-      notify("Cutout redone from the original photo");
+      notify("Background removed again");
     });
   const rotate = (degrees: Turn) => run("rotate", async () => putItem(await api.rotateItem(item.id, degrees)));
   const choose = (showFlat: boolean) => run("picture", async () => putItem(await api.choosePicture(item.id, showFlat)));
@@ -82,7 +82,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
       const next = await api.readLabel(item.id);
       putItem(next);
       const found = [next.brand, next.size && `size ${next.size}`, next.printText && `“${next.printText}”`, next.printAbout].filter(Boolean);
-      notify(found.length > 0 ? `On this item: ${found.join(", ")}` : "Nothing readable in this photo");
+      notify(found.length > 0 ? `Found: ${found.join(", ")}` : "No text found in this photo");
     });
   const remove = () =>
     run("delete", async () => {
@@ -114,18 +114,18 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
               className="max-sm:order-2 max-sm:-mt-2 sm:mt-3"
               value={item.showFlat ? "flat" : "photo"}
               onChange={(value) => void choose(value === "flat")}
-              options={[{ value: "flat", label: "Flattened" }, { value: "photo", label: "My photo" }]}
+              options={[{ value: "flat", label: "Smoothed" }, { value: "photo", label: "My photo" }]}
             />
           )}
           {item.flattenFailed && !flattening && canFlatten && (
-            <p className="text-sm text-muted max-sm:order-5 sm:mt-3">This one couldn&apos;t be flattened without changing how it looks. Try again, or scan it laid flat with the sleeves or legs spread out.</p>
+            <p className="text-sm text-muted max-sm:order-5 sm:mt-3">This one couldn&apos;t be smoothed out without changing how it looks. Try again, or take a new photo with it laid flat and the sleeves or legs spread out.</p>
           )}
           {/* These can change the details, so not while you are editing them. */}
           {!editing && <div className="min-w-0 flex gap-1 max-sm:order-6 max-sm:rounded-3xl max-sm:bg-panel max-sm:p-1.5 sm:mt-2">
             {canFlatten && (
-              <Tool label={flattening === "now" ? "Flattening" : flattening ? "In line" : item.hasFlat ? "Reflatten" : "Flatten"} icon={Sparkles} busy={flattening === "now" || busy === "flatten"} disabled={busy !== null || flattening !== null} onClick={() => void run("flatten", () => flatten.start([item.id]))} />
+              <Tool label={flattening === "now" ? "Smoothing" : flattening ? "Waiting" : item.hasFlat ? "Smooth again" : "Smooth out"} icon={Sparkles} busy={flattening === "now" || busy === "flatten"} disabled={busy !== null || flattening !== null} onClick={() => void run("flatten", () => flatten.start([item.id]))} />
             )}
-            {!item.isBasic && <Tool label="Redo cutout" icon={Scissors} busy={busy === "recut"} disabled={busy !== null} onClick={() => void recut()} />}
+            {!item.isBasic && <Tool label="Redo background" icon={Scissors} busy={busy === "recut"} disabled={busy !== null} onClick={() => void recut()} />}
             {!item.isBasic && <Tool label="Read text" icon={Tag} busy={busy === "label"} disabled={busy !== null} onClick={() => void readLabel()} />}
             <Tool label={item.isBasic ? "Use a real photo" : "New photo"} icon={Camera} busy={busy === "photo"} disabled={busy !== null || flattening === "now"} onClick={camera.open} />
           </div>}
@@ -137,7 +137,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
           <TagForm full initial={item} pinned="sheet" onEdit={() => setEdited(true)} onSubmit={(tags) => void save(tags)}>
             {asking === "leave" ? (
               <div className="w-full rounded-2xl bg-warn-soft p-4" role="alert">
-                <p className="font-medium text-warn">You changed this item. Save the changes?</p>
+                <p className="font-medium text-warn">Save your changes?</p>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button type="submit" variant="primary" busy={busy === "save"}>Save</Button>
                   <Button onClick={onClose}>Discard</Button>
@@ -164,7 +164,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
           <div className="flex flex-col max-sm:contents">
             <div className="min-w-0 max-sm:order-4"><Details item={item} onFit={(says) => void sayFit(says)} /></div>
             <div className="min-w-0 mt-auto flex flex-wrap gap-2 max-sm:order-3 sm:pt-6">
-              <Button variant="primary" className="w-full" icon={<WandSparkles className="size-4" aria-hidden />} onClick={() => onStyle(item)}>Build looks around it</Button>
+              <Button variant="primary" className="w-full" icon={<WandSparkles className="size-4" aria-hidden />} onClick={() => onStyle(item)}>Get outfits with this</Button>
               <Button className="flex-1 px-3 whitespace-nowrap" busy={busy === "wear"} aria-pressed={wornToday} title={wornToday ? "Tap to undo" : undefined} icon={wornToday ? <Check className="size-4" aria-hidden /> : undefined} onClick={() => void wear()}>
                 {wornToday ? "Worn today" : "Wear today"}
               </Button>
@@ -204,7 +204,7 @@ function Details({ item, onFit }: { item: Item; onFit: (says: FitSays) => void }
   ];
   return (
     <>
-      {item.inWash && <p className="mb-4 flex items-center gap-2.5 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-medium"><WashingMachine className="size-4 shrink-0 text-accent" aria-hidden />In the wash, so it isn&apos;t suggested for now.</p>}
+      {item.inWash && <p className="mb-4 flex items-center gap-2.5 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-medium"><WashingMachine className="size-4 shrink-0 text-accent" aria-hidden />This is in the wash, so it won&apos;t be suggested for now.</p>}
       {item.leftOut && !item.inWash && <p className="mb-4 flex items-start gap-2.5 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-medium"><Ruler className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />{item.fit === "no" ? "This doesn't fit right now" : "This might not fit well"}, so it&apos;s left out for now.</p>}
       {colors.length > 0 && (
         <p className="flex items-center gap-3 text-lg">
@@ -224,7 +224,7 @@ function Details({ item, onFit }: { item: Item; onFit: (says: FitSays) => void }
         ))}
       </dl>
       {value && value.by !== "you" && (
-        <p className="mt-4 text-sm text-muted">{value.by === "ai" ? "The AI helper's guess at" : "A rough guess at"} what it would sell for used. Know better? Set Worth today under Edit details.</p>
+        <p className="mt-4 text-sm text-muted">{value.by === "ai" ? "The AI helper's guess at" : "A rough guess at"} what it would sell for used. Have a better number? Add it under Edit details.</p>
       )}
       {item.category !== "accessory" && <HowItFits item={item} onFit={onFit} />}
       <CareTips item={item} />
@@ -233,7 +233,7 @@ function Details({ item, onFit }: { item: Item; onFit: (says: FitSays) => void }
 }
 
 function HowItFits({ item, onFit }: { item: Item; onFit: (says: FitSays) => void }) {
-  const why = item.fitSays ? "What you say counts for more than the size." : item.fitWhy || (item.size ? "There's nothing to compare its size with. Add your measurements under You, or say it here." : "There's no size noted, so this counts as fitting.");
+  const why = item.fitSays ? "Your answer counts more than the size on the label." : item.fitWhy || (item.size ? "Add your measurements under You to check the size, or answer here." : "There's no size on this one, so it's treated as if it fits.");
   return (
     <section aria-label="Fit" className="mt-6 rounded-3xl bg-panel p-5">
       <h3 className="mb-3 text-xl font-medium">Does it fit right now?</h3>
@@ -249,7 +249,7 @@ function CareTips({ item }: { item: Item }) {
   const tips: [LucideIcon, string, string | undefined][] = [[Droplets, "Wash", care.wash], [Wind, "Dry", care.dry], [Archive, "Store", care.keep], [Lightbulb, "Good to know", care.tip]];
   return (
     <section aria-label="Care" className="mt-6 rounded-3xl bg-panel p-5">
-      <h3 className="text-xl font-medium">Caring for {care.title.toLowerCase()}</h3>
+      <h3 className="text-xl font-medium">Care tips for {care.title.toLowerCase()}</h3>
       <dl className="mt-3 space-y-3">
         {tips.map(([Icon, name, text]) => text && (
           <div key={name} className="flex gap-3">
@@ -258,7 +258,7 @@ function CareTips({ item }: { item: Item }) {
           </div>
         ))}
       </dl>
-      <p className="mt-3.5 text-sm text-muted">The label inside has the last word.</p>
+      <p className="mt-3.5 text-sm text-muted">If the care label says something else, follow the label.</p>
     </section>
   );
 }

@@ -209,7 +209,7 @@ def _person(session: Session, person_id: int) -> Person:
 @router.post("/people", status_code=201)
 def add_person(body: PersonIn, request: Request, response: Response, session: Db) -> PersonOut:
     if any(p.name.casefold() == body.name.casefold() for p in _everyone(session)):
-        raise HTTPException(409, f"{body.name} already has a wardrobe.")
+        raise HTTPException(409, f"{body.name} already has a closet.")
     current = find_person(request, session)
     if current:  # with one person nobody had to choose, so remember it before there are two
         _remember(response, access.PERSON_COOKIE, str(current.id))
@@ -231,7 +231,7 @@ def update_person(person_id: int, body: PersonUpdate, session: Db) -> PersonOut:
     person = _person(session, person_id)
     if body.name is not None:
         if any(p.id != person_id and p.name.casefold() == body.name.casefold() for p in _everyone(session)):
-            raise HTTPException(409, f"{body.name} already has a wardrobe.")
+            raise HTTPException(409, f"{body.name} already has a closet.")
         person.name = body.name
     if body.set_up is not None:
         person.set_up = body.set_up

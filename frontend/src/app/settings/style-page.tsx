@@ -42,7 +42,7 @@ export function StylePage() {
       wardrobe?.setSession(await api.session());
       setTaste(saved.taste);
       setPicking(null);
-      notify("The stylist will keep that in mind");
+      notify("Style saved");
     } catch (error) {
       fail(error);
     } finally {
@@ -63,7 +63,7 @@ export function StylePage() {
 
   const { style } = person;
   return (
-    <Section title={style?.line || "My style"} intro="Every look takes this into account, along with the ones you save, wear and turn down.">
+    <Section title={style?.line || "My style"} intro="Hemline uses this to pick your outfits. It also learns from the ones you save, wear or mark as Not for me.">
       {style ? (
         <>
           <StyleFacts style={style} />
@@ -78,7 +78,7 @@ export function StylePage() {
             {["w07", "m17", "m18", "w16"].map((id) => <Picture key={id} src={`/looks/${id}.webp`} alt="" className="aspect-[2/3] w-full rounded-2xl object-cover" />)}
           </div>
           <h2 className="mt-5 text-3xl leading-tight font-medium">Which outfits do you like?</h2>
-          <p className="mt-1.5 text-muted">See two at a time and tap the one you prefer. It takes about a minute, and the stylist works out the rest.</p>
+          <p className="mt-1.5 text-muted">You&apos;ll see two at a time. Tap the one you like better. It takes about a minute.</p>
           <Button variant="primary" className="mt-5 w-full sm:w-auto" onClick={() => setPicking("new")}>Pick outfits</Button>
         </div>
       )}

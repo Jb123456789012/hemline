@@ -165,7 +165,7 @@ class FlattenQueue:
         if not message and gpu.in_use():
             message = "Paused while the graphics card is busy"
         elif not message and self._current and not mine:
-            message = "Waiting for another wardrobe to finish"
+            message = "Waiting for someone else's photos to finish"
         return {
             "running": self.running and bool(waiting),
             "itemIds": waiting,
@@ -223,7 +223,7 @@ class FlattenQueue:
             comfy = await self._process.ensure(settings, self._report)
             self._message = ""
             if await comfy.missing_nodes(_workflow()):
-                raise ComfyError("ComfyUI is missing an add-on that flattening needs. Press Set up ComfyUI in Settings.")
+                raise ComfyError("ComfyUI is missing an add-on for smoothing out photos. Press Set up ComfyUI in Settings.")
             while self._queue:
                 await self._next(settings, comfy)
                 if not self._queue and not gpu.in_use():
@@ -233,7 +233,7 @@ class FlattenQueue:
             self._fail(str(exc))
         except Exception:
             log.exception("Flattening failed")
-            self._fail("Flattening stopped unexpectedly. The server window has the details.")
+            self._fail("Smoothing stopped unexpectedly. The server window has the details.")
         finally:
             if self._current:
                 self._current[2].cancel()
@@ -266,8 +266,8 @@ class FlattenQueue:
         if tally.skipped and not self._waiting(person_id):
             what = "1 item" if tally.skipped == 1 else f"{tally.skipped} items"
             tally.error = (
-                f"{what} couldn't be flattened without changing how it looks, so your photo is used. "
-                "Lay the item on the floor with the sleeves or legs spread out, and scan it again."
+                f"{what} couldn't be smoothed out without changing how it looks, so your own photo is used. "
+                "For a better result, lay it on the floor with the sleeves or legs spread out and take a new photo."
             )
 
     def _fail(self, message: str) -> None:

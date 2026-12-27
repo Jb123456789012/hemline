@@ -346,9 +346,9 @@ const roomAcross = ({ x, y, width, height }: Box, side: Side) =>
 
 /** The one thing that would help this picture most, or null when it's good. */
 export function advise({ light, item, cut, blur }: Shot): Advice | null {
-  if (light < DARK) return { flaw: "dark", tip: "It's too dark here. Turn on a light", problem: "This one is very dark, so its colors may come out wrong." };
+  if (light < DARK) return { flaw: "dark", tip: "It's too dark here. Turn on a light", problem: "This photo is very dark, so the colors may be off." };
   if (!item) {
-    return { flaw: "missing", tip: "Lay one item flat in the frame", problem: "The item is hard to tell from what's around it. A plain surface in another color works best." };
+    return { flaw: "missing", tip: "Lay one item flat in the frame", problem: "It's hard to see where the item ends. Try a plain surface in a different color." };
   }
   const [side] = cut;
   if (side) {
@@ -356,10 +356,10 @@ export function advise({ light, item, cut, blur }: Shot): Advice | null {
     return {
       flaw: "cut",
       tip: alone && roomAcross(item, side) > 0.25 ? MOVE[side] : "Step back to fit all of it",
-      problem: alone ? `It looks cut off at the ${side}.` : "It doesn't fit in the picture.",
+      problem: alone ? `It looks cut off at the ${side}.` : "The whole item isn't in the photo.",
     };
   }
-  if (Math.max(item.width, item.height) < SMALL) return { flaw: "small", tip: "Fill the frame with the whole item", problem: "It's small in the picture, so details like a label may be lost." };
-  if (isBlurred(blur)) return { flaw: "blurred", tip: "Hold still while it focuses", problem: "This one came out blurred." };
+  if (Math.max(item.width, item.height) < SMALL) return { flaw: "small", tip: "Move closer so the item fills the frame", problem: "The item looks small, so details like the label may be hard to read." };
+  if (isBlurred(blur)) return { flaw: "blurred", tip: "Hold still while it focuses", problem: "This photo is blurry." };
   return null;
 }

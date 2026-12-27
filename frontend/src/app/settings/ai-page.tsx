@@ -14,7 +14,7 @@ import { Section, WithSettings, type CardProps } from "./section";
 export function AiPage() {
   const { notify } = useToast();
   return (
-    <Section title="AI helper" intro="It recognizes your clothes from a photo, reads brands and sizes off labels, and picks looks with your plans in mind. Without one, the built-in stylist picks and you fill in the details.">
+    <Section title="AI helper" intro="It fills in the details from your photos, reads the brand and size on labels, and picks outfits that suit your plans. Without it, you still get outfits, but you fill in the details yourself.">
       <WithSettings>
         {(props) => (
           <>
@@ -51,7 +51,7 @@ function Connected({ settings }: { settings: Settings }) {
         <span className="flex size-9 items-center justify-center rounded-full bg-good-soft text-good"><Check className="size-5" aria-hidden /></span>
         {listed(names)} {names.length === 1 ? "is" : "are"} connected
       </p>
-      {names.length > 1 && <p className="mt-2 text-muted">When one reaches its free limit, the next takes over.</p>}
+      {names.length > 1 && <p className="mt-2 text-muted">When one reaches its free limit, Hemline switches to the next.</p>}
     </div>
   );
 }
@@ -69,7 +69,7 @@ function Providers({ settings, onSettings, save }: CardProps) {
 
   return (
     <>
-      <p className="mt-2 mb-4 text-sm text-muted">Tried from top to bottom. When one hits its free limit, the next takes over.</p>
+      <p className="mt-2 mb-4 text-sm text-muted">Hemline starts at the top and moves down the list when one reaches its free limit.</p>
       <ol className="space-y-3">
         {order.map((provider, index) => (
           <li key={provider}>
@@ -173,7 +173,7 @@ function ProviderSection({ provider, position, last, settings, onMove, onToggle,
             </div>
           )}
           <div className="-mb-1 flex items-center border-t border-line pt-3">
-            <span className="flex-1 text-sm text-muted">Order in which it&apos;s tried</span>
+            <span className="flex-1 text-sm text-muted">Order</span>
             <IconButton label={`Move ${PROVIDER_LABELS[provider]} up`} disabled={position === 0} onClick={() => onMove(-1)}>
               <ChevronUp className="size-5" aria-hidden />
             </IconButton>
@@ -367,12 +367,12 @@ function OpenRouterFields({ settings, onSettings, save }: CardProps) {
     <>
       <KeyList provider="openrouter" keys={settings.openrouterApiKeys} link="https://openrouter.ai/settings/keys" onSettings={onSettings} />
       <div>
-        <span className="mb-1.5 block text-sm font-medium">Free models, in the order they&apos;re tried</span>
+        <span className="mb-1.5 block text-sm font-medium">Free models, first choice at the top</span>
         <ul className="space-y-2">
           {models.map((model, index) => (
             <li key={model} className="flex items-center rounded-2xl bg-tile pl-3.5">
               <span className="min-w-0 flex-1 truncate text-sm" title={model}>{model}</span>
-              <IconButton label={`Try ${model} sooner`} disabled={index === 0} onClick={() => moveUp(index)}>
+              <IconButton label={`Move ${model} up`} disabled={index === 0} onClick={() => moveUp(index)}>
                 <ChevronUp className="size-4" aria-hidden />
               </IconButton>
               <IconButton label={`Remove ${model}`} onClick={() => void save({ openrouterFreeModels: models.filter((m) => m !== model) })}>
@@ -416,7 +416,7 @@ function LocalFields({ settings, save }: CardProps) {
         value={settings.lmStudioModel}
         placeholder="Choose automatically"
         suggestions={names}
-        hint="Leave empty to use the model that's loaded, or the smallest one that can see photos."
+        hint="Leave this blank to use the model that's loaded, or the smallest one that can read photos."
         onSave={(lmStudioModel) => save({ lmStudioModel })}
       />
     </>

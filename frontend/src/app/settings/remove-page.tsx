@@ -30,7 +30,7 @@ export function RemovePage() {
   }
 
   return (
-    <Section title={`Remove ${NAME}`} intro={`This takes ${NAME} off the computer. You choose whether your clothes and photos stay there, in case you come back.`}>
+    <Section title={`Remove ${NAME}`} intro={`This takes ${NAME} off the computer. You can keep your clothes and photos there, or delete them too.`}>
       {status?.remover && (
         <div className="space-y-9">
           {status.remover === "byHand" ? (
@@ -40,18 +40,18 @@ export function RemovePage() {
           ) : (
             <div>
               <Button variant="primary" className="w-full sm:w-auto" busy={busy} icon={<Trash2 className="size-5" aria-hidden />} onClick={() => void ask()}>Remove {NAME}</Button>
-              <div role="status" className="mt-4">{asked && <Notice tone="good">A window has opened with the last question. If you don&apos;t see it, look behind this one.</Notice>}</div>
+              <div role="status" className="mt-4">{asked && <Notice tone="good">A window opened on your computer. Finish there. If you don&apos;t see it, look behind this one.</Notice>}</div>
             </div>
           )}
           <div>
-            <h2 className="text-2xl font-medium">Keep a copy</h2>
-            <p className="mt-2 mb-4 max-w-prose text-muted">One file with everyone&apos;s clothes, photos and looks. You can bring it back later, also on another computer.</p>
+            <h2 className="text-2xl font-medium">Save a copy first</h2>
+            <p className="mt-2 mb-4 max-w-prose text-muted">One file with everyone&apos;s clothes, photos and outfits. You can restore it later, even on another computer.</p>
             <a href="/api/backup" download className={buttonClass("secondary", "w-full sm:w-auto")}><Download className="size-5" aria-hidden /> Download a backup</a>
           </div>
-          <p className="max-w-prose text-sm text-muted">If {NAME} has an icon on your phone, delete it there like any other app.</p>
+          <p className="max-w-prose text-sm text-muted">If you added {NAME} to your phone, delete its icon there.</p>
         </div>
       )}
-      {status && !status.remover && <p className="max-w-prose">This copy runs from its own folder. Close {NAME}, then delete that folder. Your clothes and photos are in it, so download a backup first if you want to keep them.</p>}
+      {status && !status.remover && <p className="max-w-prose">To remove this copy, close {NAME} and delete its folder. Your clothes and photos are in that folder, so download a backup first if you want to keep them.</p>}
     </Section>
   );
 }

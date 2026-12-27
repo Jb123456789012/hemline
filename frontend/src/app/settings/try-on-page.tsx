@@ -17,8 +17,8 @@ interface Mode {
 }
 
 const MODES: Mode[] = [
-  { value: "mock", title: "Collage", detail: "Lays the outfit out beside your photo. Works right away." },
-  { value: "custom_workflow", title: "Photorealistic", detail: "Shows you wearing the outfit. Needs ComfyUI, set up above." },
+  { value: "mock", title: "Collage", detail: "Shows the outfit next to your photo. Works right away." },
+  { value: "custom_workflow", title: "Realistic", detail: "Shows you wearing the outfit. Needs ComfyUI, which you can set up above." },
 ];
 const OTHER_MODES: Mode[] = [
   { value: "catvton", title: "CatVTON", detail: "Fits one garment at a time. You add the CatVTON nodes yourself." },
@@ -27,7 +27,7 @@ const OTHER_MODES: Mode[] = [
 
 export function TryOnPage() {
   return (
-    <Section title="Try-on" intro="See a look on your own photo. The same tool also smooths and straightens the pictures of your clothes. It all runs on this computer's graphics card.">
+    <Section title="Try-on" intro="See outfits on your own photo, and smooth out the photos of your clothes. Both run on this computer's graphics card.">
       <WithSettings>{(props) => <TryOn {...props} />}</WithSettings>
     </Section>
   );
@@ -102,12 +102,12 @@ function TryOn({ settings, onSettings, save }: CardProps) {
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="font-medium">Smooth out new clothes automatically</p>
-            <p className="mt-1 max-w-prose text-sm text-muted">Runs in the background and pauses when adding clothes, looks or a try-on need the graphics card. You can switch any item back to your photo.</p>
+            <p className="mt-1 max-w-prose text-sm text-muted">This runs in the background, and pauses when Hemline needs the graphics card for something else. You can switch any item back to your own photo.</p>
           </div>
           <Switch label="Smooth out new clothes automatically" checked={settings.autoFlatten} onChange={(autoFlatten) => void save({ autoFlatten })} />
         </div>
         <fieldset>
-          <legend className="mb-2.5 font-medium">When I try a look on</legend>
+          <legend className="mb-2.5 font-medium">When I try on an outfit</legend>
           {choices(MODES)}
         </fieldset>
 
@@ -120,7 +120,7 @@ function TryOn({ settings, onSettings, save }: CardProps) {
             </fieldset>
             <div>
               <p className="text-sm">
-                <span className="font-medium">Photorealistic workflow: </span>
+                <span className="font-medium">Realistic try-on workflow: </span>
                 {settings.customWorkflowName || "Qwen Image Edit 2509 (built in)"}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">

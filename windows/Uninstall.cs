@@ -61,7 +61,7 @@ namespace Hemline
             {
                 if (Firewall.IsOpen(places))
                 {
-                    progress("Windows now asks whether Windows Command Processor may make changes. That takes back the permission for your phone. Choose Yes.", 0.95);
+                    progress("Windows now asks whether Windows Command Processor may make changes. This removes the permission for your phone. Choose Yes.", 0.95);
                     Firewall.Remove(places);
                 }
                 // Last, so Windows still lists Hemline when something above didn't work.
@@ -108,7 +108,7 @@ namespace Hemline
             }
         }
 
-        const string InUse = "Windows is still using one of Hemline's files. Try again, or restart the PC first.";
+        const string InUse = "Windows is still using one of Hemline's files. Try again. If that doesn't work, restart the PC first.";
 
         /// <summary>A program can't delete itself while it runs, so this waits until it has ended. The folders only go if they're empty.</summary>
         static void DeleteTheRest(Places places)
@@ -178,8 +178,8 @@ namespace Hemline
             Page(
                 Look.Title("Remove Hemline"),
                 Look.Text("What should happen to your clothes and photos?"),
-                keep, Under("They stay on this PC, and they're back if you install Hemline again."),
-                delete, Under("For everyone who uses Hemline on this PC."),
+                keep, Under("They'll stay on this PC. You'll see them again if you reinstall Hemline."),
+                delete, Under("This includes everyone who uses Hemline on this PC."),
                 Look.Row(
                     Look.Button("Remove Hemline", true, () => { clothes = delete.Checked; if (clothes) Confirm(); else Start(); }),
                     Look.Button("Cancel", false, Close)));
@@ -209,12 +209,12 @@ namespace Hemline
         /// <summary>One more question before anything is gone for good.</summary>
         void Confirm()
         {
-            Label saved = Look.Text("A copy is one file. You can bring it back in Hemline later.", true);
+            Label saved = Look.Text("The copy is one file. You can restore it in Hemline later.", true);
             Button save = Look.Button("Save a copy first", false, () => Save(saved));
             save.Enabled = File.Exists(places.Python);
             Page(
-                Look.Title("Delete it all?"),
-                Look.Text("Everyone's clothes, photos and looks will be deleted from this PC. This can't be undone."),
+                Look.Title("Delete everything?"),
+                Look.Text("This deletes everyone's clothes, photos and outfits from this PC. This can't be undone."),
                 save, saved,
                 Look.Row(Look.Button("Go back", true, Choose), Look.Button("Delete everything", false, Start)));
         }
@@ -228,9 +228,9 @@ namespace Hemline
                 path = Path.GetFullPath(dialog.FileName);
             }
             foreach (string own in new[] { places.Program, places.Data })
-                if (path.StartsWith(Path.GetFullPath(own) + "\\", StringComparison.OrdinalIgnoreCase)) { told.Text = "That folder gets removed too. Choose another one, such as Documents."; return; }
+                if (path.StartsWith(Path.GetFullPath(own) + "\\", StringComparison.OrdinalIgnoreCase)) { told.Text = "That folder will be deleted too. Choose another one, such as Documents."; return; }
             told.Text = "Saving. This can take a few minutes.";
-            Work(() => { if (!Removal.Ask(places, "backup \"" + path + "\"", 3600)) throw new PlainError("The copy couldn't be saved. Nothing is deleted. Try another folder or drive."); },
+            Work(() => { if (!Removal.Ask(places, "backup \"" + path + "\"", 3600)) throw new PlainError("The copy couldn't be saved. Your clothes and photos are still here. Try another folder or drive."); },
                 problem => told.Text = problem == null ? "Saved as " + Path.GetFileName(path) + "." : Message(problem));
         }
 
@@ -262,23 +262,23 @@ namespace Hemline
             }) { IsBackground = true }.Start();
         }
 
-        static string Message(Exception problem) { return problem is PlainError ? problem.Message : "Something unexpected went wrong. Restart the PC and try again."; }
+        static string Message(Exception problem) { return problem is PlainError ? problem.Message : "Something went wrong. Restart the PC, then try again."; }
 
         void Finish()
         {
             Activate();
             Button close = Look.Button("Close", true, Close);
-            Label rest = Look.Text("If Hemline has an icon on your phone, delete it there like any other app.", true);
+            Label rest = Look.Text("If you added Hemline to your phone, delete its icon there.", true);
             if (clothes)
-                Page(Look.Title("Hemline is removed"), Look.Text("Thank you for trying it." + (hasClothes ? " Your clothes and photos are deleted too. Copies that you saved yourself are still where you put them." : "")), rest, close);
+                Page(Look.Title("Hemline has been removed"), Look.Text("Thanks for trying it." + (hasClothes ? " Your clothes and photos have been deleted too. If you saved a copy, it's still where you put it." : "")), rest, close);
             else
-                Page(Look.Title("Hemline is removed"), Look.Text("Your clothes and photos are still on this PC. Install Hemline again, and they're back."), rest,
-                    Look.Row(close, Look.Button("Show their folder", false, () => Process.Start("explorer.exe", "\"" + places.Data + "\""))));
+                Page(Look.Title("Hemline has been removed"), Look.Text("Your clothes and photos are still on this PC. You'll see them again if you reinstall Hemline."), rest,
+                    Look.Row(close, Look.Button("Show folder", false, () => Process.Start("explorer.exe", "\"" + places.Data + "\""))));
         }
 
         void Failed(Exception problem)
         {
-            Page(Look.Title("Not all of it is gone"), Look.Text(Message(problem)), Look.Row(Look.Button("Try again", true, Start), Look.Button("Close", false, Close)));
+            Page(Look.Title("Some files couldn't be removed"), Look.Text(Message(problem)), Look.Row(Look.Button("Try again", true, Start), Look.Button("Close", false, Close)));
         }
     }
 }

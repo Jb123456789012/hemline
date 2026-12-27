@@ -131,7 +131,7 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
     return (
       <div key="who" className="rise">
         <h1 className="text-[2.75rem] leading-[1.05] font-medium text-balance max-sm:short:text-[2.125rem]">Which clothes should we show you?</h1>
-        <p className="mt-3 mb-4 text-muted max-sm:short:mt-2 max-sm:short:mb-3.5">Then tap the outfits you like. No right answers, and about a minute.</p>
+        <p className="mt-3 mb-4 text-muted max-sm:short:mt-2 max-sm:short:mb-3.5">Then tap the outfits you like. It takes about a minute.</p>
         <div className="grid gap-3 max-sm:short:gap-2">
           {SHELVES.map((shelf) => (
             <button key={shelf.who} type="button" onClick={() => void show(shelf.who, [], ROUNDS)} className="flex items-center justify-between gap-3 rounded-[1.75rem] bg-panel p-2.5 pl-5 text-left transition hover:brightness-97 active:scale-[0.98] dark:hover:brightness-115 sm:pl-6">
@@ -151,10 +151,10 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
   if (round.looks.length < 2) {
     return (
       <div key="result" className="rise">
-        <p className="font-medium text-muted">Your style, going by your picks</p>
+        <p className="font-medium text-muted">Your style, based on your picks</p>
         <h1 className="mt-1 mb-6 text-[2.75rem] leading-[1.05] font-medium text-balance">{round.style?.line || "A bit of everything"}</h1>
         {round.style && <StyleFacts style={round.style} />}
-        <p className="mt-6 text-muted">It&apos;s a starting point. The looks you save, wear and turn down teach the stylist the rest.</p>
+        <p className="mt-6 text-muted">This is just a start. Hemline keeps learning from the outfits you save and wear.</p>
         <Button variant="primary" className="mt-6 w-full" busy={busy} onClick={() => onDone(result())}>{doneLabel}</Button>
         {round.style?.more && (
           <Button
@@ -166,7 +166,7 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
               void show(who, picks, picks.filter((pick) => !isWeather(pick)).length + MORE);
             }}
           >
-            Not quite? Pick {MORE} more
+            Not quite right? Pick {MORE} more
           </Button>
         )}
       </div>

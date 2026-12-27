@@ -7,12 +7,13 @@ from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse
 from PIL import Image, UnidentifiedImageError
 from pydantic import ValidationError
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from .. import config, drafts, imaging, settings_store
+from .. import config, drafts, imaging, settings_store, shown
 from ..ai.router import AiUnavailableError
 from ..ai.tasks import agreed_label, agreed_print, has_screen, label_task, print_task, tag_task, text_task, value_task
 from ..models import BASIC_PREFIX, FLAT_PREFIX, ClothingItem, UserAvatar, Wear
@@ -242,6 +243,15 @@ def wash_item(item_id: int, body: WashRequest, session: Db, person_id: PersonId)
     return item_out(item)
 
 
+@router.get("/shown/{way}/{kind}/{name}.webp")
+def shown_picture(way: shown.Way, kind: shown.Kind, name: str) -> FileResponse:
+    """An item's picture for the closet. It never changes: an item with a new picture has a new name."""
+    path = shown.picture(way, kind, name)
+    if path is None:
+        raise HTTPException(404, "This picture is missing.")
+    return FileResponse(path, media_type="image/webp", headers={"Cache-Control": "private, max-age=31536000, immutable"})
+
+
 class FitRequest(ApiModel):
     says: FitSays
 
@@ -335,10 +345,10 @@ def recut_item(
     if item.is_basic:
         raise HTTPException(409, "This item has no photo yet. Add one first.")
     if not photo.exists():
-        raise HTTPException(409, "The original photo is missing, so the cutout can't be redone.")
+        raise HTTPException(409, "The original photo is missing, so the background can't be removed again.")
     cutout = imaging.make_cutout(imaging.decode_image(photo.read_bytes()), item.rotation)
     if not cutout.ok:
-        raise HTTPException(422, cutout.warning or "The cutout couldn't be redone.")
+        raise HTTPException(422, cutout.warning or "The background couldn't be removed again.")
     previous = item.cutout_path
     item.cutout_path = imaging.store_picture(cutout.image)
     if item.show_flat or not item.flat_path:  # otherwise this person prefers the photo
@@ -380,7 +390,7 @@ def choose_picture(item_id: int, body: PictureRequest, session: Db, person_id: P
     """Show the real photo or the flattened picture."""
     item = _item(session, item_id, person_id)
     if body.show_flat and not item.flat_path:
-        raise HTTPException(409, "This item hasn't been flattened yet.")
+        raise HTTPException(409, "This photo hasn't been smoothed out yet.")
     item.show_flat = body.show_flat
     session.commit()
     return item_out(item)
@@ -399,7 +409,7 @@ async def start_flatten(
     )
     ids = [row.id for row in rows]
     if not ids:
-        raise HTTPException(409, "Only tops, bottoms and outerwear can be flattened.")
+        raise HTTPException(409, "Only tops, bottoms and outerwear can be smoothed out.")
     try:
         await flatten.add(settings_store.load(), ids, person_id)
     except ComfyError as exc:

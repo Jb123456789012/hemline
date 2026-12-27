@@ -34,7 +34,7 @@ export function PeoplePage() {
   }
 
   return (
-    <Section title="People" intro="Each person has their own closet, photos, looks and plans. The city, AI helper and try-on are shared.">
+    <Section title="People" intro="Each person has their own closet, photos, outfits and plans. Everyone shares the same city, AI helper and try-on settings.">
       <ul className="divide-y divide-line">
         {session.people.map((person) => {
           const current = person.id === session.person?.id;
@@ -98,7 +98,7 @@ function PasswordSettings() {
     setBusy(true);
     try {
       setSession(await api.changePassword(current, password));
-      notify(password === null ? "Password removed" : locked ? "Password changed. Other devices need the new one." : "Password set");
+      notify(password === null ? "Password removed" : locked ? "Password changed. You'll need it on your other devices too." : "Password set");
       setOpen(false);
       setCurrent("");
       setNext("");
@@ -114,8 +114,8 @@ function PasswordSettings() {
       <h2 className="text-2xl font-medium">Shared password</h2>
       <p className="mt-1 max-w-prose text-sm text-muted">
         {locked
-          ? "Every device needs it once. Anyone who has it can open every wardrobe here."
-          : "Not set, so anyone on your network can open the app."}
+          ? "You enter it once on each device. Anyone who has it can open everyone's closet."
+          : "There's no password, so anyone on your network can open Hemline."}
       </p>
       {open ? (
         <form
@@ -130,7 +130,7 @@ function PasswordSettings() {
               <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={inputClass} />
             </Field>
           )}
-          <Field label={locked ? "New password" : "Password"} hint="At least 4 characters. Don't reuse one from another account.">
+          <Field label={locked ? "New password" : "Password"} hint="Use at least 4 characters, and not a password you use somewhere else.">
             <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} className={inputClass} />
           </Field>
           <div className="flex flex-wrap gap-2">

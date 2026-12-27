@@ -74,7 +74,7 @@ export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full 
         <div className={EDGE}>
           {CATEGORIES.map((category) => <Pill key={category} selected={tags.category === category} onClick={() => set({ category })}>{titleCase(category)}</Pill>)}
         </div>
-        <input aria-label="Type" className={`${inputClass} mt-3`} value={tags.subCategory} maxLength={80} placeholder={`Such as ${known[0]?.name}`} autoCapitalize="none" onChange={(e) => set({ subCategory: e.target.value })} />
+        <input aria-label="Type" className={`${inputClass} mt-3`} value={tags.subCategory} maxLength={80} placeholder={`For example, ${known[0]?.name}`} autoCapitalize="none" onChange={(e) => set({ subCategory: e.target.value })} />
         <div className={`${EDGE} mt-2`}>
           {known.map((kind) => (
             <button key={kind.name} type="button" aria-pressed={typed === kind.name} onClick={() => set(fromKind(kind))} className={`min-h-10 shrink-0 rounded-full border px-3.5 text-sm font-medium transition active:scale-95 ${typed === kind.name ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-ink"}`}>
@@ -102,14 +102,14 @@ export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full 
             <Field label="Other colors"><input className={inputClass} value={colors} placeholder="white, red" autoCapitalize="none" onChange={(e) => { onEdit?.(); setColors(e.target.value); }} /></Field>
             <Field label="What you paid"><input className={inputClass} value={price} inputMode="decimal" maxLength={10} placeholder="Optional" onChange={(e) => { onEdit?.(); setPrice(digits(e.target.value)); }} /></Field>
             <Field label="Material"><input className={inputClass} value={tags.material} maxLength={60} placeholder="Cotton, cashmere" autoCapitalize="none" onChange={(e) => set({ material: e.target.value })} /></Field>
-            <Field label="Worth today"><input className={inputClass} value={worth} inputMode="decimal" maxLength={10} placeholder="Or an estimate" onChange={(e) => { onEdit?.(); setWorth(digits(e.target.value)); }} /></Field>
+            <Field label="Worth today"><input className={inputClass} value={worth} inputMode="decimal" maxLength={10} placeholder="Your best guess" onChange={(e) => { onEdit?.(); setWorth(digits(e.target.value)); }} /></Field>
           </div>
           <div>
             <div className="flex items-center justify-between gap-3">
               <span className="font-medium" aria-hidden>It was a gift</span>
               <Switch label="It was a gift" checked={tags.isGift} onChange={(isGift) => set({ isGift })} />
             </div>
-            {tags.isGift && <input aria-label="Who gave it to you" className={`appear mt-2 ${inputClass}`} value={tags.giftFrom} maxLength={80} placeholder="Who from? Optional" onChange={(e) => set({ giftFrom: e.target.value })} />}
+            {tags.isGift && <input aria-label="Who gave it to you" className={`appear mt-2 ${inputClass}`} value={tags.giftFrom} maxLength={80} placeholder="Who gave it to you? Optional" onChange={(e) => set({ giftFrom: e.target.value })} />}
           </div>
           <fieldset>
             <legend className="mb-2 text-sm font-medium">Wear it for</legend>
@@ -132,7 +132,7 @@ export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full 
             <input id={warmthId} type="range" min={1} max={5} value={tags.warmthScore} onChange={(e) => set({ warmthScore: Number(e.target.value) })} className="h-11 w-full accent-accent" />
           </div>
           <div className="grid gap-x-3 gap-y-4 sm:grid-cols-2">
-            <Field label="Words on it"><input className={inputClass} value={tags.printText} maxLength={200} placeholder="As written, such as Route 66" onChange={(e) => set({ printText: e.target.value })} /></Field>
+            <Field label="Words on it"><input className={inputClass} value={tags.printText} maxLength={200} placeholder="For example, Route 66" onChange={(e) => set({ printText: e.target.value })} /></Field>
             <Field label="Picture or logo"><input className={inputClass} value={tags.printAbout} maxLength={120} placeholder="Band, team or film" onChange={(e) => set({ printAbout: e.target.value })} /></Field>
           </div>
           <Field label="Notes">

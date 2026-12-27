@@ -27,6 +27,7 @@ ITEMS_DIR = STORAGE_DIR / "items"
 USER_PHOTOS_DIR = STORAGE_DIR / "user_photos"
 RENDERS_DIR = STORAGE_DIR / "tryon_renders"
 DRAFTS_DIR = STORAGE_DIR / "drafts"
+SHOWN_DIR = STORAGE_DIR / "shown"  # made from the pictures in items, see shown.py
 
 WORKFLOWS_DIR = BACKEND_DIR / "workflows"
 
@@ -45,7 +46,7 @@ def patience(url: str) -> httpx.Timeout:
 
 
 def ensure_directories() -> None:
-    for path in (DATA_DIR, MODELS_DIR, ITEMS_DIR, USER_PHOTOS_DIR, RENDERS_DIR, DRAFTS_DIR):
+    for path in (DATA_DIR, MODELS_DIR, ITEMS_DIR, USER_PHOTOS_DIR, RENDERS_DIR, DRAFTS_DIR, SHOWN_DIR):
         path.mkdir(parents=True, exist_ok=True)
     # rembg downloads into <U2NET_HOME>/models, which is MODELS_DIR, not the user profile.
     os.environ.setdefault("U2NET_HOME", str(DATA_DIR))
