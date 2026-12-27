@@ -1,23 +1,23 @@
 "use client";
 
 import { LoaderCircle, WashingMachine } from "lucide-react";
-import { ViewTransition, type CSSProperties } from "react";
+import { useState, ViewTransition, type CSSProperties } from "react";
 import { cloth, itemName } from "@/components/garment";
 import { useItems } from "@/components/item-provider";
 import { Picture } from "@/components/picture";
 import { CARRY } from "@/components/screen";
+import { ON_SCREEN, stands, useReady } from "@/lib/pictures";
 import type { Item } from "@/lib/types";
 import { Hanger } from "./rail";
 
 const REARRANGE = { rearrange: "auto", default: "none" } as const;
-const stands = (item: Item) => item.category === "shoes" || item.category === "accessory";
 
 /** The closet as a closet: clothes hang from rails, and shoes and accessories stand on shelves below. */
-export function Hanging({ items, note, atWork, arriving, onScreen }: { items: Item[]; note: (item: Item) => string; atWork: number | null; arriving: boolean; onScreen: number }) {
+export function Hanging({ items, note, atWork, arriving, ready }: { items: Item[]; note: (item: Item) => string; atWork: number | null; arriving: boolean; ready: boolean }) {
   const hung = items.filter((item) => !stands(item));
   const standing = items.filter(stands);
   const place = (item: Item, n: number) => (
-    <Piece key={item.id} item={item} note={note(item)} busy={atWork === item.id} moving={arriving && n < onScreen} wait={n * 55} />
+    <Piece key={item.id} item={item} note={note(item)} busy={atWork === item.id} arriving={arriving && n < ON_SCREEN} ready={ready} wait={n * 55} />
   );
   return (
     <div className="stage -mx-5 px-4 pt-6 pb-7 text-[#260d13] sm:mx-0 sm:rounded-[1.75rem] sm:px-6" style={cloth("")}>
@@ -30,20 +30,23 @@ export function Hanging({ items, note, atWork, arriving, onScreen }: { items: It
 /** A rail or shelf starts in every piece and runs on past the end of its row, where the list cuts it off. */
 const ROWS = "-mx-4 px-4 sm:-mx-6 sm:px-6 grid grid-cols-2 gap-x-2 overflow-x-clip sm:grid-cols-3 sm:gap-x-4 lg:grid-cols-4 xl:grid-cols-5";
 
-function Piece({ item, note, busy, moving, wait }: { item: Item; note: string; busy: boolean; moving: boolean; wait: number }) {
+function Piece({ item, note, busy, arriving, ready, wait }: { item: Item; note: string; busy: boolean; arriving: boolean; ready: boolean; wait: number }) {
   const { open, openFrom } = useItems();
   const from = `closet-${item.id}`;
   const shelf = stands(item);
+  const picture = useReady(item.hungUrl);
+  const [moving] = useState(arriving); // also when its picture comes late
+  const here = picture !== null && (ready || !moving);
   return (
     <ViewTransition default={REARRANGE} enter={REARRANGE} exit={REARRANGE}>
       <li className="relative">
         {!shelf && <span aria-hidden className="rod absolute top-[5px] -left-6 h-2 w-[200vw]" />}
-        <button type="button" onClick={() => open(item, from)} className={`group relative block w-full text-left ${moving ? "slide-in" : ""}`} style={{ "--wait": `${wait}ms` } as CSSProperties}>
-          <span className={`relative block transition-transform duration-300 group-active:scale-[0.97] ${shelf ? "aspect-square" : `aspect-[640/900] origin-top ${moving ? "swing" : ""}`}`}>
+        <button type="button" onClick={() => open(item, from)} className={`group relative block w-full text-left ${!here ? "opacity-0" : moving ? "slide-in" : "appear"}`} style={{ "--wait": `${wait}ms` } as CSSProperties}>
+          <span className={`relative block transition-transform duration-300 group-active:scale-[0.97] ${shelf ? "aspect-square" : `aspect-[640/900] origin-top ${here && moving ? "swing" : ""}`}`}>
             {!shelf && item.category !== "bottom" && <Hanger part="behind" />}
-            {openFrom !== from && (
+            {picture && openFrom !== from && (
               <ViewTransition name={from} share={CARRY} default="none">
-                <Picture src={item.hungUrl} alt="" draggable={false} className={`hung absolute bottom-0 left-0 w-full ${shelf ? "px-[8%]" : ""} ${item.inWash ? "opacity-45" : ""}`} />
+                <Picture src={picture} alt="" draggable={false} className={`hung absolute bottom-0 left-0 w-full ${shelf ? "px-[8%]" : ""} ${item.inWash ? "opacity-45" : ""}`} />
               </ViewTransition>
             )}
             {!shelf && item.category === "bottom" && <Hanger part="clips" />}

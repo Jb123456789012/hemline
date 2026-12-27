@@ -19,6 +19,7 @@ def item_out(item: ClothingItem) -> ItemOut:
     session = object_session(item)
     body = body_of(session.get(Person, item.person_id) if session else None)
     fit = fit_of(item, body)
+    shown.prepare(item)
     return ItemOut.model_validate(
         {
             "id": item.id,

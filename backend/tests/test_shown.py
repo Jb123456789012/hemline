@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import time
+
 import numpy as np
 from conftest import add_item
 from fastapi.testclient import TestClient
@@ -72,8 +74,17 @@ def test_pictures_are_made_when_asked_for_and_go_with_the_item(client: TestClien
     for way in ("evenUrl", "hungUrl"):
         assert client.get(item[way]).headers["content-type"] == "image/webp"
     assert source.read_bytes() == before
-    assert len(list(config.SHOWN_DIR.glob(f"{source.stem}.*"))) == 2
+    assert len(list(config.SHOWN_DIR.glob(f"{source.stem}.*.webp"))) == 2
     client.delete(f"/api/items/{item['id']}")
-    assert not list(config.SHOWN_DIR.glob(f"{source.stem}.*"))
+    assert not list(config.SHOWN_DIR.glob(f"{source.stem}.*.webp"))
     assert client.get(item["evenUrl"]).status_code == 404
     assert client.get("/api/shown/even/top/..%2Fsecret.webp").status_code == 404
+
+
+def test_new_clothes_are_prepared_before_anyone_asks(client: TestClient) -> None:
+    item = add_item(client, "bottom", "jeans")
+    name = item["hungUrl"].split("/")[-1].split(".")[0]
+    deadline = time.monotonic() + 20
+    while len(list(config.SHOWN_DIR.glob(f"{name}.*.webp"))) < 2 and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert len(list(config.SHOWN_DIR.glob(f"{name}.*.webp"))) == 2

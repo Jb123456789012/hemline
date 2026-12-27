@@ -20,7 +20,7 @@ from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
-from . import access, backup, config, drafts, settings_store  # noqa: E402
+from . import access, backup, config, drafts, settings_store, shown  # noqa: E402
 from .ai.router import AiRouter  # noqa: E402
 from .db import init_db  # noqa: E402
 from .comfy_process import ComfyProcess  # noqa: E402
@@ -43,6 +43,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings_store.seed_from_env()
     drafts.remove_expired()
     backup.tidy_up()
+    await asyncio.to_thread(shown.prepare_all)
     async with httpx.AsyncClient(follow_redirects=False) as client:
         app.state.http = client
         app.state.ai = AiRouter(client)

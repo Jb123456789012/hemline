@@ -253,7 +253,7 @@ def delete_picture(path: str) -> None:
         file = config.STORAGE_DIR / path
         file.unlink(missing_ok=True)
         thumb_path(file).unlink(missing_ok=True)
-        for made in config.SHOWN_DIR.glob(f"{file.stem}.*"):
+        for made in config.SHOWN_DIR.glob(f"{file.stem}.*.webp"):  # one that is being made now is removed by shown.py
             made.unlink(missing_ok=True)
 
 

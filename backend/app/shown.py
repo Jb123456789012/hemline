@@ -1,18 +1,22 @@
 """The pictures of clothes in the closet: everything about equally large, and hung the way it hangs on a rail.
 
-They are made from an item's own picture when they are first asked for, and can be thrown away at any time.
+They are made from an item's own picture in the background, or when they are asked for before that. They can be thrown
+away at any time.
 """
 from __future__ import annotations
 
+import io
 import logging
 import re
 import threading
 from pathlib import Path
+from queue import SimpleQueue
 from typing import Literal
 
 from PIL import Image
 
 from . import config, imaging
+from .db import session_scope
 from .hang import legs_together, sleeves_down
 from .models import ClothingItem
 
@@ -61,7 +65,10 @@ def _posed(picture: Image.Image, kind: Kind) -> tuple[Image.Image, float]:
 
 
 def draw(picture: Image.Image, way: Way, kind: Kind) -> Image.Image:
-    piece, axis = _posed(picture, kind)
+    return _placed(*_posed(picture, kind), way, kind)
+
+
+def _placed(piece: Image.Image, axis: float, way: Way, kind: Kind) -> Image.Image:
     wide, high = EVEN if way == "even" else (HUNG[0], HUNG[1] - TOP_LINE)
     cloth = _SMALLER if kind == "other" else _SAME
     scale = min(wide / piece.width, high / piece.height, (cloth / max(1.0, _weight(piece))) ** 0.5)
@@ -83,18 +90,69 @@ def picture(way: Way, kind: Kind, name: str) -> Path | None:
     """The file with this picture, made now if need be. None when there is no such item."""
     if not _NAME.fullmatch(name):
         return None
-    path, source = _path(way, kind, name), config.ITEMS_DIR / f"{name}.png"
-    if path.exists():
-        return path
+    path = _path(way, kind, name)
+    return path if path.exists() or _make(kind, name) else None
+
+
+def _make(kind: Kind, name: str) -> bool:
+    """Makes both pictures of an item. Letting the sleeves down is most of the work, and both need it."""
+    source = config.ITEMS_DIR / f"{name}.png"
+    ways: tuple[Way, ...] = ("hung", "even")
     with _making:
-        if path.exists():
-            return path
+        missing = [way for way in ways if not _path(way, kind, name).exists()]
+        if not missing:
+            return True
         try:
-            with Image.open(source) as image:
-                drawn = draw(image, way, kind)
+            # Read first, because Windows can't delete a file that is open.
+            with Image.open(io.BytesIO(source.read_bytes())) as image:
+                piece, axis = _posed(image, kind)
         except FileNotFoundError:
-            return None
-        fresh = path.with_suffix(f".{threading.get_ident()}.tmp")
-        drawn.save(fresh, "WEBP", quality=86)
-        fresh.replace(path)
-    return path
+            return False
+        for way in missing:
+            path = _path(way, kind, name)
+            fresh = path.with_suffix(f".{threading.get_ident()}.tmp")
+            _placed(piece, axis, way, kind).save(fresh, "WEBP", quality=86)
+            fresh.replace(path)
+        if source.exists():
+            return True
+        for way in ways:  # the item was deleted meanwhile
+            _path(way, kind, name).unlink(missing_ok=True)
+        return False
+
+
+# --- Ahead of time, so the closet never has to wait for them ---
+
+_queue: SimpleQueue[tuple[Kind, str]] = SimpleQueue()
+_queued: set[tuple[Kind, str]] = set()
+_starting = threading.Lock()
+_worker: threading.Thread | None = None
+
+
+def prepare(item: ClothingItem) -> None:
+    """Has an item's pictures made in the background, unless that was already asked for."""
+    global _worker
+    wanted = kind_of(item), Path(item.picture_path).stem
+    with _starting:
+        if wanted in _queued:
+            return
+        _queued.add(wanted)
+        _queue.put(wanted)
+        if _worker is None:
+            _worker = threading.Thread(target=_work, name="closet pictures", daemon=True)
+            _worker.start()
+
+
+def prepare_all() -> None:
+    """For clothes from before these pictures existed. The newest come first, as in the closet."""
+    with session_scope() as session:
+        for item in session.query(ClothingItem).order_by(ClothingItem.id.desc()):
+            prepare(item)
+
+
+def _work() -> None:
+    while True:
+        kind, name = _queue.get()
+        try:
+            _make(kind, name)
+        except Exception:  # it is tried again when the picture is asked for
+            log.exception("A closet picture couldn't be made")

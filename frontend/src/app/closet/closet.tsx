@@ -12,6 +12,7 @@ import { Button, buttonClass, inputClass, Loading, PageTitle, Pill, Segmented, S
 import { api } from "@/lib/api";
 import { lastWorn, titleCase } from "@/lib/format";
 import { CATEGORY_LABELS } from "@/lib/looks";
+import { firstPictures, keepOnRail, ON_SCREEN, onRail, useAllReady } from "@/lib/pictures";
 import { readPrints, stopReading, useReading } from "@/lib/reading";
 import { find } from "@/lib/search";
 import { put, useKept, useStore } from "@/lib/store";
@@ -40,25 +41,8 @@ const ORDER: Record<Sort, (a: Item, b: Item) => number> = {
   name: (a, b) => (a.subCategory || a.category).localeCompare(b.subCategory || b.category),
 };
 
-/** How many pieces come in on the rail. More than these don't fit on a screen. */
-const ON_SCREEN = 10;
-
-/** Whether this device shows the clothes on the rail, which it does until someone chooses the tiles. */
-const PLACE = "closet.tiles";
-function onRail(): boolean {
-  try {
-    return typeof window === "undefined" || localStorage.getItem(PLACE) !== "1";
-  } catch {
-    return true; // the browser keeps nothing
-  }
-}
-function keepOnRail(rail: boolean) {
-  try {
-    localStorage.setItem(PLACE, rail ? "0" : "1");
-  } catch {
-    // Then it lasts until the page is closed.
-  }
-}
+/** How long the rail stays empty when pictures are slow, in milliseconds. Then those that are there come in, and the others follow. */
+const PATIENCE = 2500;
 
 /** Lets the pieces that stay glide to their new places. */
 const rearrange = (change: () => void) =>
@@ -129,7 +113,9 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const shown = useMemo(() => matching.filter((i) => (misfits ? i.leftOut : washing || !i.leftOut)), [matching, misfits, washing]);
   const hidden = misfits ? 0 : matching.length - shown.length;
 
-  const hung = arriving && shown.length > 0;
+  // Nothing comes in before its picture is there, so no hanger is ever empty.
+  const ready = useAllReady(firstPictures(shown, hangs), PATIENCE);
+  const hung = arriving && ready && shown.length > 0;
   useEffect(() => {
     if (!hung) return;
     const timer = setTimeout(onArrived, 2200);
@@ -272,7 +258,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
           <Button onClick={() => rearrange(clearFilters)}>Show everything</Button>
         </Empty>
       ) : hangs ? (
-        <Hanging items={shown} note={note} atWork={atWork ?? null} arriving={arriving} onScreen={ON_SCREEN} />
+        <Hanging items={shown} note={note} atWork={atWork ?? null} arriving={arriving} ready={ready} />
       ) : (
         <>
         <Rail />
@@ -281,7 +267,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
             const from = `closet-${item.id}`;
             return (
               <ViewTransition key={item.id} default={{ rearrange: "auto", default: "none" }} enter={{ rearrange: "auto", default: "none" }} exit={{ rearrange: "auto", default: "none" }}>
-                <li className={`relative ${arriving && n < ON_SCREEN ? "slide-in" : ""}`} style={{ "--wait": `${n * 55}ms` } as CSSProperties}>
+                <li className={`relative ${arriving && n < ON_SCREEN ? (ready ? "slide-in" : "opacity-0") : ""}`} style={{ "--wait": `${n * 55}ms` } as CSSProperties}>
                   <Hook place={n} />
                   <button type="button" onClick={() => open(item, from)} className="group block w-full text-left">
                     <span className={`stage relative block aspect-[4/5] overflow-hidden rounded-3xl p-4 transition-transform duration-300 group-active:scale-[0.97] ${atWork === item.id ? "sweep" : ""}`} style={cloth(item.primaryColor)}>

@@ -5,7 +5,8 @@ import {
   addTransitionType, createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from "react";
 import { api } from "@/lib/api";
-import { pickLooks, refresh, warmUp } from "@/lib/store";
+import { prepareCloset } from "@/lib/pictures";
+import { pickLooks, refresh, useStore, warmUp } from "@/lib/store";
 import type { FlattenStatus, Item } from "@/lib/types";
 import { ItemSheet } from "./item-sheet";
 import { useToast } from "./toast";
@@ -79,6 +80,15 @@ function useFlatten(): Flatten {
   return useMemo(() => ({ status, running, start, stop }), [status, running, start, stop]);
 }
 
+/** Has the closet's clothes ready before it is opened, also after new ones were added. */
+function ClosetPictures() {
+  const { data: items } = useStore("items");
+  useEffect(() => {
+    if (items) void prepareCloset(items);
+  }, [items]);
+  return null;
+}
+
 /** Opens an item from any screen it appears on. */
 export function ItemProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -94,6 +104,7 @@ export function ItemProvider({ children }: { children: ReactNode }) {
   return (
     <Context value={value}>
       {children}
+      <ClosetPictures />
       {shown && (
         <ItemSheet
           key={shown.id}
