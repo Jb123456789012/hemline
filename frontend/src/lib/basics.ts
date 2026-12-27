@@ -120,6 +120,22 @@ Object.assign(DRAWINGS, {
   tie: ["accessory", 180, 440, (p) => cloth("M66 74L114 74L142 350L90 424L38 350Z", p) + cloth("M58 18H122L112 74H68Z", p) + `<path d="M58 170L126 130M52 230L132 184M46 290L138 238M44 344L142 292M70 396L136 354" stroke="${p.line}" stroke-width="5" opacity="0.7"/>`],
 } satisfies typeof DRAWINGS);
 
+const pajamaTop = (p: Paint) => {
+  const piping = { ...p, line: p.trim };
+  return top(LONG, p, seams("M200 92V362", p) + buttons(208, 122, 334, 4, p.trim) + seams("M230 146H278V196H230Z", p) + seams("M230 154H278M26 290L74 300M374 290L326 300", piping, 4) + fill("M148 32Q200 46 252 32L200 104Z", p.deep) + cloth("M140 30L112 44L128 92L152 84L200 122L200 100Z", p) + cloth("M260 30L288 44L272 92L248 84L200 122L200 100Z", p) + seams("M112 44L128 92L152 84L200 122L248 84L272 92L288 44", piping, 3));
+};
+const pajamaBottoms = (p: Paint) =>
+  cloth(TROUSERS, p) + folds("M80 190Q76 300 66 410M180 190Q184 300 194 410") + ribs(48, 212, 20, 42, p) + seams("M44 44H216", p) + seams("M126 34C104 60 104 82 112 104M134 34C156 60 156 76 150 96", { ...p, line: p.trim }, 5) + seams("M29 408H100M160 408H231", { ...p, line: p.trim }, 4);
+
+Object.assign(DRAWINGS, {
+  "pajama set": ["pajamas", 400, 640, (p) => `<g transform="translate(70 200)">${pajamaBottoms(p)}</g>${pajamaTop(p)}`],
+  "pajama top": ["pajamas", 400, 380, pajamaTop],
+  "pajama bottoms": ["pajamas", 260, 446, pajamaBottoms],
+  "pajama shorts": ["pajamas", 300, 280, (p) => cloth("M66 18H234C242 70 254 160 262 250Q263 260 252 260H168Q160 260 158 252L154 150H146L142 252Q140 260 132 260H48Q37 260 38 250C46 160 58 70 66 18Z", p) + folds("M92 110Q86 180 78 240M208 110Q214 180 222 240") + ribs(66, 234, 20, 42, p) + seams("M62 44H238M150 44V136", p) + seams("M146 34C126 56 126 74 132 92M154 34C174 56 174 70 168 86", { ...p, line: p.trim }, 5) + seams("M39 240H141M159 240H261", { ...p, line: p.trim }, 4)],
+  nightgown: ["pajamas", 320, 480, (p) => cloth("M104 20H112C118 70 202 70 208 20H216C218 66 226 92 242 110L296 440Q160 474 24 440L78 110C94 92 102 66 104 20Z", p) + fill("M112 20C118 70 202 70 208 20Q160 52 112 20Z", p.deep) + folds("M124 190Q112 320 84 436M196 190Q208 320 236 436M160 170V446") + seams("M82 128Q160 154 238 128", p) + seams("M110 26C118 78 202 78 210 26M29 424Q160 456 291 424", { ...p, line: p.trim }, 4)],
+  robe: ["pajamas", 400, 520, (p) => cloth("M144 26L200 230L256 26L300 44C322 52 334 72 340 100L384 330L326 342L304 210L322 488Q322 500 302 500H98Q78 500 78 488L96 210L74 342L16 330L60 100C66 72 78 52 100 44Z", p) + fill("M148 28Q200 44 252 28L200 230Z", p.deep) + folds("M136 330Q132 420 122 486M268 330Q272 420 280 486") + seams(ARMS, p, 1.6) + cloth("M144 26C124 30 118 40 120 60C128 130 160 200 200 262L214 236C182 170 160 100 158 32Z", p) + cloth("M256 26C276 30 282 40 280 60C272 130 240 200 200 262L186 236C218 170 240 100 242 32Z", p) + seams("M200 290V500", p) + cloth("M94 254H306V284H94Z", p) + cloth("M192 280L176 392H196L206 284Z", p) + cloth("M208 280L222 372H240L222 280Z", p) + cloth("M184 248H224V290H184Z", p) + seams("M18 316L72 328M382 316L328 328", p)],
+} satisfies typeof DRAWINGS);
+
 /** Everything there is a drawing for, in the order people get dressed. */
 export const BASICS: Basic[] = (Object.keys(KINDS) as Category[]).flatMap((category) =>
   KINDS[category].flatMap(({ name }) => {

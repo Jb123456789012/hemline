@@ -11,13 +11,14 @@ export interface Value {
 
 /** What ordinary ones cost new, in dollars. The first that fits counts. */
 const NEW_PRICE: [RegExp, number][] = [
+  [/\b(bath)?robe\b/, 40], [/pajama|nightgown/, 30],
   [/smart ?watch/, 250], [/watch/, 120], [/t-shirt|\btee\b|tank/, 20], [/dress shirt|button|oxford|linen shirt|flannel/, 40], [/\bdress (shoe|pants)/, 80], [/\bdress\b|jumpsuit|gown/, 65],
   [/puffer|parka|down jacket|wool coat|overcoat|trench/, 130], [/leather jacket|biker/, 220], [/blazer|suit|sport coat/, 120], [/jacket|coat/, 80], [/vest/, 50],
   [/boot/, 110], [/running shoe|trainer/, 90], [/sandal|slide|flip/, 40], [/sneaker|loafer|heel|shoe|flat/, 75],
   [/jeans/, 55], [/chino|trouser|slacks|dress pants|pants/, 50], [/shorts/, 30], [/legging|jogger|skirt/, 38], [/sweater|cardigan|knit|pullover/, 50], [/hoodie|sweatshirt|half.?zip|quarter.?zip/, 45],
   [/polo|blouse|henley/, 35], [/bag/, 60], [/belt|scarf|cap\b|hat|beanie|tie\b/, 25], [/sunglasses/, 40], [/necklace|bracelet|earring|ring\b/, 40],
 ];
-const BY_CATEGORY = { top: 32, bottom: 45, outerwear: 90, shoes: 75, accessory: 30 } as const;
+const BY_CATEGORY = { top: 32, bottom: 45, outerwear: 90, shoes: 75, accessory: 30, pajamas: 30 } as const;
 
 /** How much a brand adds to the price of an ordinary one. */
 const BRANDS: [RegExp, number][] = [

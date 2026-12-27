@@ -8,7 +8,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
-Category = Literal["top", "bottom", "outerwear", "shoes", "accessory"]
+Category = Literal["top", "bottom", "outerwear", "shoes", "accessory", "pajamas"]
 Formality = Literal["casual", "smart-casual", "formal", "athletic"]
 Season = Literal["spring", "summer", "fall", "winter"]
 ProviderName = Literal["gemini", "openrouter", "lmstudio"]
@@ -16,7 +16,7 @@ CloudProviderName = Literal["gemini", "openrouter"]
 FitSays = Literal["", "yes", "no"]
 VtonMode = Literal["mock", "catvton", "leffa", "custom_workflow", "cloudflare"]
 
-CATEGORIES: tuple[str, ...] = ("top", "bottom", "outerwear", "shoes", "accessory")
+CATEGORIES: tuple[str, ...] = ("top", "bottom", "outerwear", "shoes", "accessory", "pajamas")
 FORMALITIES: tuple[str, ...] = ("casual", "smart-casual", "formal", "athletic")
 SEASONS: tuple[str, ...] = ("spring", "summer", "fall", "winter")
 PROVIDERS: tuple[str, ...] = ("gemini", "openrouter", "lmstudio")

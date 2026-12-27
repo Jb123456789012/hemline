@@ -143,7 +143,7 @@ export const api = {
   diary: (start: string, end: string) => request<DiaryDay[]>(`/diary?start=${start}&end=${end}`),
   trips: () => request<Trip[]>("/trips"),
   addTrip: (trip: NewTrip) => send<Trip>("POST", "/trips", trip),
-  updateTrip: (id: number, patch: { packedIds?: number[]; extras?: Extra[] }) => send<Trip>("PATCH", `/trips/${id}`, patch),
+  updateTrip: (id: number, patch: { packedIds?: number[]; pajamaIds?: number[]; extras?: Extra[] }) => send<Trip>("PATCH", `/trips/${id}`, patch),
   repackDay: (id: number, day: string) => send<Trip>("POST", `/trips/${id}/days/${day}/another`),
   deleteTrip: (id: number) => send<void>("DELETE", `/trips/${id}`),
 

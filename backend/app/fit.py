@@ -13,6 +13,7 @@ from datetime import datetime
 from typing import Any, Literal
 
 from .models import ClothingItem, Person
+from .pajamas import PAJAMAS, worn_as
 from .wardrobe import is_one_piece
 
 Verdict = Literal["yes", "maybe", "no", "unknown"]
@@ -121,7 +122,7 @@ def _women_number(number: float, region: str) -> list[Ranges]:
 def _readings(item: ClothingItem, women: bool) -> list[Ranges]:
     """What the size could mean in women's or in men's clothes. Some labels can be read in more than one way."""
     text, region = _tidy(item.size)
-    bottom = item.category == "bottom"
+    bottom = worn_as(item) == "bottom"
     if bottom and (pair := _WAIST_AND_LEG.search(text)):
         waist, leg = float(pair[1]), float(pair[2])
         if 23 <= waist <= 60 and 24 <= leg <= 40:
@@ -251,7 +252,8 @@ def _reason(item: ClothingItem, part: str, cut: Range, body: Body) -> str:
 
 
 def _clothes(item: ClothingItem, body: Body) -> Iterator[tuple[int, str]]:
-    rules = _BOTTOM if item.category == "bottom" else _LAYER if item.category == "outerwear" else _DRESS if is_one_piece(item) else _TOP
+    # Pajamas are meant to be loose, like a jacket.
+    rules = _BOTTOM if worn_as(item) == "bottom" else _LAYER if item.category in ("outerwear", PAJAMAS) else _DRESS if is_one_piece(item) else _TOP
     for women in body.charts:
         for cut in _readings(item, women):
             known = [part for part in rules if part in cut and part in body.parts]

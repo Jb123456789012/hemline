@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { backdrop, titleCase } from "@/lib/format";
+import { pieces } from "@/lib/looks";
 import { plain } from "@/lib/search";
 import type { ClothingTags, Item, Outfit } from "@/lib/types";
 import { Picture } from "./picture";
@@ -36,8 +37,7 @@ export const cloth = (color: string) => ({ "--cloth": backdrop(color) }) as CSSP
 
 /** A look takes its color from its most visible piece. */
 export function lookColor(outfit: Outfit): string {
-  const order: Item["category"][] = ["top", "outerwear", "bottom", "shoes", "accessory"];
-  return order.map((c) => outfit.items.find((item) => item.category === c)).find(Boolean)?.primaryColor ?? "";
+  return pieces(outfit, "top", "outerwear", "bottom", "shoes", "accessory")[0]?.primaryColor ?? "";
 }
 
 /** An item about as large as every other one. With `tight` it fills the room it gets, for looks, where the layout sets the sizes. */

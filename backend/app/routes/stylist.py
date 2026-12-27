@@ -12,6 +12,7 @@ from .. import config, settings_store, styling, weather
 from ..ai.rules import Stylist, review
 from ..fit import body_of
 from ..models import ClothingItem, Outfit, Person, PlannedLook, UserAvatar
+from ..pajamas import PAJAMAS
 from ..schemas import ApiModel, GenerateRequest, GenerateResponse, OutfitCreate, OutfitOut, OutfitUpdate
 from ..serializers import outfits_out
 from ..tryon import describe
@@ -76,6 +77,8 @@ async def generate(
         chosen = session.get(ClothingItem, body.around_item_id)
         if chosen is None or chosen.person_id != person_id:
             raise HTTPException(404, "That item is no longer in your closet.")
+        if chosen.category == PAJAMAS:
+            raise HTTPException(409, "Pajamas aren't used in outfits. If you wear this during the day, change what it is under Edit details.")
         # Asking for it by name means it's going to be clean in time.
         items = [*(i for i in items if i.id != chosen.id), chosen]
     snapshot = await _weather_if_known(request)

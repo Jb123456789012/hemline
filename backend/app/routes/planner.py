@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import Field, model_validator
 from sqlalchemy.orm import Session
 
-from .. import settings_store, styling, weather
+from .. import pajamas, settings_store, styling, weather
 from ..models import ClothingItem, Outfit, PlannedLook, Trip, Wear
 from ..schemas import ApiModel, ItemOut, OutfitOut
 from ..serializers import item_out, outfits_out
@@ -258,6 +258,7 @@ class TripIn(ApiModel):
 
 class TripUpdate(ApiModel):
     packed_ids: list[int] | None = Field(default=None, max_length=300)
+    pajama_ids: list[int] | None = Field(default=None, max_length=40)
     extras: list[ExtraIn] | None = Field(default=None, max_length=60)
 
 
@@ -274,7 +275,8 @@ class TripOut(ApiModel):
     end_day: str
     note: str
     days: list[TripDayOut]
-    items: list[ItemOut]  # everything the looks need, once each
+    items: list[ItemOut]  # everything the looks need, once each, and then the pajamas
+    pajama_ids: list[int]
     packed_ids: list[int]
     extras: list[ExtraIn]
     notice: str | None = None
@@ -296,12 +298,16 @@ async def _trip_days(request: Request, trip: Trip) -> list[dict[str, Any]]:
     return [{**entry, "weather": forecast.get(entry["day"], entry["weather"])} for entry in trip.days]
 
 
-def _bag(nights: int, conditions: list[dict[str, Any]]) -> list[dict[str, Any]]:
+_PAJAMAS = "Pajamas"  # for people who have none in their closet
+_REMINDERS = (_PAJAMAS, "Sleepwear")  # as earlier versions called it
+
+
+def _bag(nights: int, conditions: list[dict[str, Any]], has_pajamas: bool) -> list[dict[str, Any]]:
     """Things nobody photographs but everybody forgets."""
     days = nights + 1
     names = [f"Underwear for {days} {'day' if days == 1 else 'days'}", f"Socks for {days} {'day' if days == 1 else 'days'}"]
     if nights:
-        names += ["Sleepwear", "Toothbrush and toiletries"]
+        names += [*([] if has_pajamas else [_PAJAMAS]), "Toothbrush and toiletries"]
     names.append("Phone charger")
     if any((d.get("precipitationChance") or 0) >= 40 or d["icon"] in ("rain", "storm") for d in conditions):
         names.append("Umbrella")
@@ -318,6 +324,8 @@ async def _trip_out(request: Request, session: Session, trip: Trip, notice: str 
     outfits = session.query(Outfit).filter(Outfit.id.in_([d["outfitId"] for d in days if d["outfitId"]])).all()
     looks = {o.id: o for o in outfits_out(session, outfits)}
     needed = {i.id: i for look in looks.values() for i in look.items}
+    sleeping = {i.id: item_out(i) for i in session.query(ClothingItem).filter(ClothingItem.id.in_(trip.pajama_ids))}
+    needed = {**sleeping, **needed}
     order = {i.id: n for n, i in enumerate(wear_order(session.query(ClothingItem).filter(ClothingItem.id.in_(needed)).all()))}
     return TripOut(
         id=trip.id,
@@ -327,6 +335,7 @@ async def _trip_out(request: Request, session: Session, trip: Trip, notice: str 
         note=trip.note,
         days=[TripDayOut(day=d["day"], weather=d["weather"], look=looks.get(d["outfitId"])) for d in days],
         items=sorted(needed.values(), key=lambda i: order[i.id]),
+        pajama_ids=[i for i in trip.pajama_ids if i in sleeping],
         packed_ids=[i for i in trip.packed_ids if i in needed],
         extras=[ExtraIn(**e) for e in trip.extras],
         notice=notice,
@@ -380,6 +389,8 @@ async def add_trip(body: TripIn, request: Request, session: Db, ai: Ai, person_i
     except weather.WeatherError:
         found = []
     by_day = {d["day"]: d for d in found}
+    nights = (body.end_day - body.start_day).days
+    to_sleep_in = pajamas.to_pack(styling.available(session, person_id), nights, found)
     trip = Trip(
         person_id=person_id,
         place=body.place,
@@ -388,7 +399,8 @@ async def add_trip(body: TripIn, request: Request, session: Db, ai: Ai, person_i
         start_day=body.start_day.isoformat(),
         end_day=body.end_day.isoformat(),
         note=body.note.strip(),
-        extras=_bag((body.end_day - body.start_day).days, found),
+        extras=_bag(nights, found, bool(to_sleep_in)),
+        pajama_ids=to_sleep_in,
         packed_ids=[],
     )
     days = [(d, by_day.get(d.isoformat())) for d in _dates(body.start_day, body.end_day)]
@@ -421,6 +433,13 @@ async def update_trip(trip_id: int, body: TripUpdate, request: Request, session:
         trip.packed_ids = sorted(set(body.packed_ids))
     if body.extras is not None:
         trip.extras = [e.model_dump() for e in body.extras]
+    if body.pajama_ids is not None:
+        mine = session.query(ClothingItem.id).filter(
+            ClothingItem.person_id == person_id, ClothingItem.category == pajamas.PAJAMAS, ClothingItem.id.in_(body.pajama_ids)
+        )
+        trip.pajama_ids = [row.id for row in mine.order_by(ClothingItem.id)]
+        others = [e for e in trip.extras if e["name"] not in _REMINDERS]
+        trip.extras = others if trip.pajama_ids else [{"name": _PAJAMAS, "packed": False}, *others]
     session.commit()
     return await _trip_out(request, session, trip)
 

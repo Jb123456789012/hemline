@@ -25,12 +25,13 @@ from .creases import remove_creases
 from .comfyui_client import ComfyClient, ComfyError, Workflow, fill, new_seed
 from .db import session_scope
 from .models import FLAT_PREFIX, ClothingItem
+from .pajamas import two_pieces, worn_as
 from .settings_store import Settings
 from .straighten import CannotStraighten, straighten
 
 log = logging.getLogger(__name__)
 
-CAN_FLATTEN = ("top", "bottom", "outerwear")
+CAN_FLATTEN = ("top", "bottom", "outerwear", "pajamas")
 SIZE = 1024
 ATTEMPTS = 2
 _LAYOUT = {
@@ -53,6 +54,11 @@ _SMOOTH_PROMPT = (
     "pattern and stripes, same fabric texture, same prints, letters, logos, neck label, seams, pockets and "
     "buttons. Add nothing. Plain white background."
 )
+
+
+def can_flatten(item: ClothingItem) -> bool:
+    """One garment at a time: a photo of a top next to its bottoms has no single shape to straighten."""
+    return item.category in CAN_FLATTEN and not two_pieces(item)
 
 
 def _workflow() -> Workflow:
@@ -114,11 +120,12 @@ def _waiting_items() -> dict[int, list[int]]:
     state = ClothingItem.flatten_state
     found: dict[int, list[int]] = {}
     with session_scope() as session:
-        rows = session.query(ClothingItem.id, ClothingItem.person_id).filter(
+        rows = session.query(ClothingItem).filter(
             ClothingItem.category.in_(CAN_FLATTEN), or_(state == "waiting", and_(state == "old", never_done))
         )
-        for item_id, person_id in rows.order_by(ClothingItem.id):
-            found.setdefault(person_id, []).append(item_id)
+        for item in rows.order_by(ClothingItem.id):
+            if can_flatten(item):
+                found.setdefault(item.person_id, []).append(item.id)
     return found
 
 
@@ -281,9 +288,9 @@ class FlattenQueue:
         """Returns True when the item's picture was changed meanwhile, so the result was thrown away."""
         with session_scope() as session:
             item = session.get(ClothingItem, item_id)
-            if item is None or item.category not in CAN_FLATTEN:  # deleted or changed while waiting
+            if item is None or not can_flatten(item):  # deleted or changed while waiting
                 return False
-            source, layout = item.cutout_path, _LAYOUT[item.category]
+            source, layout = item.cutout_path, _LAYOUT[worn_as(item)]
             garment = f"{item.primary_color} {item.sub_category or item.category}".strip()
         with Image.open(config.STORAGE_DIR / source) as image:
             cutout = image.convert("RGBA")

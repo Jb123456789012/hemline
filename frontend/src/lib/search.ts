@@ -10,8 +10,11 @@ export const plain = (text: string) =>
     .replace(/\bgrey\b/g, "gray")
     .trim();
 
+/** Other words people use for a category. */
+const ALSO: Partial<Record<Item["category"], string>> = { pajamas: "pjs pyjamas sleepwear nightwear" };
+
 const details = (item: Item) =>
-  plain([item.category, item.subCategory, item.primaryColor, ...item.secondaryColors, item.brand, item.size, item.printText, item.printAbout, item.formality, item.material, item.isGift ? "gift" : "", item.giftFrom, item.notes].join(" "));
+  plain([item.category, ALSO[item.category] ?? "", item.subCategory, item.primaryColor, ...item.secondaryColors, item.brand, item.size, item.printText, item.printAbout, item.formality, item.material, item.isGift ? "gift" : "", item.giftFrom, item.notes].join(" "));
 
 /** The start of a word, or anywhere in it from four letters on: "red" isn't in "featured", but "shirt" is in "sweatshirt". */
 const has = (text: string, word: string) => ` ${text}`.includes(` ${word}`) || (word.length > 3 && text.includes(word));

@@ -19,6 +19,7 @@ from . import config, imaging
 from .db import session_scope
 from .hang import legs_together, sleeves_down
 from .models import ClothingItem
+from .pajamas import worn_as
 
 Way = Literal["even", "hung"]
 Kind = Literal["top", "bottom", "other"]
@@ -35,9 +36,10 @@ log = logging.getLogger(__name__)
 
 
 def kind_of(item: ClothingItem) -> Kind:
-    if item.category in ("top", "outerwear"):
+    category = worn_as(item)
+    if category in ("top", "outerwear"):
         return "top"
-    return "bottom" if item.category == "bottom" else "other"
+    return "bottom" if category == "bottom" else "other"
 
 
 def url(item: ClothingItem, way: Way) -> str:

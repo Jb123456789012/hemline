@@ -6,6 +6,7 @@ import { cloth, itemName } from "@/components/garment";
 import { useItems } from "@/components/item-provider";
 import { Picture } from "@/components/picture";
 import { CARRY } from "@/components/screen";
+import { wornAs } from "@/lib/looks";
 import { ON_SCREEN, stands, useReady } from "@/lib/pictures";
 import type { Item } from "@/lib/types";
 import { Hanger } from "./rail";
@@ -43,13 +44,13 @@ function Piece({ item, note, busy, arriving, ready, wait }: { item: Item; note: 
         {!shelf && <span aria-hidden className="rod absolute top-[5px] -left-6 h-2 w-[200vw]" />}
         <button type="button" onClick={() => open(item, from)} className={`group relative block w-full text-left ${!here ? "opacity-0" : moving ? "slide-in" : "appear"}`} style={{ "--wait": `${wait}ms` } as CSSProperties}>
           <span className={`relative block transition-transform duration-300 group-active:scale-[0.97] ${shelf ? "aspect-square" : `aspect-[640/900] origin-top ${here && moving ? "swing" : ""}`}`}>
-            {!shelf && item.category !== "bottom" && <Hanger part="behind" />}
+            {!shelf && wornAs(item) !== "bottom" && <Hanger part="behind" />}
             {picture && openFrom !== from && (
               <ViewTransition name={from} share={CARRY} default="none">
                 <Picture src={picture} alt="" draggable={false} className={`hung absolute bottom-0 left-0 w-full ${shelf ? "px-[8%]" : ""} ${item.inWash ? "opacity-45" : ""}`} />
               </ViewTransition>
             )}
-            {!shelf && item.category === "bottom" && <Hanger part="clips" />}
+            {!shelf && wornAs(item) === "bottom" && <Hanger part="clips" />}
             {busy && (
               <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[0.8125rem] font-semibold text-[#5c1226]">
                 <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> Smoothing

@@ -167,7 +167,7 @@ export function FlatLay({ outfit, raised = false, still = false }: { outfit: Out
   const beside = upper.length < 2 && lower.length > 0 ? small.filter((item) => item.category === "accessory") : [];
   const below = small.filter((item) => !beside.includes(item));
   const piece = (item: Item) => {
-    const large = item.category === "top" || item.category === "outerwear";
+    const large = upper.includes(item);
     return (
       <li key={item.id} className="min-h-0 min-w-0 flex-1">
         {still ? <Garment tight item={item} className={large ? "scale-110" : ""} /> : <OpenPiece outfit={outfit} item={item} large={large} />}

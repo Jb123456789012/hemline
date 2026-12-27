@@ -14,6 +14,7 @@ from pydantic import ValidationError
 
 from ..imaging import closeup_data_urls, vision_data_url
 from ..models import ClothingItem, utcnow
+from ..pajamas import NAMED, PAJAMAS
 from ..schemas import CATEGORIES, FORMALITIES, SEASONS, ClothingTags
 from ..wardrobe import is_one_piece, wear_order, worn_recently
 from .router import AiTask, Messages
@@ -58,8 +59,8 @@ PRINT_RULES = """- printText: the words, letters or numbers printed, sewn or kni
 CLOSEUP_HINT = "If there are several pictures, the first shows the whole item and the others are close-ups of it. Labels are usually inside the collar or waistband and may be sideways."
 
 TAG_PROMPT = f"""You catalogue clothing for a wardrobe app. Look at the main item in the photo and return only a JSON object with these keys:
-- category: one of top, bottom, outerwear, shoes, accessory. Dresses, jumpsuits and rompers are "top".
-- subCategory: the specific garment in 1-3 lowercase words, such as "oxford shirt", "slim jeans", "midi dress".
+- category: one of top, bottom, outerwear, shoes, accessory, pajamas. Dresses, jumpsuits and rompers are "top". Use "pajamas" only for clothes clearly made for sleeping, such as a pajama set, pajama bottoms, a nightgown or a bathrobe. Ordinary T-shirts, sweatpants and shorts are not pajamas. Slippers are "shoes".
+- subCategory: the specific garment in 1-3 lowercase words, such as "oxford shirt", "slim jeans", "midi dress". Name pajamas "pajama set" if the photo shows a top and bottoms, or else "pajama top" or "pajama bottoms".
 - primaryColor: one common lowercase color name, such as "navy".
 - secondaryColors: other clearly visible colors, or [].
 {LABEL_RULES}
@@ -76,6 +77,7 @@ _SEASON_ALIASES = {"autumn": "fall"}
 _CATEGORY_ALIASES = {
     "tops": "top", "bottoms": "bottom", "shoe": "shoes", "footwear": "shoes",
     "accessories": "accessory", "jacket": "outerwear", "coat": "outerwear", "dress": "top",
+    "pajama": PAJAMAS, "pyjamas": PAJAMAS, "pyjama": PAJAMAS, "sleepwear": PAJAMAS, "nightwear": PAJAMAS, "robe": PAJAMAS,
 }
 
 
@@ -135,6 +137,8 @@ def parse_tags(raw: Any) -> ClothingTags:
     except (TypeError, ValueError):
         data["warmthScore"] = 3
     data["subCategory"] = str(data.get("subCategory") or "").lower()[:80]
+    if data["category"] in ("top", "bottom") and NAMED.search(data["subCategory"]):
+        data["category"] = PAJAMAS
     data["primaryColor"] = str(data.get("primaryColor") or "").lower()[:40]
     data.update(_label_fields(data))
     data.update({"printText": "", "printAbout": ""} if has_screen(str(data.get("subCategory") or "")) else _print_fields(data))

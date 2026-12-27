@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.20",
+    "date": "2026-12-27",
+    "changes": [
+      "Pajamas have their own category. Plan a trip and they go on your packing list, but they stay out of your outfits. Clothes you had named as pajamas are moved there for you",
+      "Get a spreadsheet of your closet under You or Closet > Insights. It opens in Excel, Numbers and Google Sheets"
+    ]
+  },
+  {
     "version": "1.19",
     "date": "2026-12-27",
     "changes": [

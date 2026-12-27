@@ -1,4 +1,4 @@
-export const CATEGORIES = ["top", "bottom", "outerwear", "shoes", "accessory"] as const;
+export const CATEGORIES = ["top", "bottom", "outerwear", "shoes", "accessory", "pajamas"] as const;
 export const SEASONS = ["spring", "summer", "fall", "winter"] as const;
 export const FORMALITIES = ["casual", "smart-casual", "formal", "athletic"] as const;
 
@@ -73,8 +73,6 @@ export interface Item extends ClothingTags {
   lastWornAt: string | null;
   createdAt: string;
 }
-
-export const CAN_FLATTEN: readonly Category[] = ["top", "bottom", "outerwear"];
 
 export type Turn = 90 | 270;
 
@@ -213,6 +211,8 @@ export interface Trip {
   days: { day: string; weather: DayWeather | null; look: Outfit | null }[];
   items: Item[];
   packedIds: number[];
+  /** What they sleep in. These are in `items` too. */
+  pajamaIds: number[];
   extras: Extra[];
   notice: string | null;
 }

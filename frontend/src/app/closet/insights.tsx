@@ -5,6 +5,7 @@ import { Sparkles } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cloth, fullName, Garment, itemName } from "@/components/garment";
 import { useItems } from "@/components/item-provider";
+import { SpreadsheetButton } from "@/components/spreadsheet-button";
 import { useToast } from "@/components/toast";
 import { Button, buttonClass, Loading } from "@/components/ui";
 import { api } from "@/lib/api";
@@ -53,7 +54,7 @@ export function Insights({ onShow }: { onShow: () => void }) {
   const most = items.filter((item) => item.wearCount > 0).sort((a, b) => b.wearCount - a.wearCount).slice(0, 5);
   const favorites = new Set(most.slice(0, 3).map((item) => item.id));
   const waiting = items
-    .filter((item) => !item.inWash && !item.leftOut && !favorites.has(item.id) && (!item.lastWornAt || daysSince(item.lastWornAt) > 21))
+    .filter((item) => !item.inWash && !item.leftOut && item.category !== "pajamas" && !favorites.has(item.id) && (!item.lastWornAt || daysSince(item.lastWornAt) > 21))
     .sort((a, b) => (a.lastWornAt ?? "").localeCompare(b.lastWornAt ?? "") || a.id - b.id)
     .slice(0, 5);
   const fitting = items.filter((item) => !item.leftOut);
@@ -204,9 +205,12 @@ function Worth({ items }: { items: Item[] }) {
       <p className="mt-2 max-w-prose text-muted">
         This is a rough guess at what {sum.count === 1 ? "one item" : `${sum.count} items`} would sell for used. It isn&apos;t an official appraisal.{paid > 0 && ` You paid ${money(paid)} for the ones with a price.`}{gifts > 0 && ` ${gifts} ${gifts === 1 ? "was a gift" : "were gifts"}.`}
       </p>
+      <div className="mt-4 flex flex-wrap gap-2.5">
       {status?.aiReady && open.length > 0 && (
-        <Button className="mt-4" busy={asking} icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void ask()}>{asking ? "Estimating" : `Ask the AI helper about ${open.length}`}</Button>
+        <Button busy={asking} icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void ask()}>{asking ? "Estimating" : `Ask the AI helper about ${open.length}`}</Button>
       )}
+      <SpreadsheetButton />
+      </div>
       <div className="mt-6"><Shelf title="Worth the most" items={top} empty="" note={(item) => { const value = valueOf(item); return value ? range(value) : ""; }} /></div>
     </section>
   );

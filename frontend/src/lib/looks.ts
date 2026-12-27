@@ -3,7 +3,7 @@ import type { Category, Item, Outfit } from "./types";
 export const MOODS = ["Relaxed", "Work", "Date Night", "Cozy", "Sharp", "Outdoors", "Workout"] as const;
 
 export const CATEGORY_LABELS: Record<Category, string> = {
-  top: "Tops", bottom: "Bottoms", outerwear: "Outerwear", shoes: "Shoes", accessory: "Accessories",
+  top: "Tops", bottom: "Bottoms", outerwear: "Outerwear", shoes: "Shoes", accessory: "Accessories", pajamas: "Pajamas",
 };
 
 /** Needs nothing below it. A dress shirt is a top, not a dress. */
@@ -18,9 +18,28 @@ export function stillNeeded(items: Item[]): ("top" | "bottom")[] {
   return (["top", "bottom"] as const).filter((category) => !items.some((item) => item.category === category));
 }
 
+// The same lists as in backend/app/pajamas.py.
+const LOWER = /\b(bottoms?|pants?|shorts|trousers|joggers|leggings|sweatpants)\b/;
+const UPPER = /\b(tops?|shirt|t-shirt|tee|tank|henley|camisole|cami|sweatshirt|hoodie)\b/;
+const SET = /\b(sets?|two[ -]piece)\b/;
+
+/** The category an item hangs and is laid out like. Only pajamas differ from their own. */
+export function wornAs(item: Pick<Item, "category" | "subCategory">): Exclude<Category, "pajamas"> {
+  if (item.category !== "pajamas") return item.category;
+  const name = item.subCategory.toLowerCase();
+  return LOWER.test(name) && !SET.test(name) && !/robe\b/.test(name) ? "bottom" : "top";
+}
+
+/** Whether a photo of it can be smoothed out. A top next to its bottoms has no single shape to straighten. */
+export function canFlatten(item: Item): boolean {
+  if (item.isBasic || item.category === "shoes" || item.category === "accessory") return false;
+  const name = item.subCategory.toLowerCase();
+  return item.category !== "pajamas" || (!SET.test(name) && (LOWER.test(name) || UPPER.test(name) || /robe\b|night|gown|dress|onesie|romper/.test(name)));
+}
+
 /** The pieces of a look by where they are worn. */
 export function pieces(outfit: Pick<Outfit, "items">, ...categories: Category[]): Item[] {
-  return categories.flatMap((category) => outfit.items.filter((item) => item.category === category));
+  return categories.flatMap((category) => outfit.items.filter((item) => wornAs(item) === category));
 }
 
 const CURRENCIES: Record<string, string> = {

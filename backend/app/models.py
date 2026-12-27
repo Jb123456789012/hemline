@@ -206,4 +206,6 @@ class Trip(Base):
     # Things that aren't in the closet, such as socks and a charger: [{"name", "packed"}]
     extras: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     packed_ids: Mapped[list[int]] = mapped_column("packedIds", JSON, default=list)
+    # What they sleep in. Clothes for the day come from the looks.
+    pajama_ids: Mapped[list[int]] = mapped_column("pajamaIds", JSON, default=list, server_default="[]")
     created_at: Mapped[datetime] = mapped_column("createdAt", UtcDateTime, default=utcnow)

@@ -11,7 +11,7 @@ from .models import ClothingItem, Wear, utcnow
 
 RECENT_DAYS = 5
 ONE_PIECE_WORDS = ("dress", "jumpsuit", "romper", "overalls", "one-piece", "playsuit", "gown")
-WEAR_ORDER = ("outerwear", "top", "bottom", "shoes", "accessory")
+WEAR_ORDER = ("outerwear", "top", "bottom", "shoes", "accessory", "pajamas")
 
 
 def is_one_piece(item: ClothingItem) -> bool:

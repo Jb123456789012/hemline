@@ -1,19 +1,19 @@
 "use client";
 
-import { Check, MapPin, Plus, Trash2, X } from "lucide-react";
+import { Check, MapPin, Moon, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useState, type FormEvent, type ReactNode } from "react";
 import { cloth, fullName, Garment, lookColor } from "@/components/garment";
 import { FlatLay, OutfitCard } from "@/components/outfit-card";
 import { PlaceSearch } from "@/components/place-search";
 import { useToast } from "@/components/toast";
-import { Button, buttonClass, Field, IconButton, inputClass, Loading, Notice, Sheet } from "@/components/ui";
+import { Button, buttonClass, Field, IconButton, inputClass, Loading, Notice, Sheet, SheetFoot } from "@/components/ui";
 import { WeatherIcon } from "@/components/weather-icon";
 import { api, errorText } from "@/lib/api";
 import { addDays, dateRange, dayKey, daysUntil, fromKey, shortDate } from "@/lib/format";
 import { stillNeeded } from "@/lib/looks";
 import { put, reload, useStore } from "@/lib/store";
-import type { DayWeather, Extra, Place, Trip } from "@/lib/types";
+import type { DayWeather, Extra, Item, Place, Trip } from "@/lib/types";
 
 const city = (trip: Trip) => trip.place.split(",")[0] ?? trip.place;
 
@@ -155,6 +155,8 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
   const { notify, fail } = useToast();
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [extra, setExtra] = useState("");
+  const [choosing, setChoosing] = useState(false);
+  const pajamas = (useStore("items").data ?? []).filter((item) => item.category === "pajamas");
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
   const over = daysUntil(trip.endDay) < 0;
@@ -180,6 +182,12 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
     if (!extra.trim()) return;
     change({ extras: [...trip.extras, { name: extra.trim(), packed: false }] });
     setExtra("");
+  }
+
+  async function choosePajamas(pajamaIds: number[]) {
+    const next = await api.updateTrip(trip.id, { pajamaIds });
+    put("trips", (trips) => trips.map((t) => (t.id === trip.id ? next : t)));
+    startTransition(() => setChoosing(false));
   }
 
   async function swap(target: string) {
@@ -230,7 +238,8 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
         <span className="text-sm text-muted tabular-nums" role="status">{packed === total ? "All packed" : `${packed} of ${total}`}</span>
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-tile" aria-hidden><div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${total ? (packed / total) * 100 : 0}%` }} /></div>
-      <div className="mt-4 grid gap-x-8 gap-y-6 md:grid-cols-2">
+      <div className="mt-4 grid gap-x-8 gap-y-6 *:min-w-0 md:grid-cols-2">
+        <div>
         <ul className="space-y-1">
           {trip.items.map((item) => (
             <li key={item.id}>
@@ -238,12 +247,16 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
                 <span className="stage block size-14 shrink-0 rounded-2xl p-1.5" style={cloth(item.primaryColor)}><Garment item={item} /></span>
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{fullName(item)}</span>
-                  <span className="block text-sm text-muted">{daysWorn(item.id) === 1 ? "For 1 day" : `For ${daysWorn(item.id)} days`}</span>
+                  <span className="block text-sm text-muted">{trip.pajamaIds.includes(item.id) ? "To sleep in" : daysWorn(item.id) === 1 ? "For 1 day" : `For ${daysWorn(item.id)} days`}</span>
                 </span>
               </Tick>
             </li>
           ))}
         </ul>
+        {!over && trip.days.length > 1 && pajamas.length > 0 && (
+          <Button variant="quiet" className="mt-1 -ml-3" icon={<Moon className="size-4" aria-hidden />} onClick={() => startTransition(() => setChoosing(true))}>{trip.pajamaIds.length > 0 ? "Change pajamas" : "Add pajamas"}</Button>
+        )}
+        </div>
         <div>
           <ul className="space-y-1">
             {trip.extras.map((entry, index) => (
@@ -271,11 +284,57 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
           <Button variant="quiet" className="-ml-3" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setRemoving(true)}>Delete trip</Button>
         )}
       </div>
+      {choosing && <Pajamas items={pajamas} packed={trip.pajamaIds} onSave={choosePajamas} onClose={() => startTransition(() => setChoosing(false))} />}
       {day?.look && (
         <Sheet title={shortDate(day.day)} onClose={() => startTransition(() => setOpenDay(null))}>
           <OutfitCard key={day.look.id} outfit={day.look} onSwap={daysUntil(day.day) > 0 ? () => swap(day.day) : undefined} />
         </Sheet>
       )}
+    </Sheet>
+  );
+}
+
+function Pajamas({ items, packed, onSave, onClose }: { items: Item[]; packed: number[]; onSave: (ids: number[]) => Promise<void>; onClose: () => void }) {
+  const { fail } = useToast();
+  const [chosen, setChosen] = useState(() => new Set(packed));
+  const [busy, setBusy] = useState(false);
+
+  function toggle(id: number) {
+    const next = new Set(chosen);
+    if (!next.delete(id)) next.add(id);
+    setChosen(next);
+  }
+
+  async function save() {
+    setBusy(true);
+    try {
+      await onSave([...chosen]);
+    } catch (error) {
+      fail(error);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet title="Pajamas for this trip" onClose={onClose}>
+      <p className="mb-4 text-muted">Tap the ones you want to pack.</p>
+      <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4">
+        {items.map((item) => (
+          <li key={item.id}>
+            <button type="button" aria-pressed={chosen.has(item.id)} onClick={() => toggle(item.id)} className="block w-full text-left">
+              <span className={`stage relative block aspect-square rounded-2xl p-2 transition active:scale-95 ${chosen.has(item.id) ? "outline-3 outline-accent" : ""}`} style={cloth(item.primaryColor)}>
+                <Garment item={item} />
+                {chosen.has(item.id) && <span className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-accent text-accent-ink"><Check className="size-3.5" strokeWidth={3} aria-hidden /></span>}
+              </span>
+              <span className="mt-1.5 block px-1 text-sm leading-tight font-medium">{fullName(item)}</span>
+              {item.inWash && <span className="block px-1 text-sm text-muted">In the wash</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <SheetFoot>
+        <Button variant="primary" className="w-full" busy={busy} onClick={() => void save()}>Save</Button>
+      </SheetFoot>
     </Sheet>
   );
 }

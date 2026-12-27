@@ -22,7 +22,7 @@ from ..schemas import (
 )
 from ..serializers import avatar_out, item_out
 from ..comfyui_client import ComfyError
-from ..flatten import CAN_FLATTEN
+from ..flatten import can_flatten
 from ..wardrobe import mark_worn, unmark_worn
 from .common import Ai, Db, Flatten, PersonId, past_or_today, read_upload
 
@@ -192,7 +192,7 @@ def update_item(
     item_id: int, tags: ClothingTags, session: Db, person_id: PersonId, flatten: Flatten, later: BackgroundTasks
 ) -> ItemOut:
     item = _item(session, item_id, person_id)
-    if item.category != tags.category:  # it may be something that can be flattened now
+    if (item.category, item.sub_category) != (tags.category, tags.sub_category):  # it may be something that can be flattened now
         later.add_task(flatten.add_waiting)
     before = _what_it_is(item)
     # A page from before an update doesn't know the newer details, and must not empty them.
@@ -401,15 +401,14 @@ async def start_flatten(
     body: FlattenRequest, session: Db, flatten: Flatten, person_id: PersonId
 ) -> dict[str, Any]:
     """Straighten clothes into flat lays with ComfyUI, one after another in the background."""
-    rows = session.query(ClothingItem.id).filter(
+    rows = session.query(ClothingItem).filter(
         ClothingItem.id.in_(body.item_ids),
-        ClothingItem.category.in_(CAN_FLATTEN),
         ClothingItem.person_id == person_id,
         ~ClothingItem.image_path.startswith(f"items/{BASIC_PREFIX}"),  # those are flat already
     )
-    ids = [row.id for row in rows]
+    ids = [row.id for row in rows if can_flatten(row)]
     if not ids:
-        raise HTTPException(409, "Only tops, bottoms and outerwear can be smoothed out.")
+        raise HTTPException(409, "Only tops, bottoms, outerwear and single pajama tops or bottoms can be smoothed out.")
     try:
         await flatten.add(settings_store.load(), ids, person_id)
     except ComfyError as exc:

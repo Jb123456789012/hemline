@@ -17,6 +17,7 @@ from .ai.rules import Look, Stylist, Taste
 from .ai.tasks import around, days_task, expected_outfits, outfit_task
 from .fit import body_of, left_out
 from .models import ClothingItem, Outfit, Person, Wear
+from .pajamas import PAJAMAS
 from .settings_store import Settings
 from .wardrobe import can_build_outfit
 
@@ -58,12 +59,17 @@ def taste_of(session: Session, person_id: int) -> Taste:
     )
 
 
-def wearable(session: Session, person_id: int) -> list[ClothingItem]:
+def available(session: Session, person_id: int) -> list[ClothingItem]:
     """Everything in someone's closet that isn't in the wash or left out because of how it fits."""
     mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id)
     body = body_of(session.get(Person, person_id))
     clean = mine.filter(ClothingItem.in_wash.is_(False)).order_by(ClothingItem.id).all()
     return [item for item in clean if not left_out(item, body)]
+
+
+def wearable(session: Session, person_id: int) -> list[ClothingItem]:
+    """What outfits are made of: everything available but pajamas."""
+    return [item for item in available(session, person_id) if item.category != PAJAMAS]
 
 
 def missing(items: Sequence[ClothingItem], everything: Sequence[ClothingItem]) -> str | None:

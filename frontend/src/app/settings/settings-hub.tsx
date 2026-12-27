@@ -6,6 +6,7 @@ import { Signature } from "@/components/brand";
 import { DONATE, NAME } from "@/lib/brand";
 import { useInstall } from "@/components/service-worker";
 import { Button, buttonClass, Row, Sheet } from "@/components/ui";
+import { SpreadsheetRow } from "@/components/spreadsheet-button";
 import { LookForUpdate, UpdateCard } from "@/components/update";
 import { PersonDot, useWardrobe } from "@/components/wardrobe-gate";
 import { fromKey, listed } from "@/lib/format";
@@ -66,6 +67,7 @@ export function SettingsHub() {
         <Row href="/settings/tour" icon={Compass} title={`How ${NAME} works`} detail="Take a one-minute tour" />
         <Row href="/settings/phone" icon={Smartphone} title="Open on your phone" detail="Scan a code with your phone" />
         {install && <Row icon={MonitorDown} title="Install the app here" detail="Get an icon and a window of its own" onClick={() => void install()} />}
+        <SpreadsheetRow />
         <Row href="/settings/backup" icon={Archive} title="Backup" detail="Save a copy or move to a new computer" />
         <Row href="/settings/share" icon={Gift} title="Give it to a friend" detail="Share the app, without your clothes or photos" />
         {status?.remover && <Row href="/settings/remove" icon={Trash2} title={`Remove ${NAME}`} detail="Take it off the computer" />}

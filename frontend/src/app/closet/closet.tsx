@@ -11,12 +11,12 @@ import { useToast } from "@/components/toast";
 import { Button, buttonClass, inputClass, Loading, PageTitle, Pill, Segmented, Select } from "@/components/ui";
 import { api } from "@/lib/api";
 import { lastWorn, titleCase } from "@/lib/format";
-import { CATEGORY_LABELS } from "@/lib/looks";
+import { canFlatten, CATEGORY_LABELS } from "@/lib/looks";
 import { firstPictures, keepOnRail, ON_SCREEN, onRail, useAllReady } from "@/lib/pictures";
 import { readPrints, stopReading, useReading } from "@/lib/reading";
 import { find } from "@/lib/search";
 import { put, useKept, useStore } from "@/lib/store";
-import { CAN_FLATTEN, CATEGORIES, SEASONS, WARMTH, type Category, type Item, type Outfit, type Season } from "@/lib/types";
+import { CATEGORIES, SEASONS, WARMTH, type Category, type Item, type Outfit, type Season } from "@/lib/types";
 import { middle, valueOf } from "@/lib/value";
 import { Insights } from "./insights";
 import { Hanging } from "./hanging";
@@ -133,7 +133,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
     );
   }
 
-  const unflattened = items.filter((i) => (!i.hasFlat || i.flatIsDrawing) && !i.flattenFailed && !i.isBasic && CAN_FLATTEN.includes(i.category)).map((i) => i.id);
+  const unflattened = items.filter((i) => (!i.hasFlat || i.flatIsDrawing) && !i.flattenFailed && canFlatten(i)).map((i) => i.id);
   const unread = items.filter((i) => !i.printRead && !i.isBasic).map((i) => i.id);
   const picked = [color, brand, season, warmth].filter(Boolean).length;
   const leftOut = items.filter((i) => i.leftOut).length;

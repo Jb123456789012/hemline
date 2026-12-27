@@ -115,7 +115,7 @@ export async function lookPicture(outfit: Outfit, color: string): Promise<File> 
   return new File([blob], `${outfit.name.replace(/[^\p{L}\p{N} -]/gu, "").trim() || "My outfit"}.jpg`, { type: "image/jpeg" });
 }
 
-/** Opens the phone's own share menu where there is one, and saves the picture everywhere else. */
+/** Opens the phone's own share menu where there is one, and saves the file everywhere else. */
 export async function shareFile(file: File, title: string): Promise<"shared" | "saved" | "cancelled"> {
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -126,6 +126,11 @@ export async function shareFile(file: File, title: string): Promise<"shared" | "
       // Some browsers refuse after a wait. Saving still works.
     }
   }
+  return saveFile(file);
+}
+
+/** Puts a file in the downloads. */
+export function saveFile(file: File): "saved" {
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;

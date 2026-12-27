@@ -38,6 +38,9 @@ export const KINDS: Record<Category, Kind[]> = {
     kind("watch", 1, YEAR), kind("belt", 1, YEAR), kind("cap", 1, WARM), kind("beanie", 4, COLD), kind("scarf", 4, COLD), kind("bag", 1, YEAR), kind("sunglasses", 1, WARM),
     kind("necklace", 1, YEAR), kind("tie", 1, YEAR, "formal"),
   ],
+  pajamas: [
+    kind("pajama set", 3, YEAR), kind("pajama top", 3, YEAR), kind("pajama bottoms", 3, YEAR), kind("pajama shorts", 1, WARM), kind("nightgown", 2, YEAR), kind("robe", 4, NOT_SUMMER),
+  ],
 };
 
 /** The colors most clothes come in, dark to light within each group. */

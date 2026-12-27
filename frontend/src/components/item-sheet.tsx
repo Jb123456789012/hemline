@@ -1,13 +1,13 @@
 "use client";
 
-import { Archive, Camera, Check, Dices, Droplets, Lightbulb, LoaderCircle, Pencil, Ruler, Scissors, Sparkles, Tag, Trash2, WandSparkles, WashingMachine, Wind, type LucideIcon } from "lucide-react";
+import { Archive, Camera, Check, Dices, Droplets, Lightbulb, LoaderCircle, Moon, Pencil, Ruler, Scissors, Sparkles, Tag, Trash2, WandSparkles, WashingMachine, Wind, type LucideIcon } from "lucide-react";
 import { useState, ViewTransition } from "react";
 import { api } from "@/lib/api";
 import { isToday, lastWorn, listed, sentenceCase, swatch } from "@/lib/format";
 import { careFor } from "@/lib/care";
-import { money } from "@/lib/looks";
+import { canFlatten as canBeFlat, money } from "@/lib/looks";
 import { dropItem, putItem, refresh, useStore } from "@/lib/store";
-import { CAN_FLATTEN, SEASONS, WARMTH, type ClothingTags, type FitSays, type Item, type Turn } from "@/lib/types";
+import { SEASONS, WARMTH, type ClothingTags, type FitSays, type Item, type Turn } from "@/lib/types";
 import { range, valueOf } from "@/lib/value";
 import { useCamera } from "./camera";
 import { cloth, itemName } from "./garment";
@@ -39,7 +39,8 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
   const [asking, setAsking] = useState<"leave" | "delete" | null>(null);
   const wornToday = isToday(item.lastWornAt);
   const flattening = !flatten.running || !flatten.status?.itemIds.includes(item.id) ? null : flatten.status.currentId === item.id ? "now" : "waiting";
-  const canFlatten = CAN_FLATTEN.includes(item.category) && !item.isBasic;
+  const canFlatten = canBeFlat(item);
+  const forNight = item.category === "pajamas"; // so not for outfits
 
   async function run(kind: Action, action: () => Promise<void>) {
     setBusy(kind);
@@ -164,7 +165,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
           <div className="flex flex-col max-sm:contents">
             <div className="min-w-0 max-sm:order-4"><Details item={item} onFit={(says) => void sayFit(says)} /></div>
             <div className="min-w-0 mt-auto flex flex-wrap gap-2 max-sm:order-3 sm:pt-6">
-              <Button variant="primary" className="w-full" icon={<WandSparkles className="size-4" aria-hidden />} onClick={() => onStyle(item)}>Get outfits with this</Button>
+              {!forNight && <Button variant="primary" className="w-full" icon={<WandSparkles className="size-4" aria-hidden />} onClick={() => onStyle(item)}>Get outfits with this</Button>}
               <Button className="flex-1 px-3 whitespace-nowrap" busy={busy === "wear"} aria-pressed={wornToday} title={wornToday ? "Tap to undo" : undefined} icon={wornToday ? <Check className="size-4" aria-hidden /> : undefined} onClick={() => void wear()}>
                 {wornToday ? "Worn today" : "Wear today"}
               </Button>
@@ -172,7 +173,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
                 {item.inWash ? "It's clean" : "In the wash"}
               </Button>
               <span className="flex w-full gap-2">
-                <Button variant="quiet" className="flex-1 px-3 whitespace-nowrap" icon={<Dices className="size-4" aria-hidden />} onClick={() => onMix(item)}>Mix and match</Button>
+                {!forNight && <Button variant="quiet" className="flex-1 px-3 whitespace-nowrap" icon={<Dices className="size-4" aria-hidden />} onClick={() => onMix(item)}>Mix and match</Button>}
                 <Button variant="quiet" className="flex-1 px-3 whitespace-nowrap" icon={<Pencil className="size-4" aria-hidden />} onClick={() => setEditing(true)}>Edit details</Button>
               </span>
             </div>
@@ -206,6 +207,7 @@ function Details({ item, onFit }: { item: Item; onFit: (says: FitSays) => void }
     <>
       {item.inWash && <p className="mb-4 flex items-center gap-2.5 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-medium"><WashingMachine className="size-4 shrink-0 text-accent" aria-hidden />This is in the wash, so it won&apos;t be suggested for now.</p>}
       {item.leftOut && !item.inWash && <p className="mb-4 flex items-start gap-2.5 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-medium"><Ruler className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />{item.fit === "no" ? "This doesn't fit right now" : "This might not fit well"}, so it&apos;s left out for now.</p>}
+      {item.category === "pajamas" && !item.inWash && !item.leftOut && <p className="mb-4 flex items-start gap-2.5 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-medium"><Moon className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />Pajamas go on your packing list for trips. They aren&apos;t used in outfits.</p>}
       {colors.length > 0 && (
         <p className="flex items-center gap-3 text-lg">
           <span className="flex -space-x-2">

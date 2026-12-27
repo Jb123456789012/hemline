@@ -22,6 +22,7 @@ from .comfy_process import ComfyProcess
 from .comfyui_client import GARMENT, ComfyClient, ComfyError, Workflow, fill, new_seed, tokens_in
 from .db import session_scope
 from .models import ClothingItem, Outfit
+from .pajamas import worn_as
 from .settings_store import Settings
 from .wardrobe import is_one_piece
 
@@ -74,9 +75,9 @@ def describe(item: ClothingItem) -> Garment:
     if is_one_piece(item):
         cloth_type = "overall"
     else:
-        cloth_type = "lower" if item.category == "bottom" else "upper"
+        cloth_type = "lower" if worn_as(item) == "bottom" else "upper"
     return Garment(
-        category=item.category,
+        category=worn_as(item),
         # A flattened picture that was drawn by AI isn't what the item really looks like.
         cutout=config.STORAGE_DIR / (item.cutout_path if item.flat_is_drawing else item.picture_path),
         description=f"{item.primary_color} {item.sub_category or item.category}".strip(),

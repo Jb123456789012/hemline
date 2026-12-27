@@ -56,8 +56,20 @@ def bring_up_to_date(target: Engine) -> None:
             session.query(Person).filter(Person.id.not_in(owners)).update({"set_up": False})
         if ("Person", "guided") in added:
             session.query(Person).filter(Person.set_up.is_(False)).update({"guided": False})
+        if ("Trip", "pajamaIds") in added:
+            _sort_out_pajamas(session)
         _start_diary(session)
         session.commit()
+
+
+def _sort_out_pajamas(session: Session) -> None:
+    """Before pajamas had a category, they were tops and bottoms. This happens once, so whoever moves one back keeps it there."""
+    from .models import ClothingItem
+    from .pajamas import NAMED, PAJAMAS
+
+    for item in session.query(ClothingItem).filter(ClothingItem.category.in_(("top", "bottom"))):
+        if NAMED.search(item.sub_category or ""):
+            item.category = PAJAMAS
 
 
 def _start_diary(session: Session) -> None:

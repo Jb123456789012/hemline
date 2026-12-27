@@ -48,7 +48,7 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 **Plan** has three parts:
 
 - **Coming up:** press **Plan my week** to get an outfit for each day, matched to the forecast. Tap a day to change it.
-- **Trips:** enter a place and dates. Hemline picks outfits for the weather there, reuses clothes so you can pack light, and makes a packing list you can check off.
+- **Trips:** enter a place and dates. Hemline picks outfits for the weather there, reuses clothes so you can pack light, and makes a packing list you can check off. If you have pajamas in your closet, it packs some for the nights. **Change pajamas** lets you pick others.
 - **Worn:** a calendar of what you wore. Tap a day to add to it.
 
 **Add** takes photos of your clothes, or adds basics without one. You can replace a drawing with a real photo at any time.
@@ -56,10 +56,12 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 **Closet** has your clothes and saved outfits. Your clothes hang on a rail, with shoes and accessories on shelves below. The button next to **Find** switches to tiles, and each device remembers which one you chose.
 
 - **Doesn't fit** shows the clothes that are left out because of your measurements (see **You** below). You only see this button when there are any.
+- **Pajamas** are only for trips. Hemline puts them on your packing list and leaves them out of outfits. If you use something for both, file it under tops or bottoms instead.
 - **In the wash** keeps an item out of new outfits. **Mark all clean** under the Wash filter brings everything back.
 - **Insights** shows what you wear most, what you haven't worn in a while, your colors, what your closet is worth and, if you enter prices, what each wear has cost you.
 - **Edit details** on an item is where you add its material, what you paid, what it's worth today, and whether it was a gift and who gave it to you. **Find** can search by material and by who gave it to you.
 - **What it's worth** is your own number if you enter one under **Worth today**. Otherwise it's a rough range for what the item would sell for used, worked out on your computer from its type, brand, material and price. With an AI helper connected, a button under **Insights** asks it for better estimates. None of these are official appraisals, so ask an appraiser about anything valuable or for insurance.
+- **Get a spreadsheet** under **Insights**, or **Closet spreadsheet** under **You**, gives you an Excel file with one row for each item: brand, size, color, material, what you paid, what it's worth, gifts, how often you wore it and your notes. It opens in Excel, Numbers and Google Sheets. It has only your own closet in it, without photos.
 - **Care tips** on an item tell you how to wash, dry and store it, based on its material and type. If the care label says something else, follow the label.
 - **Get outfits with this** on any item picks outfits that include it.
 
@@ -83,7 +85,7 @@ You can use other screens while Hemline adds clothes or works on a try-on.
 - **Redo background** on an item removes the background again from your original photo, which is always kept.
 - **Save all** under Add puts every item the AI recognized without a warning in your closet at once. **Discard** and **Wear today** can be undone.
 - **Turning photos:** filling in the details with AI also turns sideways items upright. You can also use the round arrows on a photo.
-- **Smooth out** straightens a top, bottom or outerwear item and removes creases, so the photos in your closet match. The AI works out the shape, and the app bends your real photo to fit it. Then the AI smooths a copy, and the app takes only the crease repairs from it, so prints, stripes, labels and fabric stay the real ones. Faint creases can remain. It runs on your PC and needs ComfyUI, which the app sets up for you (see below). It takes about a minute per item on a 16 GB card. New clothes are smoothed out automatically in the background. This pauses while you add clothes, pick outfits or run a try-on. You can turn it off under **You > Try-on and smoothing**.
+- **Smooth out** straightens a top, bottom, outerwear item or single pajama piece and removes creases, so the photos in your closet match. The AI works out the shape, and the app bends your real photo to fit it. Then the AI smooths a copy, and the app takes only the crease repairs from it, so prints, stripes, labels and fabric stay the real ones. Faint creases can remain. It runs on your PC and needs ComfyUI, which the app sets up for you (see below). It takes about a minute per item on a 16 GB card. New clothes are smoothed out automatically in the background. This pauses while you add clothes, pick outfits or run a try-on. You can turn it off under **You > Try-on and smoothing**.
 - This works best with clothes laid on the floor with the sleeves or legs spread out. Clothes on a hanger usually can't be straightened, and the app then keeps your photo. Tap **My photo** on an item to switch back, or **Smooth again** to try again. Brand and size are always read from the original photo.
 - **Words and graphics:** the AI writes down the words on an item and what its picture or logo shows, such as a band, film or team. The words become part of the name, like "Route 66" T-Shirt, and both can be changed under **Edit details**. **Closet > Find** searches them along with the brand, color and notes, and forgives a small typing mistake. For clothes added before version 1.6, **Check them** in the same place reads all of them once, with one or two AI requests per item.
 - **Read text** on an item fills in an empty brand, size, words and graphic. The AI reads labels and words twice, and only matching answers are saved. Ornate lettering can still be misread, so check it before saving.

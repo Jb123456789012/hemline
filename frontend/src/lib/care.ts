@@ -47,6 +47,8 @@ const KIND: [RegExp, Care][] = [
   [/sweater|cardigan|pullover|knit/, { title: "Knitwear", wash: "Wash cool by hand, or in a mesh bag on a delicate cycle.", ...KNIT }],
 ];
 
+const PAJAMAS: Care = { title: "Pajamas", wash: "Wash them every three or four nights, in cool or warm water.", dry: "Hang them to dry, or tumble dry on low.", keep: "Fold them." };
+
 const SHOES: Partial<Record<Material, Care>> = {
   leather: { title: "Leather shoes", wash: "Wipe off dirt with a damp cloth, then polish or condition them.", dry: "Stuff them with paper and let them air dry. Don't put them on a heater.", keep: "Use shoe trees to help them keep their shape.", tip: "Give them a day off between wears." },
   suede: { title: "Suede shoes", wash: "Brush them dry, and use a suede eraser on marks.", dry: "Stuff them with paper and let them air dry.", keep: "Stuff them with paper and keep them in a cloth bag.", tip: "Use a protector spray before you first wear them." },
@@ -63,6 +65,7 @@ export function careFor(item: Item): Care | null {
     // A scarf is about its material, a watch isn't.
     return kind && !(/\btie\b|\bbelt\b/.test(name) && material && material in { leather: 1, suede: 1, silk: 1 }) ? kind : material ? MATERIAL[material] : null;
   }
+  if (item.category === "pajamas" && (!material || material === "cotton" || material === "synthetic")) return PAJAMAS;
   // Cotton and synthetics say less than what it is: running tights, or a raincoat.
   if (material && !(kind && (material === "cotton" || material === "synthetic"))) return MATERIAL[material];
   if (kind) return kind;

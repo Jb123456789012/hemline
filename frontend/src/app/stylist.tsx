@@ -108,7 +108,7 @@ const DAY = 86_400_000;
 function useForgotten(items: Item[]): Item | undefined {
   return useMemo(() => {
     if (items.length < 8) return undefined;
-    const waiting = items.filter((item) => !item.inWash && !item.leftOut && item.category !== "accessory" && Date.now() - new Date(item.lastWornAt ?? item.createdAt).getTime() > 30 * DAY);
+    const waiting = items.filter((item) => !item.inWash && !item.leftOut && item.category !== "accessory" && item.category !== "pajamas" && Date.now() - new Date(item.lastWornAt ?? item.createdAt).getTime() > 30 * DAY);
     return waiting[Math.floor(Date.now() / DAY) % waiting.length];
   }, [items]);
 }
