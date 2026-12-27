@@ -175,7 +175,7 @@ function People({ people, current, onStay }: { people: Person[]; current?: Perso
   );
 }
 
-export function AddPerson({ onAdded }: { onAdded: (person: Person) => void }) {
+export function AddPerson({ onAdded, className = "" }: { onAdded: (person: Person) => void; className?: string }) {
   const [adding, setAdding] = useState(false);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -198,7 +198,7 @@ export function AddPerson({ onAdded }: { onAdded: (person: Person) => void }) {
   }
 
   if (!adding) {
-    return <Button variant="quiet" className="mt-3" icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>Add a person</Button>;
+    return <Button variant="quiet" className={`mt-3 ${className}`} icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>Add a person</Button>;
   }
   return (
     <form onSubmit={(event) => void submit(event)} className="mt-4">

@@ -68,7 +68,7 @@ export function Stylist() {
       <UpdateCard canWait className="mb-6 md:max-w-3xl" />
       {error && <div className="mb-5"><Notice tone="bad">{error}</Notice></div>}
       {(outfits === undefined || needed === undefined || (plan.data === undefined && !plan.error)) && !picking.busy ? (
-        !error && <div className="h-[min(58dvh,33rem)]" aria-busy />
+        !error && <div className="h-[clamp(20rem,100svh-var(--bar-top)-16rem,33rem)]" aria-busy />
       ) : needed && needed.length > 0 ? (
         <FirstClothes missing={needed} />
       ) : current || picking.busy ? (
@@ -252,7 +252,7 @@ function Choosing() {
         {[0, 1, 2].map((slot) => {
           const item = slot === 0 && around ? around : items[(turn + slot * 4) % Math.max(1, items.length)];
           return (
-            <div key={slot} className="stage relative h-[min(58dvh,33rem)] min-h-80 overflow-hidden rounded-[1.75rem] transition-colors duration-700 lg:h-[31rem]" style={cloth(item?.primaryColor ?? "")}>
+            <div key={slot} className="stage relative h-[clamp(20rem,100svh-var(--bar-top)-16rem,33rem)] overflow-hidden rounded-[1.75rem] transition-colors duration-700 lg:h-[31rem]" style={cloth(item?.primaryColor ?? "")}>
               {item && <div key={item.id} className="appear absolute inset-12"><Garment item={item} /></div>}
             </div>
           );

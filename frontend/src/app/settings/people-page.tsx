@@ -77,7 +77,7 @@ export function PeoplePage() {
           );
         })}
       </ul>
-      <AddPerson onAdded={(person) => void run(async () => undefined, `${person.name} added`)} />
+      <AddPerson className="-ml-5" onAdded={(person) => void run(async () => undefined, `${person.name} added`)} />
       <PasswordSettings />
     </Section>
   );
@@ -110,7 +110,7 @@ function PasswordSettings() {
   }
 
   return (
-    <div className="mt-9">
+    <div className="mt-7">
       <h2 className="text-2xl font-medium">Shared password</h2>
       <p className="mt-1 max-w-prose text-sm text-muted">
         {locked

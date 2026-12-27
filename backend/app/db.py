@@ -14,6 +14,8 @@ config.ensure_directories()
 engine = create_engine(
     f"sqlite:///{config.DB_PATH.as_posix()}",
     connect_args={"check_same_thread": False, "timeout": 15},
+    # Opening a file costs nothing. With a limit, two phones that open the app together could stop it for 30 seconds.
+    max_overflow=-1,
 )
 
 

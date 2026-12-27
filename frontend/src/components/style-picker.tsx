@@ -122,7 +122,7 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
   }
 
   const quit = (
-    <Button variant="quiet" className="mt-2 w-full" disabled={busy} onClick={() => onQuit(picks.length > first ? result() : null)}>
+    <Button variant="quiet" className="mt-2 w-full max-sm:short:mt-1" disabled={busy} onClick={() => onQuit(picks.length > first ? result() : null)}>
       {picks.length > first ? "That's enough" : more ? "Not now" : "Skip for now"}
     </Button>
   );
@@ -130,14 +130,14 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
   if (!who) {
     return (
       <div key="who" className="rise">
-        <h1 className="text-[2.75rem] leading-[1.05] font-medium text-balance">Which clothes should we show you?</h1>
-        <p className="mt-3 mb-7 text-muted">Then tap the outfits you like. No right answers, and about a minute.</p>
-        <div className="grid gap-3">
+        <h1 className="text-[2.75rem] leading-[1.05] font-medium text-balance max-sm:short:text-[2.125rem]">Which clothes should we show you?</h1>
+        <p className="mt-3 mb-4 text-muted max-sm:short:mt-2 max-sm:short:mb-3.5">Then tap the outfits you like. No right answers, and about a minute.</p>
+        <div className="grid gap-3 max-sm:short:gap-2">
           {SHELVES.map((shelf) => (
-            <button key={shelf.who} type="button" onClick={() => void show(shelf.who, [], ROUNDS)} className="flex items-center justify-between gap-3 rounded-[1.75rem] bg-panel p-3 pl-5 text-left transition hover:brightness-97 active:scale-[0.98] dark:hover:brightness-115 sm:pl-6">
+            <button key={shelf.who} type="button" onClick={() => void show(shelf.who, [], ROUNDS)} className="flex items-center justify-between gap-3 rounded-[1.75rem] bg-panel p-2.5 pl-5 text-left transition hover:brightness-97 active:scale-[0.98] dark:hover:brightness-115 sm:pl-6">
               <span className="font-display text-2xl leading-tight font-medium">{shelf.title}</span>
               <span className="flex shrink-0 gap-1.5" aria-hidden>
-                {shelf.looks.map((id) => <Picture key={id} src={picture(id)} alt="" className="aspect-[2/3] w-[clamp(2.5rem,14vw,3.75rem)] rounded-xl object-cover sm:w-20" />)}
+                {shelf.looks.map((id) => <Picture key={id} src={picture(id)} alt="" className="aspect-[2/3] h-[clamp(3.5rem,9.5svh,5.5rem)] rounded-xl object-cover sm:h-30" />)}
               </span>
             </button>
           ))}
@@ -182,13 +182,13 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
 
   return (
     <div>
-      <div className="mb-5 flex items-center gap-3">
+      <div className="mb-4 flex items-center gap-3">
         <div role="progressbar" aria-label="Outfits compared" aria-valuemin={0} aria-valuemax={total} aria-valuenow={place - 1} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
           <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${(100 * (place - 1 + (tapped ? 1 : 0))) / total}%` }} />
         </div>
         <span className="text-sm font-medium text-muted tabular-nums">{place} of {total}</span>
       </div>
-      <h1 className="min-h-[2.1em] text-[2.25rem] leading-[1.05] font-medium text-balance sm:min-h-0">{degrees === null ? "Which would you rather wear?" : `It's ${degrees}° out. Which would you wear?`}</h1>
+      <h1 className="min-h-[2.1em] text-[2.25rem] leading-[1.05] font-medium text-balance sm:min-h-0 max-sm:short:text-[2rem]">{degrees === null ? "Which would you rather wear?" : `It's ${degrees}° out. Which would you wear?`}</h1>
       <div key={round.looks.map((look) => look.id).join()} role="group" aria-label="Two outfits" className="mt-4 grid grid-cols-2 gap-3">
         {round.looks.map((look, n) => {
           const side = n === 0 ? "a" : "b";
@@ -198,7 +198,7 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
               type="button"
               aria-label={look.alt}
               onClick={() => choose(side)}
-              className={`appear relative aspect-[2/3] rounded-[1.75rem] transition duration-300 active:scale-[0.98] ${wins(side) ? "outline-3 outline-offset-2 outline-accent" : tapped ? "opacity-35" : ""}`}
+              className={`appear relative mx-auto aspect-[2/3] w-[min(100%,max(100svh-22rem,10rem)*2/3)] rounded-[1.75rem] transition duration-300 active:scale-[0.98] ${wins(side) ? "outline-3 outline-offset-2 outline-accent" : tapped ? "opacity-35" : ""}`}
               style={{ "--wait": `${n * 70}ms` } as CSSProperties}
             >
               <Picture src={look.picture} alt="" draggable={false} className="size-full rounded-[1.75rem] object-cover" />

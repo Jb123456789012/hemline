@@ -7,7 +7,7 @@ import { addTransitionType, startTransition, useEffect, useState } from "react";
 import { cloth, lookColor } from "@/components/garment";
 import { FlatLay, OutfitCard } from "@/components/outfit-card";
 import { useToast } from "@/components/toast";
-import { Button, buttonClass, Loading, Pill, Row, Sheet } from "@/components/ui";
+import { Button, buttonClass, Loading, Pill, Row, Sheet, SheetFoot } from "@/components/ui";
 import { WeatherIcon } from "@/components/weather-icon";
 import { api } from "@/lib/api";
 import { dayName, daysUntil, fromKey, onDay, sentenceCase, shortDate } from "@/lib/format";
@@ -27,7 +27,7 @@ export function ComingUp() {
 
   if (stillNeeded(items).length > 0) {
     return (
-      <div className="stage rounded-[1.75rem] px-6 py-16 text-center text-[#260d13]" style={cloth("light blue")}>
+      <div className="stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("light blue")}>
         <h2 className="text-3xl font-medium">Your week, laid out</h2>
         <p className="mx-auto mt-2 mb-6 max-w-sm">Add a top and something to wear with it, and the coming days can be planned around the forecast.</p>
         <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>Add clothes</Link>
@@ -50,30 +50,31 @@ export function ComingUp() {
         )}
       </div>
       <ul className="grid grid-cols-2 gap-x-3 gap-y-6 sm:grid-cols-3 sm:gap-x-4 md:grid-cols-4 xl:grid-cols-7">
-        {days.map((day) => <li key={day.day}><DayTile day={day} onOpen={() => startTransition(() => setOpenDay(day.day))} /></li>)}
+        {/* Seven days in pairs would leave one alone, so on a phone today gets the whole width. */}
+        {days.map((day, n) => <li key={day.day} className={n === 0 && !far ? "max-sm:col-span-2" : ""}><DayTile day={day} wide={n === 0 && !far} onOpen={() => startTransition(() => setOpenDay(day.day))} /></li>)}
       </ul>
-      <Button variant="quiet" className="mt-6" onClick={() => setFar(!far)}>{far ? "Show one week" : "Show the week after"}</Button>
+      <Button variant="quiet" className="mt-5 w-full sm:w-auto" onClick={() => setFar(!far)}>{far ? "Show one week" : "Show the week after"}</Button>
       {asking && <PlanWeek days={free} onClose={() => startTransition(() => setAsking(false))} />}
       {opened && <DaySheet day={opened} onClose={() => startTransition(() => setOpenDay(null))} />}
     </>
   );
 }
 
-function DayTile({ day, onOpen }: { day: PlanDay; onOpen: () => void }) {
+function DayTile({ day, wide, onOpen }: { day: PlanDay; wide: boolean; onOpen: () => void }) {
   const look = day.looks[0]?.outfit;
   return (
-    <button type="button" onClick={onOpen} className="group block w-full text-left">
+    <button type="button" onClick={onOpen} className="group flex size-full flex-col text-left">
       <span className="mb-2 flex items-center justify-between gap-2 px-1">
         <span className="truncate font-semibold">{dayName(day.day, "short")}{daysUntil(day.day) > 1 && <span className="font-normal text-muted"> {fromKey(day.day).getDate()}</span>}</span>
         {day.weather && <span className="inline-flex shrink-0 items-center gap-1 text-sm text-muted tabular-nums"><WeatherIcon name={day.weather.icon} />{day.weather.high}°</span>}
       </span>
       {look ? (
-        <span className="stage relative block aspect-[4/5] overflow-hidden rounded-3xl transition-transform duration-300 group-active:scale-[0.97]" style={cloth(lookColor(look))}>
+        <span className={`stage relative block overflow-hidden rounded-3xl transition-transform duration-300 group-active:scale-[0.97] ${wide ? "max-sm:aspect-[7/5] sm:aspect-[4/5]" : "aspect-[4/5]"}`} style={cloth(lookColor(look))}>
           <FlatLay key={look.id} outfit={look} still />
           {day.looks.length > 1 && <span className="absolute top-2.5 right-2.5 rounded-full bg-white/85 px-2.5 py-1 text-xs font-semibold text-[#5c1226]">+{day.looks.length - 1}</span>}
         </span>
       ) : (
-        <span className="flex aspect-[4/5] items-center justify-center rounded-3xl border-2 border-dashed border-line text-muted transition group-hover:border-accent group-hover:text-accent group-active:scale-[0.97]">
+        <span className="flex min-h-24 flex-1 items-center justify-center rounded-3xl sm:aspect-[4/5] sm:flex-none border-2 border-dashed border-line text-muted transition group-hover:border-accent group-hover:text-accent group-active:scale-[0.97]">
           <Plus className="size-7" strokeWidth={1.6} aria-hidden />
         </span>
       )}
@@ -126,7 +127,7 @@ function PlanWeek({ days, onClose }: { days: PlanDay[]; onClose: () => void }) {
 
   return (
     <Sheet title={days.length === 1 ? "Plan this day" : `Plan ${days.length} days`} onClose={onClose}>
-      <div className="space-y-6">
+      <div className="space-y-5">
         <p className="text-muted">Each day gets a look for its forecast. Repeats are spread out, and you can swap any of it.</p>
         {groups.map(({ key, label }) => (
           <fieldset key={key}>
@@ -136,7 +137,7 @@ function PlanWeek({ days, onClose }: { days: PlanDay[]; onClose: () => void }) {
             </div>
           </fieldset>
         ))}
-        <Button variant="primary" className="w-full" busy={busy} onClick={() => void plan()}>{busy ? "Choosing" : "Choose my looks"}</Button>
+        <SheetFoot><Button variant="primary" className="w-full" busy={busy} onClick={() => void plan()}>{busy ? "Choosing" : "Choose my looks"}</Button></SheetFoot>
       </div>
     </Sheet>
   );
@@ -160,7 +161,7 @@ function DaySheet({ day, onClose }: { day: PlanDay; onClose: () => void }) {
       {empty || adding ? (
         <AddLook day={day.day} empty={empty} onBack={empty ? undefined : () => setAdding(false)} onDone={() => setAdding(false)} onLeave={onClose} />
       ) : (
-        <div className="space-y-9">
+        <div className="space-y-9 [--look:clamp(12.5rem,94svh-26.5rem,33rem)]">
           {day.looks.map(({ id, outfit }) => (
             <OutfitCard
               key={id}

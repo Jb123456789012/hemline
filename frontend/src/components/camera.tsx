@@ -409,7 +409,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
 
         <div className="flex shrink-0 flex-col justify-end landscape:w-44">
           {series && (
-            <div className="flex h-14 items-center justify-center gap-2 landscape:h-auto landscape:flex-col landscape:pb-3">
+            <div className="flex h-14 items-center justify-center gap-2 landscape:h-auto landscape:flex-col landscape:gap-1.5 landscape:pb-2">
               {aim === "label" ? <Chip onClick={() => setAim("item")}>Skip the label</Chip> : last && (
                 <>
                   <Chip onClick={takeBack}><RotateCcw className="size-4" aria-hidden />Take it again</Chip>
@@ -420,7 +420,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
               )}
             </div>
           )}
-          <div className="grid h-24 grid-cols-3 items-center justify-items-center landscape:h-auto landscape:grid-cols-1 landscape:gap-4 landscape:pb-3">
+          <div className="grid h-24 grid-cols-3 items-center justify-items-center landscape:h-auto landscape:grid-cols-1 landscape:gap-2 landscape:pb-1">
             <div className="flex min-h-14 items-center">
               {last ? (
                 <div key={last.id} className="appear relative size-14">

@@ -15,6 +15,8 @@ from typing import Any
 import httpx
 import websockets
 
+from . import config
+
 log = logging.getLogger(__name__)
 
 Workflow = dict[str, Any]
@@ -121,7 +123,7 @@ class ComfyClient:
 
     async def ping(self) -> dict[str, Any]:
         started = time.perf_counter()
-        response = await self._request("GET", "/system_stats", timeout=5)
+        response = await self._request("GET", "/system_stats", timeout=config.patience(self._base))
         latency = round((time.perf_counter() - started) * 1000)
         try:
             body = response.json()

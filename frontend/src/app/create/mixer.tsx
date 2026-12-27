@@ -1,25 +1,25 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Dices, Lock, LockOpen, Plus, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Dices, Lock, LockOpen, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { addTransitionType, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { cloth, fullName, Garment } from "@/components/garment";
 import { useToast } from "@/components/toast";
-import { Button, buttonClass, inputClass, Loading, Notice, PageTitle } from "@/components/ui";
+import { Button, buttonClass, inputClass, Loading, Notice } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
-import { onDay } from "@/lib/format";
+import { onDay, sentenceCase } from "@/lib/format";
 import { isOnePiece, stillNeeded } from "@/lib/looks";
 import { findLook, keep, put, putLook, reload, useStore } from "@/lib/store";
 import type { Category, Item, LookReview, Outfit } from "@/lib/types";
 
-/** Top to bottom, the way they're worn. The optional ones can be left out. A phone shows all of it at once. */
+/** Top to bottom, the way they're worn. The optional ones can be left out. On a phone they share the height there is. */
 const ROWS: { category: Category; label: string; optional: boolean; height: string }[] = [
-  { category: "outerwear", label: "layer", optional: true, height: "h-[13dvh] min-h-18 md:h-40" },
-  { category: "top", label: "top", optional: false, height: "h-[16dvh] min-h-20 md:h-52" },
-  { category: "bottom", label: "bottom", optional: false, height: "h-[17dvh] min-h-20 md:h-52" },
-  { category: "shoes", label: "shoes", optional: true, height: "h-[8.5dvh] min-h-12 md:h-32" },
-  { category: "accessory", label: "accessory", optional: true, height: "h-[7dvh] min-h-11 md:h-28" },
+  { category: "outerwear", label: "layer", optional: true, height: "flex-[13] md:h-40" },
+  { category: "top", label: "top", optional: false, height: "flex-[15] md:h-52" },
+  { category: "bottom", label: "bottom", optional: false, height: "flex-[16] md:h-52" },
+  { category: "shoes", label: "shoes", optional: true, height: "flex-[9.5] md:h-32" },
+  { category: "accessory", label: "accessory", optional: true, height: "flex-[8.5] md:h-28" },
 ];
 
 const VERDICTS: Record<LookReview["verdict"], string> = {
@@ -63,8 +63,11 @@ export function Mixer() {
     return (
       <>
         <Title look={null} />
-        <p className="mb-5 text-muted">You need at least a top and something to wear with it before there is anything to mix.</p>
-        <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>Add clothes</Link>
+        <div className="stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("pink")}>
+          <h2 className="text-3xl font-medium">Nothing to mix yet</h2>
+          <p className="mx-auto mt-2 mb-6 max-w-sm">Add a top and something to wear with it, then swipe through your clothes until it&apos;s right.</p>
+          <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>Add clothes</Link>
+        </div>
       </>
     );
   }
@@ -74,13 +77,13 @@ export function Mixer() {
 function Title({ look }: { look: Outfit | null }) {
   const router = useRouter();
   return (
-    <>
-      <button type="button" onClick={() => startTransition(() => { addTransitionType("back"); if (window.history.length > 1) router.back(); else router.push("/"); })} className="-mt-2 -ml-2 mb-1 inline-flex min-h-11 items-center gap-2 rounded-full px-2 font-semibold text-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> Back
+    // On one line on a phone, which needs the room for the clothes.
+    <div className="mb-3 -mt-2 flex items-center gap-1 md:mb-6 md:block">
+      <button type="button" onClick={() => startTransition(() => { addTransitionType("back"); if (window.history.length > 1) router.back(); else router.push("/"); })} className="-ml-3 inline-flex size-11 items-center justify-center gap-2 rounded-full font-semibold text-accent hover:text-ink md:mb-1 md:-ml-2 md:w-auto md:px-2 md:text-muted">
+        <ArrowLeft className="size-5 md:size-4" aria-hidden /> <span className="max-md:sr-only">Back</span>
       </button>
-      {/* A short screen needs the room for the clothes. */}
-      <div className="[@media(max-height:42rem)_and_(max-width:48rem)]:sr-only"><PageTitle title={look ? "Change pieces" : "Mix and match"} /></div>
-    </>
+      <h1 className="text-[2rem] leading-[1.05] font-medium md:text-6xl">{look ? "Change pieces" : "Mix and match"}</h1>
+    </div>
   );
 }
 
@@ -104,6 +107,7 @@ function Board({ items, look, start, day }: BoardProps) {
   const [busy, setBusy] = useState<"shuffle" | "save" | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const begun = useRef(false);
+  const advice = useRef<HTMLDivElement>(null);
 
   const shelf = useMemo(() => {
     const kept = new Set([...(look?.itemIds ?? []), start?.id]);
@@ -198,7 +202,7 @@ function Board({ items, look, start, day }: BoardProps) {
       <Title look={look} />
       <div className="lg:grid lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-10 lg:gap-y-6">
         <div className="lg:row-span-2">
-          <div className="stage relative -mx-5 overflow-hidden py-2 transition-colors md:py-4 duration-700 sm:mx-0 sm:rounded-[1.75rem]" style={cloth(top?.primaryColor ?? "")}>
+          <div className="stage relative -mx-5 overflow-hidden py-2 transition-colors duration-700 max-md:flex max-md:h-[max(100svh-env(safe-area-inset-top)-var(--bar-top)-11.75rem,18rem)] max-md:flex-col sm:mx-0 sm:rounded-[1.75rem] md:py-4" style={cloth(top?.primaryColor ?? "")}>
             {ROWS.map(({ category, label, optional, height }) => {
               const options = shelf[category];
               const current = chosen(category);
@@ -221,19 +225,19 @@ function Board({ items, look, start, day }: BoardProps) {
                 />
               );
             })}
+            {missing.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-2 px-3 py-1 md:pt-3">
+                {missing.map(({ category, label }) => (
+                  <button key={category} type="button" onClick={() => setChoice((now) => ({ ...now, [category]: shelf[category][0]?.id }))} className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/70 px-4 text-sm font-semibold text-[#5c1226] transition hover:bg-white active:scale-95">
+                    <Plus className="size-4" aria-hidden /> {sentenceCase(label)}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
-          {missing.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {missing.map(({ category, label }) => (
-                <Button key={category} icon={<Plus className="size-4" aria-hidden />} onClick={() => setChoice((now) => ({ ...now, [category]: shelf[category][0]?.id }))}>
-                  Add {label === "shoes" ? "shoes" : label === "accessory" ? "an accessory" : "a layer"}
-                </Button>
-              ))}
-            </div>
-          )}
         </div>
-        <div className="mt-6 lg:mt-0">
-          <div aria-live="polite" className="min-h-28">
+        <div ref={advice} className="mt-4 lg:mt-0">
+          <div aria-live="polite" className="min-h-20 lg:min-h-28">
             {problem ? <Notice tone="bad">{problem}</Notice> : review && (
               <>
                 <h2 key={review.verdict} className="appear hidden text-3xl font-medium lg:block">{VERDICTS[review.verdict]}</h2>
@@ -249,8 +253,11 @@ function Board({ items, look, start, day }: BoardProps) {
           </label>
           {washing > 0 && <p className="mt-3 text-sm text-muted">{washing === 1 ? "1 piece is in the wash, so it isn't shown." : `${washing} pieces are in the wash, so they aren't shown.`}</p>}
         </div>
-        <div className="sticky bottom-0 z-10 -mx-5 flex flex-wrap gap-2 bg-canvas px-5 pt-3 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:mx-0 sm:mt-4 sm:px-0 md:pb-4 lg:static lg:m-0 lg:p-0">
-          <p className="min-h-6 w-full text-center font-semibold lg:hidden" aria-hidden>{review && VERDICTS[review.verdict]}</p>
+        <div className="sticky bottom-(--bar-top) z-10 -mx-5 flex flex-wrap gap-x-2 bg-canvas px-5 pb-5 max-md:-mb-5 sm:mx-0 sm:px-0 md:mt-4 md:pb-4 lg:static lg:m-0 lg:p-0">
+          {/* Why it works, and the name, are further down. */}
+          <button type="button" tabIndex={-1} aria-hidden onClick={() => advice.current?.scrollIntoView({ behavior: "smooth", block: "center" })} className="flex min-h-11 w-full items-center justify-center gap-1.5 font-semibold lg:hidden">
+            {review && <><span key={review.verdict} className="appear">{VERDICTS[review.verdict]}</span><ChevronDown className="size-4 text-muted" /></>}
+          </button>
           <Button className="flex-1" busy={busy === "shuffle"} disabled={busy !== null} icon={<Dices className="size-5" aria-hidden />} onClick={() => void shuffle(worn.filter((item) => locked.has(item.category)).map((item) => item.id), worn.map((item) => item.id))}>Shuffle</Button>
           <Button variant="primary" className="flex-1" busy={busy === "save"} disabled={busy !== null || worn.length < 1 || review?.verdict === "unfinished"} onClick={() => void save()}>{look ? "Save changes" : "Save look"}</Button>
         </div>
@@ -317,11 +324,11 @@ function Rail({ label, height, items, value, locked, onLock, onChange, onRemove 
   };
 
   return (
-    <div role="group" aria-label={label} className="relative">
+    <div role="group" aria-label={label} className={`relative min-h-0 md:flex-none ${height}`}>
       <ul
         ref={rail}
         onScroll={follow}
-        className={`flex ${height} snap-x snap-mandatory overflow-y-hidden px-[25%] [scrollbar-width:none] ${locked ? "overflow-x-hidden" : "overflow-x-auto"}`}
+        className={`flex h-full snap-x snap-mandatory overflow-y-hidden px-[25%] [scrollbar-width:none] ${locked ? "overflow-x-hidden" : "overflow-x-auto"}`}
       >
         {items.map((item, n) => (
           <li key={item.id} className="h-full w-full shrink-0 snap-center px-2 pt-1 pb-2.5 [&_.garment]:drop-shadow-none [&_.garment]:[filter:drop-shadow(0_3px_4px_rgb(38_13_19/0.2))]">

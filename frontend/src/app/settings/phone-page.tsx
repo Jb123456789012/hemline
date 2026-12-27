@@ -65,14 +65,18 @@ export function PhonePage() {
   const shown = choices.find((address) => address.kind === kind) ?? choices[0];
   const secure = addresses.find((address) => address.kind === "secure");
   const others = addresses.filter((address) => address.kind === "wifi" && address !== shown);
+  // Someone who reads this on a phone has no use for the code, except for the next phone.
+  const phone = window.matchMedia("(pointer: coarse) and (max-width: 48rem)").matches;
+  const hasIcon = phone && window.matchMedia("(display-mode: standalone)").matches;
 
   return (
-    <Section title="On your phone" intro={shown ? "Point your phone's camera at the code and tap the link. Everything stays on this computer, so keep it on while you use the app." : undefined}>
+    <Section title="On your phone" intro={!shown ? undefined : phone ? `You're on it. Everything stays on the computer, so keep that on while you use ${NAME}.` : "Point your phone's camera at the code and tap the link. Everything stays on this computer, so keep it on while you use the app."}>
       {!shown ? (
         status?.phonesOff ? <LetPhonesIn mac={status.mac} onDone={load} /> : <p className="text-muted">This computer isn&apos;t connected to a network right now.</p>
       ) : (
         <div className="grid items-start gap-8 md:grid-cols-[auto_1fr]">
-          <div className="mx-auto w-full max-w-72">
+          <div className={`mx-auto w-full max-w-72 ${phone ? "order-last" : ""}`}>
+            {phone && <h2 className="mb-3 text-center text-2xl font-medium">For another phone</h2>}
             {choices.length > 1 && <Segmented label="Where" value={shown.kind} onChange={setKind} className="mb-4" options={choices.map((address) => ({ value: address.kind, label: WHERE[address.kind].label }))} />}
             <Code address={shown} />
             <p className="mt-3 flex items-center justify-center gap-1 pl-11 text-center text-sm font-medium break-all">
@@ -82,7 +86,7 @@ export function PhonePage() {
             <p className="text-center text-sm text-muted">{WHERE[shown.kind].detail}</p>
             {others.length > 0 && kind === "wifi" && <p className="mt-2 text-center text-sm text-muted">Not opening? Try {others.map((address) => address.url.replace("http://", "")).join(" or ")}.</p>}
           </div>
-          <div className="space-y-6">
+          <div className="flex flex-col gap-6">
             <div>
               <h2 className="text-2xl font-medium">Use the guided camera</h2>
               {secure ? (
@@ -107,13 +111,13 @@ export function PhonePage() {
                 <p className="mt-2 text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, which this computer gets from Tailscale. See below.</p>
               )}
             </div>
-            <div>
+            {!hasIcon && <div className={phone ? "order-first" : ""}>
               <h2 className="text-2xl font-medium">Give it an icon</h2>
               <dl className="mt-3 space-y-3">
-                <div><dt className="font-semibold">iPhone or iPad</dt><dd className="text-muted">In Safari, tap the Share button, then Add to Home Screen.</dd></div>
+                <div><dt className="font-semibold">iPhone or iPad</dt><dd className="text-muted">In Safari, tap Share, then Add to Home Screen. Since iOS 26, Share is behind the three dots.</dd></div>
                 <div><dt className="font-semibold">Android</dt><dd className="text-muted">In Chrome, open the menu with three dots, then tap Add to Home screen.</dd></div>
               </dl>
-            </div>
+            </div>}
             <div>
               <h2 className="text-2xl font-medium">If it doesn&apos;t open</h2>
               <p className="mt-2 text-muted">Check that the phone is on the same Wi-Fi. If {status?.mac ? "the Mac" : "Windows"} asks whether Node.js may use the network, choose Allow.{status?.mac && " A Mac that is asleep doesn't answer."}</p>
@@ -122,7 +126,7 @@ export function PhonePage() {
               <h2 className="text-2xl font-medium">Use it away from home</h2>
               <p className="mt-2 text-muted">
                 {choices.some((address) => address.kind !== "wifi")
-                  ? "Tailscale is on, so choose Anywhere above. The phone needs the Tailscale app, signed in to the same account."
+                  ? `Tailscale is on, so choose Anywhere ${phone ? "below" : "above"}. The phone needs the Tailscale app, signed in to the same account.`
                   : "Install Tailscale, which is free for personal use, on this computer and on the phone, and sign in to the same account on both. A second code then appears here."}
               </p>
             </div>

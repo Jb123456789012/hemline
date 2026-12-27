@@ -86,7 +86,7 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
   const skip = <Button variant="quiet" className="min-w-0 grow" onClick={next}>Skip for now</Button>;
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-6 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+    <div className="mx-auto flex min-h-svh w-full max-w-xl flex-col px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.5rem))]">
       {at === 0 && <div className="flex min-h-11 items-center"><Logo className="text-xl" /></div>}
       <div className={`min-h-11 items-center ${at === 0 ? "hidden" : "flex"}`}>
         <button type="button" aria-label="Back" onClick={() => undo.current?.() || setAt(at - 1)} className="-ml-2.5 flex size-11 items-center justify-center rounded-full text-accent"><ChevronLeft className="size-6" aria-hidden /></button>
@@ -94,19 +94,19 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
           {all.slice(1).map((name, n) => <span key={name} className={`h-1.5 rounded-full transition-all duration-500 ${n + 1 === at ? "w-9 bg-accent" : n + 1 < at ? "w-5 bg-accent/45" : "w-5 bg-line"}`} />)}
         </div>
       </div>
-      <main ref={top} tabIndex={-1} key={step} className="rise flex flex-1 flex-col pt-5 outline-none">
+      <main ref={top} tabIndex={-1} key={step} className="rise flex flex-1 flex-col pt-4 outline-none short:pt-2">
         {step === "hello" && (
           <form onSubmit={start} className="flex flex-1 flex-col justify-center">
             <Rack />
-            <h1 className="mt-9 text-5xl leading-[1.02] font-medium text-balance sm:text-6xl">{unnamed ? "Know what to wear, every day" : `Hi ${person.name}, this is your wardrobe`}</h1>
-            <p className="mt-4 text-lg text-muted">Your clothes on your phone, and looks picked for the weather and your taste. A couple of minutes and it&apos;s yours.</p>
+            <h1 className="mt-8 text-5xl leading-[1.02] font-medium text-balance sm:text-6xl max-sm:short:mt-4 max-sm:short:text-4xl">{unnamed ? "Know what to wear, every day" : `Hi ${person.name}, this is your wardrobe`}</h1>
+            <p className="mt-4 text-lg leading-snug text-muted max-sm:short:mt-2.5 max-sm:short:text-base">Your clothes on your phone, and looks picked for the weather and your taste. A couple of minutes and it&apos;s yours.</p>
             {unnamed && (
-              <label className="mt-7 block">
+              <label className="mt-6 block max-sm:short:mt-4">
                 <span className="mb-1.5 block font-medium">What should we call you?</span>
                 <input className={inputClass} value={name} maxLength={40} autoComplete="given-name" placeholder="Your first name" onChange={(e) => setName(e.target.value)} />
               </label>
             )}
-            <Button type="submit" variant="primary" className="mt-6 w-full" busy={busy} disabled={unnamed && !name.trim()}>Get started</Button>
+            <Button type="submit" variant="primary" className="mt-6 w-full max-sm:short:mt-4" busy={busy} disabled={unnamed && !name.trim()}>Get started</Button>
           </form>
         )}
         {step === "style" && <StylePicker taste={taste} undo={undo} doneLabel="Next" busy={busy} onDone={(picked) => void learn(picked)} onQuit={(picked) => void learn(picked)} />}
@@ -129,7 +129,7 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
           </Page>
         )}
         {step === "ai" && (
-          <Page title="Let AI fill in the details" text="Optional. With Google's free AI, a photo is enough: the type, color, brand and size fill themselves in. The built-in stylist works without it." actions={skip}>
+          <Page title="Let AI fill in the details" text="Optional. With Google's free AI, a photo is enough: type, color, brand and size fill themselves in." actions={skip}>
             <GeminiKey
               onConnected={() => {
                 for (const key of ["status", "settings"] as const) void refresh(key);
@@ -140,10 +140,10 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
           </Page>
         )}
         {step === "clothes" && (
-          <Page title={items && items.length > 0 ? "You're all set" : "Now, your clothes"} text={items && items.length > 0 ? "Your closet is ready. Add more whenever you like." : "Start with what you wore this week. Five or six pieces are enough for real outfits."} actions={<Button variant={items && items.length > 0 ? "primary" : "quiet"} className="w-full" busy={busy} onClick={() => void finish("/")}>{items && items.length > 0 ? "Open my wardrobe" : "Look around first"}</Button>}>
+          <Page title={items && items.length > 0 ? "You're all set" : "Now, your clothes"} text={items && items.length > 0 ? "Your closet is ready. Add more whenever you like." : "Start with what you wore this week. Five or six pieces are plenty."} actions={<Button variant={items && items.length > 0 ? "primary" : "quiet"} className="w-full" busy={busy} onClick={() => void finish("/")}>{items && items.length > 0 ? "Open my wardrobe" : "Look around first"}</Button>}>
             <div className="grid gap-3">
               <Choice icon={<Camera className="size-7" strokeWidth={1.7} aria-hidden />} title="Take photos" text="Lay a piece flat and snap it. The background disappears by itself." disabled={busy} onClick={() => void finish("/scan")} />
-              <Choice icon={<Shirt className="size-7" strokeWidth={1.7} aria-hidden />} title="Tap basics you own" text="White tee, blue jeans, black sneakers. No photos needed, and done in a minute." disabled={busy} onClick={() => void finish("/scan#basics")} />
+              <Choice icon={<Shirt className="size-7" strokeWidth={1.7} aria-hidden />} title="Tap basics you own" text="White tee, jeans, sneakers. No photos, and done in a minute." disabled={busy} onClick={() => void finish("/scan#basics")} />
               <Choice icon={<Compass className="size-7" strokeWidth={1.7} aria-hidden />} title="See how it works" text="A quick tour first, in about a minute." disabled={busy} onClick={() => void finish("/settings/tour")} />
             </div>
           </Page>
@@ -156,21 +156,22 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
 function Page({ title, text, children, actions }: { title: string; text: string; children: ReactNode; actions: ReactNode }) {
   return (
     <>
-      <h1 className="text-[2.75rem] leading-[1.05] font-medium text-balance">{title}</h1>
-      <p className="mt-3 mb-8 text-muted">{text}</p>
+      <h1 className="text-[2.75rem] leading-[1.05] font-medium text-balance max-sm:short:text-4xl">{title}</h1>
+      <p className="mt-3 mb-6 text-muted max-sm:short:mb-4">{text}</p>
       <div className="flex-1">{children}</div>
-      <div className="mt-9 flex gap-2">{actions}</div>
+      {/* The way on stays in view on a step that is longer than the screen. */}
+      <div className="sticky bottom-0 mt-3 -mb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.5rem))] flex gap-2 bg-canvas pt-3 pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.5rem))]">{actions}</div>
     </>
   );
 }
 
 function Choice({ icon, title, text, onClick, disabled }: { icon: ReactNode; title: string; text: string; onClick: () => void; disabled: boolean }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className="flex items-center gap-4 rounded-[1.75rem] bg-panel p-4 text-left transition hover:brightness-97 active:scale-[0.98] dark:hover:brightness-115">
-      <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">{icon}</span>
+    <button type="button" disabled={disabled} onClick={onClick} className="flex items-center gap-4 rounded-[1.75rem] bg-panel p-3 text-left transition hover:brightness-97 active:scale-[0.98] dark:hover:brightness-115">
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent">{icon}</span>
       <span>
-        <span className="block text-xl font-semibold">{title}</span>
-        <span className="mt-0.5 block text-muted">{text}</span>
+        <span className="block text-lg leading-snug font-semibold">{title}</span>
+        <span className="mt-0.5 block text-sm text-muted">{text}</span>
       </span>
     </button>
   );
@@ -193,7 +194,7 @@ function Rack() {
   }, []);
   const outfit = OUTFITS[turn % OUTFITS.length] ?? OUTFITS[0];
   return (
-    <div className="grid grid-cols-3 gap-2.5" aria-hidden>
+    <div className="grid grid-cols-3 gap-2.5 max-sm:short:mx-auto max-sm:short:w-64" aria-hidden>
       {outfit.map(([name, color], n) => (
         <span key={name} className={`appear block ${n === 1 ? "mt-7" : "mb-7"}`} style={{ "--wait": `${n * 110}ms` } as CSSProperties}>
           <BasicTile name={name} color={color} className="aspect-[3/4] p-3.5" />

@@ -1,12 +1,12 @@
 "use client";
 
 import { ArrowLeft, Check, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
-import { startTransition, useCallback, useEffect, useState } from "react";
+import { startTransition, useCallback, useEffect, useState, type CSSProperties } from "react";
 import { cloth, fullName, Garment, lookColor } from "@/components/garment";
 import { useItems } from "@/components/item-provider";
 import { FlatLay } from "@/components/outfit-card";
 import { useToast } from "@/components/toast";
-import { Button, IconButton, Notice, Sheet } from "@/components/ui";
+import { Button, IconButton, Notice, Sheet, SheetFoot } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { addDays, dayKey, dayName, daysUntil, fromKey, shortDate } from "@/lib/format";
 import { CATEGORY_LABELS, pieces } from "@/lib/looks";
@@ -76,7 +76,8 @@ export function Worn() {
       <div className="grid grid-cols-7 gap-1.5 text-center text-xs font-medium text-muted sm:gap-2" aria-hidden>
         {Array.from({ length: 7 }, (_, n) => <span key={n} className="pb-1">{new Date(2023, 0, 1 + start + n, 12).toLocaleDateString(undefined, { weekday: "narrow" })}</span>)}
       </div>
-      <ul className="grid grid-cols-7 gap-1.5 sm:gap-2">
+      {/* On a phone the weeks share the height there is, so the whole month fits. */}
+      <ul className="grid grid-cols-7 gap-1.5 sm:gap-2" style={{ "--weeks": Math.ceil((blanks + length) / 7) } as CSSProperties}>
         {Array.from({ length: blanks }, (_, n) => <li key={`blank-${n}`} aria-hidden />)}
         {days.map((day) => {
           const entry = diary?.get(day);
@@ -89,7 +90,7 @@ export function Worn() {
                 disabled={away > 0}
                 aria-label={`${shortDate(day)}: ${items.length > 0 ? items.map(fullName).join(", ") : away > 0 ? "still to come" : "nothing noted"}`}
                 onClick={() => startTransition(() => setOpen(day))}
-                className={`relative block aspect-[3/4] w-full overflow-hidden rounded-xl transition active:scale-95 sm:rounded-2xl ${items.length > 0 ? "stage" : away > 0 ? "" : "bg-panel hover:bg-tile"} ${away === 0 ? "outline-2 outline-offset-1 outline-accent" : ""}`}
+                className={`relative block w-full overflow-hidden max-sm:h-[clamp(2.5rem,(100svh-var(--bar-top)-22.5rem)/var(--weeks),4.25rem)] sm:aspect-[3/4] rounded-xl transition active:scale-95 sm:rounded-2xl ${items.length > 0 ? "stage" : away > 0 ? "" : "bg-panel hover:bg-tile"} ${away === 0 ? "outline-2 outline-offset-1 outline-accent" : ""}`}
                 style={items.length > 0 ? cloth(items[0]?.primaryColor ?? "") : undefined}
               >
                 {items.length > 0 ? (
@@ -202,11 +203,11 @@ function WearPicker({ day, busy, onBack, onSave }: { day: string; busy: boolean;
               </section>
             );
           })}
-          <div className="sticky bottom-0 bg-canvas pt-3 pb-1">
+          <SheetFoot>
             <Button variant="primary" className="w-full" busy={busy} disabled={chosen.size === 0} onClick={() => void onSave(() => Promise.all([...chosen].map((id) => api.wearItem(id, day))))}>
               {chosen.size === 0 ? "Nothing chosen yet" : `I wore ${chosen.size === 1 ? "this" : `these ${chosen.size}`}`}
             </Button>
-          </div>
+          </SheetFoot>
         </>
       )}
     </>

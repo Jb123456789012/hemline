@@ -7,6 +7,8 @@ from dataclasses import dataclass, field
 
 import httpx
 
+from .. import config
+
 log = logging.getLogger(__name__)
 
 _VISION_HINT = re.compile(r"vl\b|vision|llava|gemma-?[34]|pixtral|minicpm-v|moondream|qwen3\.[5-9]", re.I)
@@ -31,7 +33,8 @@ class LocalModel:
 
 async def list_models(client: httpx.AsyncClient, base_url: str) -> list[LocalModel]:
     """Models on the server. Raises httpx.HTTPError when it can't be reached."""
-    native = await client.get(f"{native_root(base_url)}/api/v1/models", timeout=5)
+    patience = config.patience(base_url)
+    native = await client.get(f"{native_root(base_url)}/api/v1/models", timeout=patience)
     if native.status_code == 200 and "models" in (body := native.json()):
         return [
             LocalModel(
@@ -44,7 +47,7 @@ async def list_models(client: httpx.AsyncClient, base_url: str) -> list[LocalMod
             if m.get("type") == "llm"
         ]
     # Ollama, older LM Studio, or any other OpenAI-compatible server.
-    response = await client.get(f"{base_url.rstrip('/')}/models", timeout=5)
+    response = await client.get(f"{base_url.rstrip('/')}/models", timeout=patience)
     response.raise_for_status()
     return [
         LocalModel(id=m["id"], vision=bool(_VISION_HINT.search(m["id"])))
