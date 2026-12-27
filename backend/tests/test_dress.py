@@ -72,6 +72,48 @@ def test_colors_move_towards_the_real_item() -> None:
     assert max(fixed.getpixel(middle)) - min(fixed.getpixel(middle)) < max(plain.getpixel(middle)) - min(plain.getpixel(middle))
 
 
+def test_a_long_dress_is_taken_whole() -> None:
+    after = scene()
+    draw = ImageDraw.Draw(after)
+    draw.rectangle((300, 250, 500, 1000), fill="navy")
+    for y in range(265, 1000, 24):  # dots
+        for x in range(312, 500, 24):
+            draw.ellipse((x, y, x + 6, y + 6), fill="white")
+    before = scene()
+    ImageDraw.Draw(before).rectangle((330, 600, 470, 1050), fill="tan")
+    _, mask = dress.changes(before, after, person(), None, clothes=True)
+    assert (np.asarray(mask)[260:990, 310:490] > 200).mean() > 0.99
+
+
+def test_clothes_leave_the_head_alone() -> None:
+    after = scene("darkgreen")
+    ImageDraw.Draw(after).ellipse((345, 95, 455, 200), fill="crimson")  # a hat that nobody asked for
+    _, mask = dress.changes(scene(), after, person(), None, clothes=True)
+    assert np.asarray(mask)[:205].max() < 40 and np.asarray(mask)[260:590, 310:490].min() > 200
+    _, mask = dress.changes(scene(), after, person())  # it can be the item itself
+    assert np.asarray(mask)[110:190, 380:420].min() > 200
+
+
+def test_smooth_leather_counts_as_finished() -> None:
+    gray, shapes = Image.new("RGB", (400, 200), (135, 135, 135)), Image.new("L", (400, 200), 255)
+    light = np.linspace(0.4, 1, 400)[None, :, None] * np.array([150, 75, 45])
+    leather = Image.fromarray(np.broadcast_to(light, (200, 400, 3)).astype(np.uint8))
+    assert not dress._missed(gray, leather, shapes)
+    assert dress._missed(gray, Image.new("RGB", (400, 200), (180, 180, 180)), shapes)  # another flat shape
+
+
+def test_only_items_of_one_color_have_a_color(tmp_path: Path) -> None:
+    plain, plaid = Image.new("RGBA", (200, 200), "navy"), Image.new("RGBA", (200, 200), "navy")
+    ImageDraw.Draw(plaid).rectangle((0, 0, 99, 200), fill="red")
+    plain.save(tmp_path / "plain.png")
+    plaid.save(tmp_path / "plaid.png")
+    draw = ImageDraw.Draw(plaid)
+    draw.rectangle((100, 0, 134, 200), fill="yellow")
+    plaid.save(tmp_path / "busy.png")
+    assert dress.reference(tmp_path / "plain.png")[1] is not None
+    assert dress.reference(tmp_path / "busy.png")[1] is None
+
+
 def test_old_shoes_become_gray_and_reflections_are_left_alone() -> None:
     marked = scene(shoes="lime")
     ImageDraw.Draw(marked).rectangle((20, 1000, 90, 1060), fill="lime")  # a reflection

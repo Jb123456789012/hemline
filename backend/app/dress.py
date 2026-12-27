@@ -144,7 +144,7 @@ def _grow(box: Box, share: float, size: tuple[int, int]) -> Box:
 
 
 def reference(path: Path, shoes: bool = False) -> tuple[Image.Image, np.ndarray | None]:
-    """The item large on white, and its usual color."""
+    """The item large on white, and its color when it has one main color."""
     with Image.open(path) as image:
         item = image.convert("RGBA")
     item = item.crop(item.getchannel("A").getbbox() or (0, 0, *item.size))
@@ -152,41 +152,63 @@ def reference(path: Path, shoes: bool = False) -> tuple[Image.Image, np.ndarray 
     solid = pixels[..., 3] > 200
     if shoes:  # they are often photographed while worn, with trousers above them
         solid[: item.height // 2] = False
-    color = np.median(_lab(pixels[..., :3])[solid], axis=0) if solid.any() else None
+    color = None
+    if solid.any():
+        colors = _lab(pixels[..., :3])[solid]
+        color = np.median(colors, axis=0)
+        if _like(colors, color).mean() < 0.4:  # plaid or a busy print: the middle of its colors is none of them
+            color = None
     side = round(max(item.size) * 1.06)
     sheet = Image.new("RGBA", (side, side), "white")
     sheet.alpha_composite(item, ((side - item.width) // 2, (side - item.height) // 2))
     return sheet.convert("RGB").resize((1024, 1024), Image.Resampling.LANCZOS), color
 
 
-def _line_up(before: np.ndarray, after: np.ndarray) -> np.ndarray:
-    """The model shifts the picture by a few pixels. Undo that, going by the edges in both."""
+def _line_up(before: np.ndarray, after: np.ndarray, body: np.ndarray, closeup: bool = False) -> np.ndarray:
+    """The model shifts the picture by a few pixels. Undo that, going by the edges in both.
+
+    The surroundings and the head count, and not the rest: new clothes have other edges than the old ones.
+    """
 
     def edges(pixels: np.ndarray) -> np.ndarray:
         gray = cv2.GaussianBlur(cv2.cvtColor(pixels, cv2.COLOR_RGB2GRAY), (0, 0), 1.5)
         return cv2.GaussianBlur(np.abs(cv2.Laplacian(gray, cv2.CV_32F)), (0, 0), 2)
 
-    criteria = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, 200, 1e-7)
-    try:
-        _, warp = cv2.findTransformECC(
-            edges(before), edges(after), np.eye(2, 3, dtype=np.float32), cv2.MOTION_AFFINE, criteria, None, 5
-        )
-    except cv2.error:  # too different to line up
-        return after
-    if np.abs(warp[:, :2] - np.eye(2)).max() > 0.05 or np.abs(warp[:, 2]).max() > 0.05 * max(before.shape):
-        return after
     height, width = before.shape[:2]
+    around = cv2.erode((~body).astype(np.uint8), np.ones((max(before.shape) // 60 | 1,) * 2, np.uint8))
+    rows = np.where(body.any(axis=1))[0]
+    if len(rows) and not closeup:
+        around[: int(rows[0] + 0.12 * (rows[-1] - rows[0]))] = 1
+    if around.mean() < 0.15:  # the person fills the picture
+        around[:] = 1
+    warp = np.eye(2, 3, dtype=np.float32)
+    # Roughly first, or a larger shift is not found. That only moves the picture: stretching it as well goes wrong
+    # where all the edges run one way, such as a wall of boards.
+    for share, steps, kind in ((0.25, 100, cv2.MOTION_TRANSLATION), (1.0, 60, cv2.MOTION_AFFINE)):
+        size = round(width * share), round(height * share)
+        old, new = (edges(cv2.resize(p, size, interpolation=cv2.INTER_AREA)) for p in (before, after))
+        mask = cv2.resize(around, size, interpolation=cv2.INTER_NEAREST)
+        found = warp.copy()
+        found[:, 2] *= share
+        criteria = (cv2.TERM_CRITERIA_EPS | cv2.TERM_CRITERIA_COUNT, steps, 1e-6)
+        try:
+            _, found = cv2.findTransformECC(old, new, found, kind, criteria, mask, 5)
+        except cv2.error:  # too different to line up
+            continue
+        found[:, 2] /= share
+        if np.abs(found[:, :2] - np.eye(2)).max() < 0.05 and np.abs(found[:, 2]).max() < 0.05 * max(before.shape):
+            warp = found
     flags = cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP
     return cv2.warpAffine(after, warp, (width, height), flags=flags, borderMode=cv2.BORDER_REPLICATE)
 
 
-def _usual_line(source: np.ndarray, target: np.ndarray) -> tuple[float, float]:
+def _usual_line(source: np.ndarray, target: np.ndarray, trust: np.ndarray) -> tuple[float, float]:
     """The line through most of the points. The new clothes are far off it, and hardly count."""
-    slope, offset = 1.0, float(np.median(target - source))
+    slope, offset = 1.0, float(np.median((target - source)[trust >= 1] if (trust >= 1).any() else target - source))
     if source.std() < 1:
         return slope, offset
     for _ in range(15):
-        weight = 1 / np.maximum(np.abs(target - source * slope - offset), 0.5)
+        weight = trust / np.maximum(np.abs(target - source * slope - offset), 0.5)
         x, y = np.average(source, weights=weight), np.average(target, weights=weight)
         spread = np.average((source - x) ** 2, weights=weight)
         slope = float(np.average((source - x) * (target - y), weights=weight) / max(float(spread), 1e-3))
@@ -219,38 +241,86 @@ def _same_light(new_lab: np.ndarray, old_lab: np.ndarray, body: np.ndarray) -> n
     return (_terms(new_lab) @ (start + table)).reshape(new_lab.shape).astype(np.float32)
 
 
+def _like(lab: np.ndarray, color: np.ndarray) -> np.ndarray:
+    """From 1 for this color to 0 for another one. Lightness counts less, because of folds and shade."""
+    return np.clip(2 - np.linalg.norm((lab - color) * (0.4, 1.0, 1.0), axis=-1) / 10, 0, 1)
+
+
+def _head(old_lab: np.ndarray, body: np.ndarray) -> np.ndarray:
+    """The hair and face, going by the proportions of a standing person. They are always kept from the photo."""
+    found = np.zeros(body.shape, bool)
+    rows = np.where(body.any(axis=1))[0]
+    if not len(rows) or body.mean() > 0.95:  # nobody was made out
+        return found
+    top, tall = int(rows[0]), int(rows[-1] - rows[0])
+    found[: top + round(tall * 0.115)] = True
+    # Chin and beard: only as wide as the face, because a collar can be next to them.
+    face = _skin(old_lab) & body
+    columns = np.where(face[top + round(tall * 0.05) : top + round(tall * 0.115)].mean(axis=0) > 0.4)[0]
+    if len(columns):
+        found[: top + round(tall * 0.14), columns[0] : columns[-1] + 1] = True
+    return found
+
+
 def _skin(lab: np.ndarray) -> np.ndarray:
     l, a, b = np.moveaxis(lab, 2, 0)
     return (l > 25) & (a > 5) & (a < 35) & (b > 5) & (b < 45)
 
 
 def changes(
-    before: Image.Image, after: Image.Image, person: Image.Image, color: np.ndarray | None = None
+    before: Image.Image,
+    after: Image.Image,
+    person: Image.Image,
+    color: np.ndarray | None = None,
+    clothes: bool = False,
+    shoes: Image.Image | None = None,
 ) -> tuple[Image.Image, Image.Image]:
-    """What the model changed on purpose: its picture in the photo's own light, and a mask of the changed part."""
+    """What the model changed on purpose: its picture in the photo's own light, and a mask of the changed part.
+
+    With `clothes`, the head is left alone, and so are the thin edges that show when the model moved the person a little.
+    `shoes` is where the old shoes were. All of that is replaced, or a bit of them would show beside the new ones.
+    """
     old = np.asarray(before.convert("RGB"))
-    new = _line_up(old, np.asarray(after.convert("RGB").resize(before.size, Image.Resampling.LANCZOS)))
+    body = np.asarray(person) > 127
+    new = _line_up(old, np.asarray(after.convert("RGB").resize(before.size, Image.Resampling.LANCZOS)), body, closeup=shoes is not None)
     old_lab, new_lab = _lab(old), _lab(new)
-    # The model also shifts the light of the whole photo a little. Undo that, going by most of the photo.
+    # The model also shifts the light of the whole photo a little. Undo that, going by the surroundings, because a
+    # dress or a long coat can be most of the person.
     grid = np.s_[::6, ::6]
     sources, targets = (cv2.GaussianBlur(p, (0, 0), 2)[grid].reshape(-1, 3) for p in (new_lab, old_lab))
+    trust = np.where(body[grid].ravel(), 0.05, 1.0)
     for channel in range(3):
-        slope, offset = _usual_line(sources[:, channel], targets[:, channel])
+        slope, offset = _usual_line(sources[:, channel], targets[:, channel], trust)
         new_lab[..., channel] = new_lab[..., channel] * slope + offset
 
-    body = np.asarray(person) > 127
     matched = _same_light(new_lab, old_lab, body)
     # Each match is wrong about some colors, so something only counts as changed when both say so.
     gap = np.minimum(
         *(np.linalg.norm(cv2.GaussianBlur(p - old_lab, (0, 0), 2.5), axis=2) for p in (matched, new_lab))
     )
-    # The face and hands get redrawn a little too. Skin that stays skin is kept from the photo.
-    gap[_skin(cv2.GaussianBlur(old_lab, (0, 0), 2)) & _skin(cv2.GaussianBlur(matched, (0, 0), 2)) & (gap < 18)] = 0
-    threshold = max(6.0, 4 * float(np.median(gap)))
+    # The neck and hands get redrawn a little too. Skin that stays skin is kept from the photo. Further down, beige
+    # trousers can look like skin as well, so less is kept there.
+    limit = np.full((len(gap), 1), 12.0)
+    if body.any():
+        rows = np.where(body.any(axis=1))[0]
+        limit[: int(rows[0] + 0.2 * (rows[-1] - rows[0]))] = 18
+    gap[_skin(cv2.GaussianBlur(old_lab, (0, 0), 2)) & _skin(cv2.GaussianBlur(matched, (0, 0), 2)) & (gap < limit)] = 0
+    head = _head(old_lab, body) if clothes else np.zeros(body.shape, bool)
+    gap[head] = 0
+    # How much the drawing differs where nothing was meant to change.
+    still = gap[~body] if (~body).mean() > 0.15 else gap
+    threshold = max(6.0, 4 * float(np.median(still)))
     mask = (gap > threshold).astype(np.uint8)
     side = max(before.size)
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (side // 45 | 1,) * 2)
-    mask = cv2.morphologyEx(cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8)), cv2.MORPH_CLOSE, kernel)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    if clothes or shoes:
+        wide = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (side // 90 | 1,) * 2)
+        mask &= cv2.dilate(cv2.morphologyEx(mask, cv2.MORPH_OPEN, wide), wide)
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+    holes, inside, sizes, _ = cv2.connectedComponentsWithStats(1 - mask, connectivity=4)
+    small = [i for i in range(1, holes) if sizes[i, cv2.CC_STAT_AREA] < mask.size * 0.002]
+    mask[np.isin(inside, small)] = 1  # old and new can look alike there, such as beige trousers and bare legs
     count, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
     touching = set(np.unique(labels[body]))
     for i in range(1, count):  # clothes are on the person, so anything else is a side effect
@@ -259,19 +329,38 @@ def changes(
     # New clothes can be wider than the old ones, but they are always on the person.
     worn = body | (np.asarray(imaging.person_mask(Image.fromarray(new))) > 127)
     mask &= cv2.dilate(worn.astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (side // 130 | 1,) * 2))
+    mask[head] = 0
+    if shoes:
+        old_shoes = np.asarray(shoes.resize(before.size)) > 127
+        mask |= cv2.dilate(old_shoes.astype(np.uint8), np.ones((side // 170 | 1,) * 2, np.uint8))
+
+    # Bare arms and legs that a new dress shows, in the tone of the skin that was already bare.
+    if clothes and color is not None and _like(color, np.array((color[0], 14.0, 18.0))) == 0:  # not for skin-colored clothes
+        bare, kept = _skin(new_lab) & (mask > 0), _skin(old_lab) & body & (mask == 0) & ~head
+        if bare.any() and kept.mean() > 0.003:
+            tone = np.clip(np.median(old_lab[kept], axis=0) - np.median(new_lab[bare], axis=0), -12, 12)
+            new_lab += cv2.GaussianBlur(bare.astype(np.float32), (0, 0), 2)[..., None] * tone.astype(np.float32)
 
     solid = cv2.erode(mask, np.ones((5, 5), np.uint8)) > 0
     if color is not None and solid.any():
         # The real item's color, leaving room for the light in the photo.
         now = np.median(new_lab[solid], axis=0)
+        same = _like(cv2.GaussianBlur(new_lab, (0, 0), 1), now)  # not the print on it, bare arms, or the floor
+        # Shoes next to a dress can have nearly its color, but they are not part of it.
+        count, labels, stats, _ = cv2.connectedComponentsWithStats(((same > 0.5) & (mask > 0)).astype(np.uint8))
+        if count > 1:
+            sizes = stats[:, cv2.CC_STAT_AREA]
+            same[np.isin(labels, [i for i in range(1, count) if mask.size * 0.0008 < sizes[i] < sizes[1:].max() * 0.1])] = 0
         shift = np.clip((color - now) * (0.4, 1.0, 1.0), (-12, -30, -30), (12, 30, 30))
         # A small difference is the light in either photo, not the color of the item.
         shift[1:] *= max(0.0, 1 - 4 / max(float(np.hypot(*(color - now)[1:])), 1e-6))
         # Along the edge of the item, the background in between is left out, or it would get a colored rim.
         inner = cv2.erode(mask, np.ones((side // 60 | 1,) * 2, np.uint8)) > 0
-        item = np.where(inner, 1, np.clip((np.linalg.norm(matched - old_lab, axis=2) - 6) / 12, 0, 1)) * mask
+        item = np.where(inner, 1, np.clip((np.linalg.norm(matched - old_lab, axis=2) - 6) / 12, 0, 1)) * mask * same
         new_lab += cv2.GaussianBlur(item.astype(np.float32), (0, 0), 1)[..., None] * shift.astype(np.float32)
-    soft = cv2.GaussianBlur(cv2.dilate(mask, np.ones((5, 5), np.uint8)).astype(np.float32), (0, 0), 2)
+    soft = cv2.GaussianBlur(cv2.dilate(mask, np.ones((side // 170 | 1,) * 2, np.uint8)).astype(np.float32), (0, 0), 2)
+    if clothes:
+        soft *= 1 - cv2.GaussianBlur(head.astype(np.float32), (0, 0), 3)
     return Image.fromarray(_rgb(new_lab)), Image.fromarray((soft * 255).round().astype(np.uint8))
 
 
@@ -318,14 +407,16 @@ def _missed(plain: Image.Image, drawn: Image.Image, shoes: Image.Image) -> bool:
     """Whether the model left a gray shape as it was, instead of drawing a shoe there."""
     before = np.asarray(plain.convert("RGB"))
     after = np.asarray(drawn.convert("RGB").resize(plain.size))
-    gap = np.linalg.norm(_lab(before) - _lab(after), axis=2)
+    lab = _lab(after)
+    gap = np.linalg.norm(_lab(before) - lab, axis=2)
     texture = np.abs(cv2.Laplacian(cv2.cvtColor(after, cv2.COLOR_RGB2GRAY), cv2.CV_32F))
     mask = (np.asarray(shoes.resize(plain.size)) > 127).astype(np.uint8)
     count, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
     for i in range(1, count):
         inside = cv2.erode((labels == i).astype(np.uint8), np.ones((9, 9), np.uint8)) > 0
         if stats[i, cv2.CC_STAT_AREA] > mask.size * 0.004 and inside.any():
-            if gap[inside].mean() < 4 or texture[inside].mean() < 4:
+            # Smooth leather has hardly any texture, but it has light and shade. A flat shape has neither.
+            if gap[inside].mean() < 4 or (texture[inside].mean() < 4 and lab[..., 0][inside].std() < 4):
                 return True
     return False
 
@@ -334,10 +425,11 @@ def _missed(plain: Image.Image, drawn: Image.Image, shoes: Image.Image) -> bool:
 
 
 def _paste(
-    photo: Image.Image, box: Box, before: Image.Image, drawn: Image.Image, person: Image.Image, color: np.ndarray | None
+    photo: Image.Image, box: Box, before: Image.Image, drawn: Image.Image, person: Image.Image,
+    color: np.ndarray | None, clothes: bool = False, shoes: Image.Image | None = None
 ) -> Image.Image:
     """Copy what changed in this part of the photo into the photo."""
-    changed, mask = changes(before, drawn, person.crop(box).resize(before.size), color)
+    changed, mask = changes(before, drawn, person.crop(box).resize(before.size), color, clothes, shoes)
     size = box[2] - box[0], box[3] - box[1]
     result = photo.copy()
     result.paste(changed.resize(size, Image.Resampling.LANCZOS), box[:2], mask.resize(size, Image.Resampling.BILINEAR))
@@ -373,7 +465,8 @@ async def dress(
                     break
             else:
                 raise ComfyError(f"ComfyUI couldn't put the {step.pieces[0].name} on this photo. Try again.")
-            result = await asyncio.to_thread(_paste, result, whole, before, drawn, person, color)
+            clothes = step.pieces[0].category != "accessory"  # it can be a hat or glasses
+            result = await asyncio.to_thread(_paste, result, whole, before, drawn, person, color, clothes)
             continue
         marked = await edit(before, [], _MARK_SHOES)
         shoes = await asyncio.to_thread(gray_shoes, before, marked, around)
@@ -398,7 +491,7 @@ async def dress(
         else:
             note = "The new shoes didn't come out right, so yours stay as they are. Try again for another version."
             continue
-        result = await asyncio.to_thread(_paste, result, box, near, drawn, person, color)
+        result = await asyncio.to_thread(_paste, result, box, near, drawn, person, color, False, shapes.crop(close))
     return result, note
 
 
