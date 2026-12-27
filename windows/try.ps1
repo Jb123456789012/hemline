@@ -147,8 +147,9 @@ try {
     $env:PYTHONPATH = "$env:RUNNER_TEMP\pytest"
     $env:U2NET_HOME = "$data\data"
     Push-Location "$root\backend"
-    & $python -m pytest -q -p no:cacheprovider
+    & $python -m pytest -q -p no:cacheprovider | Tee-Object -Variable said
     $tests = $LASTEXITCODE
+    $said | Where-Object { $_ -match "^(FAILED|ERROR|E  )" } | Select-Object -First 8 | ForEach-Object { Write-Host "::error::$_" }
     Pop-Location
     $env:PYTHONPATH = $null
     Confirm-That "all backend tests pass" ($tests -eq 0)
@@ -200,6 +201,9 @@ try {
     Confirm-Removed
     Wait-Until "nothing is left of the clothes" { -not (Test-Path $data) } 30
     Confirm-That "the saved copy is" (Test-Path $copy)
+} catch {
+    Write-Host "::error::$($_.Exception.Message) (line $($_.InvocationInfo.ScriptLineNumber))" # this can be read at GitHub without signing in
+    throw
 } finally {
     New-Item -ItemType Directory -Force "$root\logs" | Out-Null
     if (Test-Path "$data\*.log") { Copy-Item "$data\*.log" "$root\logs" -ErrorAction SilentlyContinue }
