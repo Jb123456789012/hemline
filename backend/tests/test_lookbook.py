@@ -119,12 +119,12 @@ def test_warmth_depends_on_the_day() -> None:
     assert daytime_celsius(cold, taste) == pytest.approx(1 - 3) and daytime_celsius(warm, taste) == pytest.approx(22 + 3)
     assert daytime_celsius(cold, Taste(runs="cold")) == pytest.approx(1 - 4)  # what people said before still counts
     assert daytime_celsius(cold, Taste(learned=learn([Pick("t1a", "t1b", "both")]))) == pytest.approx(1)
-    assert taste.learned and taste.learned.warmth_line() == "bundle up on cold days and keep it light on warm days"
+    assert taste.learned and taste.learned.warmth_line() == "dress warmly on cold days and dress lightly on warm days"
 
 
 def test_the_ai_hears_about_the_picks() -> None:
     said = _client(Taste(learned=learn(sit_down("men", "classic", 1, warm=True))))
-    assert "From outfits they picked: Mostly classic" in said and "They like to bundle up in any weather" in said
+    assert "From outfits they picked: Mostly classic" in said and "They like to dress warmly in any weather" in said
 
 
 def test_picking_outfits_in_the_app(client: TestClient) -> None:

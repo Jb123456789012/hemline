@@ -16,12 +16,23 @@ This starts both servers with auto-reload. To run the backend tests:
 cd backend; .venv\Scripts\python -m pip install -r requirements-dev.txt; .venv\Scripts\python -m pytest
 ```
 
-- `backend/app`: FastAPI. `ai/router.py` handles provider, key and model rotation; `ai/rules.py` is the built-in stylist; `ai/lookbook.py` holds the outfits people compare and learns from their picks; `styling.py` gathers what a request for looks needs; `fit.py` compares sizes with someone's measurements; `share.py` packs the app for a friend; `comfyui_client.py`, `tryon.py` and `dress.py` run try-on; `comfy_setup.py` and `comfy_process.py` install and start ComfyUI.
+- `backend/app`: FastAPI. `ai/router.py` handles provider, key and model rotation; `ai/rules.py` is the built-in stylist; `ai/lookbook.py` holds the outfits people compare and learns from their picks; `styling.py` gathers what a request for outfits needs; `fit.py` compares sizes with someone's measurements; `share.py` packs the app for a friend; `comfyui_client.py`, `tryon.py` and `dress.py` run try-on; `comfy_setup.py` and `comfy_process.py` install and start ComfyUI.
 - `backend/workflows`: the ComfyUI workflows.
 - `backend/constraints.txt`: the package versions the app was tested with. Renew it with `pip freeze` after an update.
 - `frontend/src`: the Next.js app, which passes `/api` and `/storage` requests to the backend on port 8765.
 
 The version number and its list of changes are in `frontend/src/lib/releases.json`, newest first.
+
+## How Hemline talks
+
+Write the way you'd explain it to a friend. This goes for the app, the installers, the ReadMe and error messages.
+
+- Use short, complete sentences and everyday words. Say what happens and what to do next.
+- Talk to the person as "you", and call the app "Hemline".
+- Use one name for each thing: outfit (not look), item or clothes (not piece), closet (not wardrobe), smooth out (not flatten), and computer (not PC, unless it's only about Windows).
+- Start a button with what it does, such as "Save outfit".
+- Skip clever headlines, slogans, metaphors and jokes. The line under the logo is the only slogan.
+- In an error, say what went wrong and how to fix it. Don't blame anyone.
 
 ## Publish a new version
 

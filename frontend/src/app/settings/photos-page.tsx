@@ -40,7 +40,7 @@ export function PhotosPage() {
   }
 
   return (
-    <Section title="My photos" intro="Looks are tried on in these. They never leave this computer.">
+    <Section title="My photos" intro="Hemline uses these to show outfits on you. They never leave this computer.">
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={add} />
       {photos.length > 0 && (
         <ul className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -75,9 +75,9 @@ export function PhotosPage() {
         <h2 className="text-2xl font-medium">What works best</h2>
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
           <li>Head to toe, facing the camera</li>
-          <li>Fitted clothes, arms a little away from your sides</li>
+          <li>Fitted clothes, with your arms a little away from your sides</li>
           <li>Even light and a plain background</li>
-          <li>Only you, since anyone else would be dressed too</li>
+          <li>Just you, because anyone else in the photo gets dressed too</li>
         </ul>
       </div>
     </Section>

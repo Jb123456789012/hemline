@@ -75,7 +75,7 @@ export function TryOnSheet({ outfit, onClose }: { outfit: Outfit; onClose: () =>
                 <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-[#5c1226]/15">
                   <div className="h-full rounded-full bg-[#5c1226] transition-[width] duration-700" style={{ width: `${Math.max(3, percent)}%` }} />
                 </div>
-                {!isMock && <p className="mt-2.5 text-sm">This takes a few minutes. You can close it and keep using the app.</p>}
+                {!isMock && <p className="mt-2.5 text-sm">This takes a few minutes. You can close this and keep using Hemline.</p>}
               </div>
             </>
           ) : image ? (
@@ -96,7 +96,7 @@ export function TryOnSheet({ outfit, onClose }: { outfit: Outfit; onClose: () =>
         <div className="flex flex-col gap-4">
           {avatars && avatars.length > 0 && !running && (
             <fieldset className={image ? "max-sm:order-last" : ""}>
-              <legend className="mb-2 font-medium">{isMock ? "Laid out next to" : "Put it on"}</legend>
+              <legend className="mb-2 font-medium">Your photo</legend>
               <div className="flex gap-2 overflow-x-auto p-0.5">
                 {avatars.map((avatar) => (
                   <button
@@ -115,8 +115,8 @@ export function TryOnSheet({ outfit, onClose }: { outfit: Outfit; onClose: () =>
           )}
           {needsPhoto && (
             <div>
-              <p className="text-lg font-semibold">First, a photo of you</p>
-              <p className="mt-1 mb-4 text-muted">Head to toe, facing the camera, on your own. It never leaves this computer.</p>
+              <p className="text-lg font-semibold">First, add a photo of you</p>
+              <p className="mt-1 mb-4 text-muted">Use a full-length photo of just you, facing the camera. It never leaves this computer.</p>
               <input ref={camera} type="file" accept="image/*" hidden onChange={(event) => void addPhoto(event)} />
               <Button variant="primary" className="w-full" busy={adding} icon={<ImagePlus className="size-5" aria-hidden />} onClick={() => camera.current?.click()}>Add a photo</Button>
             </div>

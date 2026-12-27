@@ -112,7 +112,7 @@ export async function lookPicture(outfit: Outfit, color: string): Promise<File> 
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
   if (!blob) throw new Error("This browser can't make the picture.");
-  return new File([blob], `${outfit.name.replace(/[^\p{L}\p{N} -]/gu, "").trim() || "My look"}.jpg`, { type: "image/jpeg" });
+  return new File([blob], `${outfit.name.replace(/[^\p{L}\p{N} -]/gu, "").trim() || "My outfit"}.jpg`, { type: "image/jpeg" });
 }
 
 /** Opens the phone's own share menu where there is one, and saves the picture everywhere else. */

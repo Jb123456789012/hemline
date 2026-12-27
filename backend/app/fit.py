@@ -247,7 +247,7 @@ def _reason(item: ClothingItem, part: str, cut: Range, body: Body) -> str:
     if part == "inseam":
         return f"The legs are {span} {unit} long. Your inseam is {mine}."
     noun = {"chest": "chest or bust", "hips": "hips"}.get(part, part)
-    return f"Size {item.size} is usually cut for a {noun} of {span} {unit}. Yours is {mine}." if part != "hips" else f"Size {item.size} is usually cut for hips of {span} {unit}. Yours are {mine}."
+    return f"Size {item.size} usually fits a {noun} of {span} {unit}. Yours is {mine}." if part != "hips" else f"Size {item.size} usually fits hips of {span} {unit}. Yours are {mine}."
 
 
 def _clothes(item: ClothingItem, body: Body) -> Iterator[tuple[int, str]]:
@@ -287,7 +287,7 @@ def fit_of(item: ClothingItem, body: Body) -> Fit:
     if found is None:
         return Fit("unknown")
     level, why = found
-    return Fit(_LEVELS[level], why if level else "Its size suits your measurements.")
+    return Fit(_LEVELS[level], why if level else "This size should fit you.")
 
 
 def is_left_out(verdict: Verdict, body: Body) -> bool:

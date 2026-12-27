@@ -184,7 +184,7 @@ final class Installer {
         if let startApp, !startApp() {
             closeApp()
             try Installer.repair()
-            throw PlainError(message: "The new version didn't start on this Mac, so Hemline went back to the one you had.")
+            throw PlainError(message: "The new version didn't start on this Mac, so Hemline went back to your old version.")
         }
         keep()
         try? Files.clear(fetched)
@@ -205,7 +205,7 @@ final class Installer {
         guard let unused = (try? Files.all.attributesOfFileSystem(forPath: Places.data.path))?[.systemFreeSize] as? Int64 else { return }
         let free = max(withCleared, unused)
         if free >= needed { return }
-        throw PlainError(message: String(format: "There isn't enough free space. Hemline needs %.1f GB while it installs, and this Mac has %.1f GB left. Make some room, then try again.", Double(needed) / 1e9, Double(free) / 1e9))
+        throw PlainError(message: String(format: "There isn't enough free space. Hemline needs %.1f GB while it installs, and this Mac has %.1f GB left. Free up some space, then try again.", Double(needed) / 1e9, Double(free) / 1e9))
     }
 
     private func file(_ download: Download) -> URL { fetched.appendingPathComponent(download.name) }
@@ -229,7 +229,7 @@ final class Installer {
                 try Files.all.moveItem(at: part, to: path)
             } catch let error as URLError {
                 Installer.log("Attempt \(attempt), \(download.address): \(error.localizedDescription)")
-                if attempt == 5 { throw PlainError(message: "The download stopped. Check that this Mac is on the internet, then press Try again. It carries on where it left off.") }
+                if attempt == 5 { throw PlainError(message: "The download stopped. Check that this Mac is connected to the internet, then press Try again. It picks up where it left off.") }
                 for _ in 0..<attempt * 20 where !stopped { Thread.sleep(forTimeInterval: 0.1) }
                 if stopped { throw Cancelled() }
             }
@@ -259,7 +259,7 @@ final class Installer {
             }
             if stopped { throw Cancelled() }
             if code == 0 { break }
-            if attempt == 3 { throw PlainError(message: "Some parts couldn't be downloaded. Check that this Mac is on the internet, then press Try again.") }
+            if attempt == 3 { throw PlainError(message: "Some files couldn't be downloaded. Check that this Mac is connected to the internet, then press Try again.") }
             Thread.sleep(forTimeInterval: 3)
         }
         done += packages
@@ -273,7 +273,7 @@ final class Installer {
             if $0 == "Ready" { ready = true }
         }
         if stopped { throw Cancelled() }
-        if !ready { throw PlainError(message: "Everything is downloaded, but one part doesn't start on this Mac. Restart the Mac and try again. If it still doesn't work, the details say why.") }
+        if !ready { throw PlainError(message: "Everything downloaded, but part of Hemline won't start on this Mac. Restart the Mac and try again. If it still doesn't work, press Show details to see why.") }
     }
 
     // While this file is there, the new folders are on trial: the old ones are kept, and repair() brings them back.
@@ -329,7 +329,7 @@ final class Installer {
     }
 
     static func explain(_ problem: Error) -> String {
-        (problem as? PlainError)?.message ?? "Something unexpected went wrong. Press Try again. If it happens again, the details say why."
+        (problem as? PlainError)?.message ?? "Something went wrong. Press Try again. If it keeps happening, press Show details to see why."
     }
 }
 
@@ -343,7 +343,7 @@ enum Update {
     /// When Hemline opens, no update is running. A note that says so is from when the Mac was switched off.
     static func tidyUp() {
         if Files.exists(note), !Files.text(note).hasPrefix("failed") {
-            try? Files.write("failed\nThe update stopped halfway. Hemline still works as before. Try again.", note)
+            try? Files.write("failed\nThe update didn't finish. Hemline still works as before. Try again.", note)
         }
     }
 

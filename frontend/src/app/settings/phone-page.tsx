@@ -11,8 +11,8 @@ import type { PhoneAddress, SecureAnswer } from "@/lib/types";
 import { Section } from "./section";
 
 const WHERE: Record<PhoneAddress["kind"], { label: string; detail: string }> = {
-  secure: { label: "Anywhere", detail: "Works at home and away, on phones that have Tailscale turned on." },
-  tailscale: { label: "Anywhere", detail: "Works at home and away, on phones that have Tailscale turned on." },
+  secure: { label: "Anywhere", detail: "Works at home and away, on phones with Tailscale turned on." },
+  tailscale: { label: "Anywhere", detail: "Works at home and away, on phones with Tailscale turned on." },
   wifi: { label: "At home", detail: "Works while the phone is on the same Wi-Fi as this computer." },
 };
 
@@ -83,7 +83,7 @@ export function PhonePage() {
   );
 
   return (
-    <Section title="On your phone" intro={!shown ? undefined : hasIcon ? `${NAME} is on your Home Screen. Keep the computer on while you use it.` : `Four taps, and ${NAME} opens like any other app. Keep the computer on while you use it.`}>
+    <Section title="On your phone" intro={!shown ? undefined : hasIcon ? `${NAME} is on your Home Screen. Keep the computer on while you use it.` : `Add ${NAME} to your Home Screen and it opens like any other app. Keep the computer on while you use it.`}>
       {!shown ? (
         status?.phonesOff ? <LetPhonesIn mac={status.mac} onDone={load} /> : <p className="text-muted">This computer isn&apos;t connected to a network right now.</p>
       ) : (
@@ -97,31 +97,31 @@ export function PhonePage() {
             <More title="Use it away from home">
               <p className="text-muted">
                 {choices.some((address) => address.kind !== "wifi")
-                  ? "Tailscale is on, so choose Anywhere at the code. The phone needs the Tailscale app, signed in to the same account."
-                  : "Install Tailscale, which is free for personal use, on this computer and on the phone, and sign in to the same account on both. A second code then appears here."}
+                  ? "Tailscale is on, so choose Anywhere above the code. Your phone needs the Tailscale app too, signed in to the same account."
+                  : "Install Tailscale on this computer and on your phone, and sign in to the same account on both. It's free for personal use. You'll then see a second code here."}
               </p>
             </More>
             <More title="Use the guided camera">
               {secure ? (
                 <>
-                  <p className="text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at the secure address, which is on. Open it once, enter the password if you have one, and add its icon again.</p>
+                  <p className="text-muted">The guided camera finds your item, tells you what to fix and takes the photo for you. Phones only allow this on the secure address, which is now on. Open it on your phone, enter the password if you have one, and add Hemline to your Home Screen again.</p>
                   <a href={secure.url} className={buttonClass("secondary", "mt-3 pointer-fine:hidden")}>Open it on this phone</a>
                 </>
               ) : addresses.some((address) => address.kind === "tailscale") ? (
                 <>
-                  <p className="text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, and Tailscale can give this app one for free. Only devices on your Tailscale can open it.</p>
+                  <p className="text-muted">The guided camera finds your item, tells you what to fix and takes the photo for you. Phones only allow this on a secure address, which you can get for free with Tailscale. Only devices on your Tailscale can open it.</p>
                   <Button variant="primary" className="mt-3" busy={turningOn} icon={<ShieldCheck className="size-4" aria-hidden />} onClick={() => void turnOn()}>Turn on the secure address</Button>
                   {refusal && (
                     <div className="mt-3">
                       <Notice>
                         {refusal.message}
-                        {refusal.link && <> <a href={refusal.link} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Open that page</a>, switch it on, then press the button again.</>}
+                        {refusal.link && <> <a href={refusal.link} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Open that page</a>, turn it on, then press the button again.</>}
                       </Notice>
                     </div>
                   )}
                 </>
               ) : (
-                <p className="text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, which this computer gets from Tailscale. Set that up first, under Use it away from home.</p>
+                <p className="text-muted">The guided camera finds your item, tells you what to fix and takes the photo for you. Phones only allow this on a secure address, which comes from Tailscale. Set that up first, under Use it away from home.</p>
               )}
             </More>
           </div>
@@ -142,13 +142,13 @@ const STEPS: Record<"iphone" | "android", Step[]> = {
   iphone: [
     OPEN,
     { icon: Share, title: "Tap Share", detail: "Not there? Tap the three dots first." },
-    { icon: ChevronDown, title: "Tap View More", detail: "Skip this if you see the next one." },
+    { icon: ChevronDown, title: "Tap View More", detail: "Skip this if you already see Add to Home Screen." },
     { icon: SquarePlus, title: "Tap Add to Home Screen", detail: "Then tap Add, and you're done." },
   ],
   android: [
     OPEN,
     { icon: EllipsisVertical, title: "Tap the three dots", detail: "In Chrome, at the top right." },
-    { icon: SquarePlus, title: "Tap Add to Home screen", detail: "It can be further down the menu." },
+    { icon: SquarePlus, title: "Tap Add to Home screen", detail: "You may need to scroll down." },
     { icon: Check, title: "Tap Install", detail: "Or Add, on some phones. That's it." },
   ],
 };
@@ -168,7 +168,7 @@ function Steps({ here = false }: { here?: boolean }) {
               <span aria-hidden className={`flex size-13 shrink-0 items-center justify-center rounded-2xl ${done ? "bg-accent text-accent-ink" : "bg-raised text-accent shadow-sm"}`}><Icon className="size-6.5" strokeWidth={1.9} /></span>
               <span>
                 <span className={`block text-lg leading-snug font-semibold ${done ? "text-muted" : ""}`}>{n + 1}. {title}</span>
-                <span className="block text-sm text-muted">{done ? "Done. You're looking at it." : detail}</span>
+                <span className="block text-sm text-muted">{done ? "You've already done this one." : detail}</span>
               </span>
             </li>
           );
@@ -211,9 +211,9 @@ function LetPhonesIn({ mac, onDone }: { mac: boolean; onDone: () => Promise<void
 
   return (
     <div className="max-w-prose">
-      <p className="text-muted">Only this computer can open {NAME} right now. To use it on your phone, let the phones on your own Wi-Fi in.</p>
-      <Button variant="primary" className="mt-5" icon={<Smartphone className="size-4" aria-hidden />} onClick={() => api.letPhonesIn().then(() => setWaiting(true)).catch(fail)}>Let my phone in</Button>
-      {waiting && <p role="status" className="mt-4 text-muted">{mac ? `${NAME} restarts, which takes a few seconds.` : `Look for the ${NAME} window on this computer, press Continue, and choose Yes.`} The code then appears here.</p>}
+      <p className="text-muted">Right now, only this computer can open {NAME}. To use it on your phone, allow phones on your Wi-Fi.</p>
+      <Button variant="primary" className="mt-5" icon={<Smartphone className="size-4" aria-hidden />} onClick={() => api.letPhonesIn().then(() => setWaiting(true)).catch(fail)}>Allow my phone</Button>
+      {waiting && <p role="status" className="mt-4 text-muted">{mac ? `${NAME} restarts, which takes a few seconds.` : `Look for the ${NAME} window on this computer, press Continue, and choose Yes.`} You&apos;ll then see the code here.</p>}
     </div>
   );
 }

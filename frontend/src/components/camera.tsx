@@ -95,8 +95,8 @@ const LABEL: Box = { x: 0.08, y: 0.34, width: 0.84, height: 0.32 };
 const WAITING: Box = { x: 0.08, y: 0.07, width: 0.84, height: 0.86 };
 
 const TROUBLE = {
-  refused: ["The camera is switched off for this page", "Allow it in your browser's settings for this page, or use your phone's own camera."],
-  missing: ["No camera found", "You can still choose a photo you already have."],
+  refused: ["Hemline can't use your camera", "Allow the camera in your browser's settings, or use your phone's camera app."],
+  missing: ["No camera found", "You can still choose a photo from this device."],
   failed: ["The camera didn't start", "Another app may be using it. Close that app and try again."],
 } as const;
 
@@ -250,9 +250,9 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
     if (memory.label && difference(luma, memory.label) > MOVED_ON) memory.label = null;
     const again = memory.label !== null || (memory.done !== null && sameItem(memory.done, shot));
     const held = tilt.current;
-    const tip = again ? "Got it. Lay down the next one"
+    const tip = again ? "Got it. Ready for the next one"
       : advise(shot)?.tip
-      ?? (held && held.degrees > STEEP ? (held.down ? "Hold the phone flat, right above it" : "Hold the phone upright") : null)
+      ?? (held && held.degrees > STEEP ? (held.down ? "Hold your phone flat, directly above it" : "Hold your phone upright") : null)
       ?? (still ? null : "Hold still");
     if (tip) {
       memory.goodSince = 0;
@@ -353,7 +353,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
               <button
                 type="button"
                 aria-pressed={auto}
-                title="Take the photo by itself when everything is right"
+                title="Take the photo automatically"
                 onClick={() => {
                   setAuto(!auto);
                   remembered.set("auto", auto ? "off" : "on");
@@ -370,7 +370,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
       {doubt ? (
         <Verdict
           url={doubt.url}
-          problem={aim === "label" ? "The label came out blurred, so it may not be readable." : "This one came out blurred."}
+          problem={aim === "label" ? "The label is blurry, so it may be hard to read." : "This photo is blurry."}
           onAgain={() => setDoubt(null)}
           onKeep={() => keep(doubt.photo, doubt.shot)}
         />
@@ -415,7 +415,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
                   <Chip onClick={takeBack}><RotateCcw className="size-4" aria-hidden />Take it again</Chip>
                   {series.onLabel && (last.hasLabel
                     ? <span className="flex items-center gap-1.5 px-3 text-sm font-semibold text-bar-on"><Check className="size-4" aria-hidden />Label added</span>
-                    : <Chip onClick={() => setAim("label")}><Tag className="size-4" aria-hidden />Add its label</Chip>)}
+                    : <Chip onClick={() => setAim("label")}><Tag className="size-4" aria-hidden />Add the label</Chip>)}
                 </>
               )}
             </div>

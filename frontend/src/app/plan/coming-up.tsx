@@ -28,8 +28,8 @@ export function ComingUp() {
   if (stillNeeded(items).length > 0) {
     return (
       <div className="stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("light blue")}>
-        <h2 className="text-3xl font-medium">Your week, laid out</h2>
-        <p className="mx-auto mt-2 mb-6 max-w-sm">Add a top and something to wear with it, and the coming days can be planned around the forecast.</p>
+        <h2 className="text-3xl font-medium">Plan your week</h2>
+        <p className="mx-auto mt-2 mb-6 max-w-sm">Add at least a top and a bottom, or a dress. Then you can plan your outfits around the forecast.</p>
         <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>Add clothes</Link>
       </div>
     );
@@ -42,10 +42,10 @@ export function ComingUp() {
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted">{free.length === 0 ? `Your ${far ? "two weeks are" : "week is"} planned.` : free.length === days.length ? "Decide once, and mornings are easy." : `${days.length - free.length} of ${days.length} days planned.`}</p>
+        <p className="text-muted">{free.length === 0 ? `Your ${far ? "two weeks are" : "week is"} planned.` : free.length === days.length ? "Plan your outfits ahead of time." : `${days.length - free.length} of ${days.length} days planned.`}</p>
         {free.length > 0 && (
           <Button variant="primary" className="w-full sm:w-auto" icon={<WandSparkles className="size-4" aria-hidden />} onClick={() => startTransition(() => setAsking(true))}>
-            {free.length === days.length ? (far ? "Plan two weeks" : "Plan my week") : free.length === 1 ? "Fill the last day" : `Fill ${free.length} days`}
+            {free.length === days.length ? (far ? "Plan two weeks" : "Plan my week") : free.length === 1 ? "Plan the last day" : `Plan the other ${free.length} days`}
           </Button>
         )}
       </div>
@@ -128,7 +128,7 @@ function PlanWeek({ days, onClose }: { days: PlanDay[]; onClose: () => void }) {
   return (
     <Sheet title={days.length === 1 ? "Plan this day" : `Plan ${days.length} days`} onClose={onClose}>
       <div className="space-y-5">
-        <p className="text-muted">Each day gets a look for its forecast. Repeats are spread out, and you can swap any of it.</p>
+        <p className="text-muted">You&apos;ll get an outfit for each day&apos;s weather, without too many repeats. You can change any of them.</p>
         {groups.map(({ key, label }) => (
           <fieldset key={key}>
             <legend className="mb-2 font-medium">{label}</legend>
@@ -137,7 +137,7 @@ function PlanWeek({ days, onClose }: { days: PlanDay[]; onClose: () => void }) {
             </div>
           </fieldset>
         ))}
-        <SheetFoot><Button variant="primary" className="w-full" busy={busy} onClick={() => void plan()}>{busy ? "Choosing" : "Choose my looks"}</Button></SheetFoot>
+        <SheetFoot><Button variant="primary" className="w-full" busy={busy} onClick={() => void plan()}>{busy ? "Choosing" : "Pick my outfits"}</Button></SheetFoot>
       </div>
     </Sheet>
   );
@@ -174,7 +174,7 @@ function DaySheet({ day, onClose }: { day: PlanDay; onClose: () => void }) {
               } : undefined}
             />
           ))}
-          <Button variant="quiet" className="w-full" icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>Add another look for {onDay(day.day)}</Button>
+          <Button variant="quiet" className="w-full" icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>Add another outfit for {onDay(day.day)}</Button>
         </div>
       )}
     </Sheet>
@@ -222,9 +222,9 @@ function AddLook({ day, empty, onBack, onDone, onLeave }: AddLookProps) {
     <>
       {onBack && <Button variant="quiet" className="-mt-2 mb-2 -ml-3 px-3" icon={<ArrowLeft className="size-4" aria-hidden />} onClick={onBack}>Back</Button>}
       <div className="-mx-3 space-y-1">
-        {empty && <Row icon={WandSparkles} title="Choose for me" detail="A look that suits the forecast" busy={busy} onClick={() => void run(async () => (await api.fillPlan([day], isWeekend(day) ? usualMoods().weekend : usualMoods().week)).notice)} />}
-        <Row icon={CalendarHeart} title="Use a saved look" detail={saved.length === 0 ? "Tap the heart on a look to save it first" : `${saved.length} to choose from`} disabled={busy || saved.length === 0} onClick={() => setChoosing(true)} />
-        <Row icon={Shirt} title="Put one together" detail="Mix and match your own clothes" disabled={busy} onClick={() => startTransition(() => {
+        {empty && <Row icon={WandSparkles} title="Choose for me" detail="An outfit for the forecast" busy={busy} onClick={() => void run(async () => (await api.fillPlan([day], isWeekend(day) ? usualMoods().weekend : usualMoods().week)).notice)} />}
+        <Row icon={CalendarHeart} title="Use a saved outfit" detail={saved.length === 0 ? "To save an outfit, tap its heart" : `${saved.length} to choose from`} disabled={busy || saved.length === 0} onClick={() => setChoosing(true)} />
+        <Row icon={Shirt} title="Make my own" detail="Mix and match your clothes" disabled={busy} onClick={() => startTransition(() => {
           addTransitionType("back");
           onLeave();
           router.push(`/create?day=${day}`);

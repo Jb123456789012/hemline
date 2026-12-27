@@ -98,8 +98,8 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
         {step === "hello" && (
           <form onSubmit={start} className="flex flex-1 flex-col justify-center">
             <Rack />
-            <h1 className="mt-8 text-5xl leading-[1.02] font-medium text-balance sm:text-6xl max-sm:short:mt-4 max-sm:short:text-4xl">{unnamed ? "Know what to wear, every day" : `Hi ${person.name}, this is your wardrobe`}</h1>
-            <p className="mt-4 text-lg leading-snug text-muted max-sm:short:mt-2.5 max-sm:short:text-base">Your clothes on your phone, and looks picked for the weather and your taste. A couple of minutes and it&apos;s yours.</p>
+            <h1 className="mt-8 text-5xl leading-[1.02] font-medium text-balance sm:text-6xl max-sm:short:mt-4 max-sm:short:text-4xl">{unnamed ? "Know what to wear every day" : `Hi ${person.name}, this is your closet`}</h1>
+            <p className="mt-4 text-lg leading-snug text-muted max-sm:short:mt-2.5 max-sm:short:text-base">Keep track of your clothes and get outfit ideas for the weather and your style. Setup takes a couple of minutes.</p>
             {unnamed && (
               <label className="mt-6 block max-sm:short:mt-4">
                 <span className="mb-1.5 block font-medium">What should we call you?</span>
@@ -111,7 +111,7 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
         )}
         {step === "style" && <StylePicker taste={taste} undo={undo} doneLabel="Next" busy={busy} onDone={(picked) => void learn(picked)} onQuit={(picked) => void learn(picked)} />}
         {step === "city" && (
-          <Page title="Where do you live?" text="Looks are picked for the weather outside. Only the city is used." actions={skip}>
+          <Page title="Where do you live?" text="This is only used to check the weather, so your outfits match it." actions={skip}>
             <PlaceSearch
               label="City or ZIP code"
               onChoose={async (place) => {
@@ -129,7 +129,7 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
           </Page>
         )}
         {step === "ai" && (
-          <Page title="Let AI fill in the details" text="Optional. With Google's free AI, a photo is enough: type, color, brand and size fill themselves in." actions={skip}>
+          <Page title="Let AI fill in the details" text="This is optional. Google's free AI can fill in the type, color, brand and size from your photos." actions={skip}>
             <GeminiKey
               onConnected={() => {
                 for (const key of ["status", "settings"] as const) void refresh(key);
@@ -140,11 +140,11 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
           </Page>
         )}
         {step === "clothes" && (
-          <Page title={items && items.length > 0 ? "You're all set" : "Now, your clothes"} text={items && items.length > 0 ? "Your closet is ready. Add more whenever you like." : "Start with what you wore this week. Five or six pieces are plenty."} actions={<Button variant={items && items.length > 0 ? "primary" : "quiet"} className="w-full" busy={busy} onClick={() => void finish("/")}>{items && items.length > 0 ? "Open my wardrobe" : "Look around first"}</Button>}>
+          <Page title={items && items.length > 0 ? "You're all set" : "Now add your clothes"} text={items && items.length > 0 ? "Your closet is ready. Add more whenever you like." : "Start with what you wore this week. Five or six items is plenty."} actions={<Button variant={items && items.length > 0 ? "primary" : "quiet"} className="w-full" busy={busy} onClick={() => void finish("/")}>{items && items.length > 0 ? "Open my closet" : "Look around first"}</Button>}>
             <div className="grid gap-3">
-              <Choice icon={<Camera className="size-7" strokeWidth={1.7} aria-hidden />} title="Take photos" text="Lay a piece flat and snap it. The background disappears by itself." disabled={busy} onClick={() => void finish("/scan")} />
-              <Choice icon={<Shirt className="size-7" strokeWidth={1.7} aria-hidden />} title="Tap basics you own" text="White tee, jeans, sneakers. No photos, and done in a minute." disabled={busy} onClick={() => void finish("/scan#basics")} />
-              <Choice icon={<Compass className="size-7" strokeWidth={1.7} aria-hidden />} title="See how it works" text="A quick tour first, in about a minute." disabled={busy} onClick={() => void finish("/settings/tour")} />
+              <Choice icon={<Camera className="size-7" strokeWidth={1.7} aria-hidden />} title="Take photos" text="Lay an item flat and Hemline removes the background." disabled={busy} onClick={() => void finish("/scan")} />
+              <Choice icon={<Shirt className="size-7" strokeWidth={1.7} aria-hidden />} title="Start with basics" text="Tap the clothes you own. No photos needed." disabled={busy} onClick={() => void finish("/scan#basics")} />
+              <Choice icon={<Compass className="size-7" strokeWidth={1.7} aria-hidden />} title="See how it works" text="Take a one-minute tour first." disabled={busy} onClick={() => void finish("/settings/tour")} />
             </div>
           </Page>
         )}

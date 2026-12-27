@@ -39,8 +39,8 @@ AFTER_A_FAILURE = 1800
 AT_LEAST = 30  # seconds between two looks, also when someone presses the button
 STARTS_WITHIN = 120
 IS_SILENT_AFTER = 60
-OFFLINE = "Hemline couldn't look for a new version. Check that the computer is on the internet, then try again."
-STOPPED = "The update stopped halfway. Hemline still works as before. Try again."
+OFFLINE = "Hemline couldn't check for updates. Check that the computer is connected to the internet, then try again."
+STOPPED = "The update didn't finish. Hemline still works as before. Try again."
 
 
 @dataclass(frozen=True)
@@ -170,7 +170,7 @@ class Updates:
             self.state = State("failed", message=str(exc))
         except (httpx.HTTPError, OSError) as exc:
             log.warning("The update failed: %s", exc)
-            self.state = State("failed", message="The download stopped. Check that the computer is on the internet, then try again.")
+            self.state = State("failed", message="The download stopped. Check that the computer is connected to the internet, then try again.")
 
     async def _fetch(self, release: Release) -> None:
         FOLDER.mkdir(parents=True, exist_ok=True)
@@ -187,5 +187,5 @@ class Updates:
                         break
         if seen != release.size or checksum.hexdigest() != release.sha256:
             part.unlink()
-            raise UpdateError("The new version didn't arrive in one piece. Try again.")
+            raise UpdateError("The download was incomplete. Try again.")
         part.replace(PACKAGE)

@@ -88,7 +88,7 @@ export function Worn() {
               <button
                 type="button"
                 disabled={away > 0}
-                aria-label={`${shortDate(day)}: ${items.length > 0 ? items.map(fullName).join(", ") : away > 0 ? "still to come" : "nothing noted"}`}
+                aria-label={`${shortDate(day)}: ${items.length > 0 ? items.map(fullName).join(", ") : away > 0 ? "still to come" : "nothing added"}`}
                 onClick={() => startTransition(() => setOpen(day))}
                 className={`relative block w-full overflow-hidden max-sm:h-[clamp(2.5rem,(100svh-var(--bar-top)-22.5rem)/var(--weeks),4.25rem)] sm:aspect-[3/4] rounded-xl transition active:scale-95 sm:rounded-2xl ${items.length > 0 ? "stage" : away > 0 ? "" : "bg-panel hover:bg-tile"} ${away === 0 ? "outline-2 outline-offset-1 outline-accent" : ""}`}
                 style={items.length > 0 ? cloth(items[0]?.primaryColor ?? "") : undefined}
@@ -105,7 +105,7 @@ export function Worn() {
         })}
       </ul>
       <p className="mt-5 text-muted">
-        {diary === null ? "\u00a0" : diary.size === 0 ? "Nothing noted this month. Press Wear today on a look, or tap a day to fill it in." : `${diary.size} ${diary.size === 1 ? "day" : "days"} noted, ${pieces} different ${pieces === 1 ? "piece" : "pieces"} worn.`}
+        {diary === null ? "\u00a0" : diary.size === 0 ? "Nothing here yet this month. Tap Wear today on an outfit, or tap a day to add what you wore." : `${diary.size} ${diary.size === 1 ? "day" : "days"} logged, ${pieces} different ${pieces === 1 ? "item" : "items"} worn.`}
       </p>
       {open && <WornDay day={open} entry={diary?.get(open)} onChanged={load} onClose={() => startTransition(() => setOpen(null))} />}
     </div>
@@ -147,17 +147,17 @@ function WornDay({ day, entry, onChanged, onClose }: { day: string; entry: Diary
             <div key={look.id} className="flex items-center gap-4">
               <span className="stage relative block h-36 w-28 shrink-0 overflow-hidden rounded-2xl" style={cloth(lookColor(look))}><FlatLay outfit={look} still /></span>
               <span className="min-w-0 flex-1 text-lg font-semibold">{look.name}</span>
-              {removeButton(`Didn't wear ${look.name}`, () => api.unwearOutfit(look.id, day))}
+              {removeButton(`Remove ${look.name}`, () => api.unwearOutfit(look.id, day))}
             </div>
           ))}
           {entry && pieces(entry, "outerwear", "top", "bottom", "shoes", "accessory").map((item) => (
             <div key={item.id} className="flex items-center gap-4">
               <button type="button" aria-label={fullName(item)} onClick={() => open(item, `worn-${item.id}`)} className="stage block size-20 shrink-0 rounded-2xl p-2" style={cloth(item.primaryColor)}><Garment item={item} /></button>
               <span className="min-w-0 flex-1 truncate font-semibold">{fullName(item)}</span>
-              {removeButton(`Didn't wear ${fullName(item)}`, () => api.unwearItem(item.id, day))}
+              {removeButton(`Remove ${fullName(item)}`, () => api.unwearItem(item.id, day))}
             </div>
           ))}
-          {!entry && <p className="text-muted">Nothing noted for this day.</p>}
+          {!entry && <p className="text-muted">Nothing added for this day.</p>}
           <Button className="w-full" icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>{entry ? "Add something else" : "Add clothes"}</Button>
         </div>
       )}
@@ -184,7 +184,7 @@ function WearPicker({ day, busy, onBack, onSave }: { day: string; busy: boolean;
         <LookGrid looks={looks} disabled={busy} onChoose={(look) => void onSave(() => api.wearOutfit(look.id, day))} />
       ) : (
         <>
-          <p className="mb-4 text-muted">{shortDate(day)}. Tap everything you had on{looks.length > 0 && <>, or <button type="button" onClick={() => setFromLooks(true)} className="font-semibold text-accent underline underline-offset-4">choose a saved look</button></>}.</p>
+          <p className="mb-4 text-muted">{shortDate(day)}. Tap everything you wore{looks.length > 0 && <>, or <button type="button" onClick={() => setFromLooks(true)} className="font-semibold text-accent underline underline-offset-4">choose a saved outfit</button></>}.</p>
           {CATEGORIES.map((category) => {
             const mine = items.filter((item) => item.category === category);
             return mine.length > 0 && (
@@ -205,7 +205,7 @@ function WearPicker({ day, busy, onBack, onSave }: { day: string; busy: boolean;
           })}
           <SheetFoot>
             <Button variant="primary" className="w-full" busy={busy} disabled={chosen.size === 0} onClick={() => void onSave(() => Promise.all([...chosen].map((id) => api.wearItem(id, day))))}>
-              {chosen.size === 0 ? "Nothing chosen yet" : `I wore ${chosen.size === 1 ? "this" : `these ${chosen.size}`}`}
+              {chosen.size === 0 ? "Nothing selected" : `I wore ${chosen.size === 1 ? "this" : `these ${chosen.size}`}`}
             </Button>
           </SheetFoot>
         </>

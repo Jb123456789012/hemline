@@ -60,7 +60,7 @@ export function BasicsSheet({ onClose, onAdded }: { onClose: () => void; onAdded
 
   return (
     <Sheet title="Add basics" onClose={onClose} wide>
-      <p className="mb-4 text-muted">Choose a color, then tap everything you own in it. You can swap in a real photo later.</p>
+      <p className="mb-4 text-muted">Pick a color, then tap everything you own in that color. You can add real photos later.</p>
       <Swatches label="Color" value={color} onChange={setColor} />
       <div className="-mx-5 mt-4 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] sm:mx-0 sm:px-0">
         {CATEGORIES.map((c) => <Pill key={c} selected={c === category} onClick={() => setCategory(c)}>{CATEGORY_LABELS[c]}</Pill>)}
@@ -87,7 +87,7 @@ export function BasicsSheet({ onClose, onAdded }: { onClose: () => void; onAdded
       </ul>
       <SheetFoot>
         <Button variant="primary" className="w-full" busy={done !== null} disabled={list.length === 0} onClick={() => void add()}>
-          {done !== null ? `Added ${done} of ${done + list.length}` : list.length === 0 ? "Nothing chosen yet" : `Add ${list.length} ${list.length === 1 ? "piece" : "pieces"}`}
+          {done !== null ? `Added ${done} of ${done + list.length}` : list.length === 0 ? "Nothing selected" : `Add ${list.length} ${list.length === 1 ? "item" : "items"}`}
         </Button>
       </SheetFoot>
     </Sheet>

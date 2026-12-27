@@ -183,13 +183,13 @@ namespace Hemline
         }
 
         /// <summary>Windows refuses to start a part of the app. Nearly always that's a virus scanner, and it doesn't say so.</summary>
-        public const string Blocked = "Something on this PC stopped a part of Hemline, most likely the virus scanner. Look there for a message about Hemline, then try again.";
+        public const string Blocked = "Something on this PC blocked part of Hemline, most likely your antivirus. Check it for a message about Hemline, then try again.";
 
         /// <summary>For anything that nobody saw coming, instead of the technical window that Windows shows.</summary>
         public static void Explain(Exception problem, Places places)
         {
             try { File.AppendAllText(places.SetupLog, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss ") + problem + "\r\n"); } catch (IOException) { }
-            MessageBox.Show(problem is PlainError ? problem.Message : problem is Win32Exception ? Blocked : "Something unexpected went wrong. Your clothes and photos are safe. Restart the PC, then open Hemline again.", "Hemline");
+            MessageBox.Show(problem is PlainError ? problem.Message : problem is Win32Exception ? Blocked : "Something went wrong. Your clothes and photos are safe. Restart the PC, then open Hemline again.", "Hemline");
         }
 
         /// <summary>Another Python or Node.js on this PC must not get mixed up with the app's own.</summary>

@@ -90,7 +90,7 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
         <div className="absolute top-3 right-3 flex flex-row-reverse gap-2">
           <button
             type="button"
-            aria-label={outfit.isFavorite ? "Remove from saved looks" : "Save this look"}
+            aria-label={outfit.isFavorite ? "Remove from saved outfits" : "Save this outfit"}
             aria-pressed={outfit.isFavorite}
             onClick={() => void toggleFavorite()}
             className={CORNER}
@@ -103,7 +103,7 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
         </div>
         {tryOn.running ? (
           <button type="button" onClick={tryOn.open} className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/90 px-4 py-3 text-left text-sm font-semibold text-[#260d13]">
-            <span className="flex justify-between tabular-nums"><span>Trying it on you</span><span>{tryOn.percent}%</span></span>
+            <span className="flex justify-between tabular-nums"><span>Working on your try-on</span><span>{tryOn.percent}%</span></span>
             <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#5c1226]/15">
               <span className="block h-full rounded-full bg-[#5c1226] transition-[width] duration-700" style={{ width: `${Math.max(3, tryOn.percent)}%` }} />
             </span>
@@ -121,7 +121,7 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
       <div className="flex flex-1 flex-col px-1 pt-5">
         <h3 className="text-[1.75rem] leading-[1.1] font-medium">{outfit.name}</h3>
         <p className="mt-1.5 text-sm text-muted">
-          {outfit.items.length > 0 ? listed(outfit.items.map(itemName)) : "Every item in this look has been deleted."}
+          {outfit.items.length > 0 ? listed(outfit.items.map(itemName)) : "Every item in this outfit has been deleted."}
         </p>
         <p className={`flex-1 leading-relaxed ${outfit.stylistReasoning ? "mt-3 mb-5" : "mb-4"}`}>{outfit.stylistReasoning}</p>
         <div className="flex flex-wrap gap-2">

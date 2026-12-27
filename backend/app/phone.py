@@ -74,7 +74,7 @@ def _tailscale(*arguments: str, timeout: float = 4) -> str:
     if not failed:
         return answer.stdout.decode("utf-8", "replace")
     if link := re.search(r"https://login\.tailscale\.com/\S+", text):
-        raise SecureError("Tailscale asks you to switch on secure addresses for your account first. It's free.", link[0])
+        raise SecureError("Tailscale needs you to turn on secure addresses for your account first. It's free.", link[0])
     raise SecureError(f"Tailscale said: {text.splitlines()[-1][:200]}" if text else "Tailscale didn't answer.")
 
 
@@ -96,7 +96,7 @@ def turn_on_secure(port: int) -> None:
         raise SecureError("Other apps on this computer already use all of Tailscale's usual secure addresses.")
     _tailscale("serve", "--bg", f"--https={free}", f"http://127.0.0.1:{port}", timeout=10)
     if not _secure_urls(port, _serve_config()):
-        raise SecureError("Tailscale took the setting, but the address isn't there yet. Try again in a minute.")
+        raise SecureError("Tailscale is still setting up the address. Try again in a minute.")
 
 
 def _secure_urls(port: int, config: dict[str, Any]) -> list[str]:

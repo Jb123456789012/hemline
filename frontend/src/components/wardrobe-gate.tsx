@@ -69,7 +69,7 @@ export function WardrobeGate({ children }: { children: ReactNode }) {
     return (
       <Screen bold>
         <Logo className="mb-8 self-start text-xl" />
-        <h1 className="mb-7 text-5xl leading-none font-medium">Whose wardrobe?</h1>
+        <h1 className="mb-7 text-5xl leading-none font-medium">Whose closet?</h1>
         <People people={session.people} />
       </Screen>
     );
@@ -79,7 +79,7 @@ export function WardrobeGate({ children }: { children: ReactNode }) {
     <Context.Provider value={{ session, setSession, openPeople: () => startTransition(() => setChoosing(true)) }}>
       {children}
       {choosing && (
-        <Sheet title="Whose wardrobe?" onClose={() => setChoosing(false)}>
+        <Sheet title="Whose closet?" onClose={() => setChoosing(false)}>
           <People people={session.people} current={session.person} onStay={() => startTransition(() => setChoosing(false))} />
         </Sheet>
       )}
@@ -220,7 +220,7 @@ export function PersonButton({ className = "" }: { className?: string }) {
   if (!wardrobe?.session.person || wardrobe.session.people.length < 2) return null;
   const { name } = wardrobe.session.person;
   return (
-    <button type="button" onClick={wardrobe.openPeople} aria-label={`${name}'s wardrobe. Switch person`} title={`${name}'s wardrobe`} className={`size-11 shrink-0 items-center justify-center rounded-full ${className}`}>
+    <button type="button" onClick={wardrobe.openPeople} aria-label={`${name}'s closet. Switch person`} title={`${name}'s closet`} className={`size-11 shrink-0 items-center justify-center rounded-full ${className}`}>
       <PersonDot name={name} className="size-9 text-sm" />
     </button>
   );

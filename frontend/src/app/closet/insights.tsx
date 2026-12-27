@@ -42,8 +42,8 @@ export function Insights({ onShow }: { onShow: () => void }) {
   if (items.length < 3) {
     return (
       <div className="stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("green")}>
-        <h2 className="text-3xl font-medium">Get to know your closet</h2>
-        <p className="mx-auto mt-2 mb-6 max-w-sm">With a few more pieces, this shows what you wear most, what is waiting for a turn, and what each wear costs.</p>
+        <h2 className="text-3xl font-medium">Nothing to show yet</h2>
+        <p className="mx-auto mt-2 mb-6 max-w-sm">Add a few more clothes to see what you wear most, what you haven&apos;t worn in a while and what each wear costs you.</p>
         <Link href="/scan" transitionTypes={["back"]} className={buttonClass("primary")}>Add clothes</Link>
       </div>
     );
@@ -69,17 +69,17 @@ export function Insights({ onShow }: { onShow: () => void }) {
     <div className="grid gap-x-10 gap-y-11 lg:grid-cols-2">
       <section className="lg:col-span-2">
         <p className="font-display text-4xl leading-[1.1] font-medium text-balance md:text-5xl">
-          {recent === 0 ? `${items.length} pieces, and a fresh start.` : `You wore ${recent} of your ${items.length} pieces in the last 30 days.`}
+          {recent === 0 ? `You have ${items.length} items in your closet.` : `You wore ${recent} of your ${items.length} items in the last 30 days.`}
         </p>
         <div className="mt-5 h-2 max-w-xl overflow-hidden rounded-full bg-tile" aria-hidden><div className="h-full rounded-full bg-accent" style={{ width: `${(recent / items.length) * 100}%` }} /></div>
         {total > 0 && (
           <p className="mt-4 max-w-prose text-muted">
-            Your clothes make {total.toLocaleString()} different {total === 1 ? "outfit" : "outfits"} before layers.{addition && ` ${ONE[addition.category]} would make ${addition.more.toLocaleString()} more.`}
+            You can make {total.toLocaleString()} different {total === 1 ? "outfit" : "outfits"}, not counting layers.{addition && ` ${ONE[addition.category]} would add ${addition.more.toLocaleString()}.`}
           </p>
         )}
       </section>
-      <Shelf title="Worn the most" items={most} empty="Press Wear today on a look, and your favorites show up here." note={(item) => `${item.wearCount} ${item.wearCount === 1 ? "wear" : "wears"}`} />
-      <Shelf title="Waiting for a turn" items={waiting} empty="Everything has been out lately. Well done." note={(item) => (item.lastWornAt ? lastWorn(item.lastWornAt).replace(/^Last worn /, "").replace(/^Worn /, "") : "Not yet")} />
+      <Shelf title="Most worn" items={most} empty="Tap Wear today on an outfit and your favorites will show up here." note={(item) => `${item.wearCount} ${item.wearCount === 1 ? "wear" : "wears"}`} />
+      <Shelf title="Not worn in a while" items={waiting} empty="You've worn everything lately." note={(item) => (item.lastWornAt ? lastWorn(item.lastWornAt).replace(/^Last worn /, "").replace(/^Worn /, "") : "Never worn")} />
       <Colors items={items} />
       <Kinds items={items} onShow={show} />
       <Worth items={items} />
@@ -189,7 +189,7 @@ function Worth({ items }: { items: Item[] }) {
         answer.forEach(putItem);
         found += answer.filter(hasAiEstimate).length;
       }
-      notify(`New estimates for ${found} ${found === 1 ? "piece" : "pieces"}`);
+      notify(`New estimates for ${found} ${found === 1 ? "item" : "items"}`);
     } catch (error) {
       fail(error);
     } finally {
@@ -199,10 +199,10 @@ function Worth({ items }: { items: Item[] }) {
 
   return (
     <section className="min-w-0 lg:col-span-2">
-      <h2 className="mb-2 text-2xl font-medium">What it&apos;s all worth</h2>
+      <h2 className="mb-2 text-2xl font-medium">What your closet is worth</h2>
       <p className="font-display text-3xl leading-tight font-medium">About {range(sum)}</p>
       <p className="mt-2 max-w-prose text-muted">
-        A rough guess at what {sum.count === 1 ? "one piece" : `${sum.count} pieces`} would sell for used, not an official appraisal.{paid > 0 && ` You paid ${money(paid)} for the ones with a price.`}{gifts > 0 && ` ${gifts} ${gifts === 1 ? "was a gift" : "were gifts"}.`}
+        This is a rough guess at what {sum.count === 1 ? "one item" : `${sum.count} items`} would sell for used. It isn&apos;t an official appraisal.{paid > 0 && ` You paid ${money(paid)} for the ones with a price.`}{gifts > 0 && ` ${gifts} ${gifts === 1 ? "was a gift" : "were gifts"}.`}
       </p>
       {status?.aiReady && open.length > 0 && (
         <Button className="mt-4" busy={asking} icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void ask()}>{asking ? "Estimating" : `Ask the AI helper about ${open.length}`}</Button>
@@ -218,12 +218,12 @@ function Value({ items }: { items: Item[] }) {
   const best = perWear.slice(0, 3);
   return (
     <section className="min-w-0 lg:col-span-2">
-      <h2 className="mb-2 text-2xl font-medium">Money well spent</h2>
+      <h2 className="mb-2 text-2xl font-medium">Cost per wear</h2>
       {priced.length === 0 ? (
-        <p className="max-w-prose text-muted">Add what you paid when you edit an item, and this shows what each wear has cost you so far.</p>
+        <p className="max-w-prose text-muted">Add what you paid for an item to see how much each wear has cost you.</p>
       ) : (
         <>
-          <p className="text-muted">{money(priced.reduce((sum, item) => sum + item.price, 0))} across {priced.length} {priced.length === 1 ? "piece" : "pieces"} with a price.</p>
+          <p className="text-muted">{money(priced.reduce((sum, item) => sum + item.price, 0))} across {priced.length} {priced.length === 1 ? "item" : "items"} with a price.</p>
           {best.length > 0 && (
             <ul className="mt-4 grid gap-3 sm:grid-cols-3">
               {best.map((item) => (

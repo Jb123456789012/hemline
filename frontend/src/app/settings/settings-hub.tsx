@@ -32,7 +32,7 @@ export function SettingsHub() {
   if (!wardrobe?.session.person) return null;
   const { person, people, hasPassword } = wardrobe.session;
 
-  const ai = !status || !settings ? "" : !status.aiReady ? "Not connected. The built-in stylist does the choosing" : status.providers.gemini ? "Google Gemini is connected" : status.providers.openrouter ? "OpenRouter is connected" : "Running on this computer";
+  const ai = !status || !settings ? "" : !status.aiReady ? "Not connected" : status.providers.gemini ? "Google Gemini is connected" : status.providers.openrouter ? "OpenRouter is connected" : "Running on this computer";
 
   const measured = fit && (fit.chest || fit.waist || fit.hips || fit.inseam || fit.shoe);
   const leftOut = items?.filter((item) => item.leftOut).length ?? 0;
@@ -43,31 +43,31 @@ export function SettingsHub() {
         <PersonDot name={person.name} className="size-16 text-2xl md:size-20 md:text-3xl" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate text-[2.75rem] leading-[1.05] font-medium md:text-6xl">{person.name}</h1>
-          <p className="mt-1 min-h-[1.5em] text-muted">{items && saved && `${count(items.length, "piece", "pieces")}, ${count(saved.length, "saved look", "saved looks")}`}</p>
+          <p className="mt-1 min-h-[1.5em] text-muted">{items && saved && `${count(items.length, "item", "items")}, ${count(saved.length, "saved outfit", "saved outfits")}`}</p>
         </div>
       </header>
       {people.length > 1 && <Button className="mt-4 w-full sm:w-auto" icon={<UsersRound className="size-4" aria-hidden />} onClick={wardrobe.openPeople}>Switch person</Button>}
 
       <UpdateCard className="mt-7" />
       <div className={`mt-7 ${GROUP}`}>
-        <Row href="/settings/style" icon={Heart} title="My style" detail={person.style?.line || (person.taste.styles.length ? listed(person.taste.styles) : "Pick outfits you like, in about a minute")} />
-        <Row href="/settings/fit" icon={Ruler} title="My measurements" detail={!fit || !items ? "\u00a0" : leftOut > 0 ? `${count(leftOut, "piece doesn't fit", "pieces don't fit")} right now` : measured ? "Nothing is left out" : "Leave out what doesn't fit right now"} />
-        <Row href="/settings/photos" icon={Images} title="My photos" detail={!photos ? "\u00a0" : photos.length ? `${count(photos.length, "photo", "photos")} to try looks on` : "Add one to see looks on yourself"} />
+        <Row href="/settings/style" icon={Heart} title="My style" detail={person.style?.line || (person.taste.styles.length ? listed(person.taste.styles) : "Pick some outfits you like")} />
+        <Row href="/settings/fit" icon={Ruler} title="My measurements" detail={!fit || !items ? "\u00a0" : leftOut > 0 ? `${count(leftOut, "item doesn't fit", "items don't fit")} right now` : measured ? "Nothing is left out" : "Hide clothes that don't fit right now"} />
+        <Row href="/settings/photos" icon={Images} title="My photos" detail={!photos ? "\u00a0" : photos.length ? `${count(photos.length, "photo", "photos")} for trying on outfits` : "Add a photo to see outfits on you"} />
       </div>
 
       <h2 className="mt-9 mb-3 text-2xl font-medium">Settings</h2>
       <div className={GROUP}>
         <Row href="/settings/ai" icon={Sparkles} title="AI helper" detail={ai || "\u00a0"} />
         <Row href="/settings/weather" icon={CloudSun} title="Weather" detail={!settings ? "\u00a0" : settings.weatherLocationName ? `${settings.weatherLocationName.split(",")[0]}, in °${settings.tempUnit}` : "Set your city"} />
-        <Row href="/settings/tryon" icon={WandSparkles} title="Try-on and flattening" detail={!settings ? "\u00a0" : settings.vtonMode === "mock" ? "Collage beside your photo" : "Photorealistic, on this computer"} />
+        <Row href="/settings/tryon" icon={WandSparkles} title="Try-on and smoothing" detail={!settings ? "\u00a0" : settings.vtonMode === "mock" ? "A collage next to your photo" : "Realistic, on this computer"} />
         <Row href="/settings/people" icon={UsersRound} title="People and password" detail={`${count(people.length, "person", "people")}, ${hasPassword ? "password on" : "no password"}`} />
       </div>
       <div className={`mt-3 ${GROUP}`}>
-        <Row href="/settings/tour" icon={Compass} title={`How ${NAME} works`} detail="A tour in about a minute" />
-        <Row href="/settings/phone" icon={Smartphone} title="Open on your phone" detail="Scan a code with its camera" />
-        {install && <Row icon={MonitorDown} title="Install the app here" detail="Its own window and icon, without the browser" onClick={() => void install()} />}
-        <Row href="/settings/backup" icon={Archive} title="Backup" detail="Keep a copy, or move computers" />
-        <Row href="/settings/share" icon={Gift} title="Give it to a friend" detail="The app, without your things" />
+        <Row href="/settings/tour" icon={Compass} title={`How ${NAME} works`} detail="Take a one-minute tour" />
+        <Row href="/settings/phone" icon={Smartphone} title="Open on your phone" detail="Scan a code with your phone" />
+        {install && <Row icon={MonitorDown} title="Install the app here" detail="Get an icon and a window of its own" onClick={() => void install()} />}
+        <Row href="/settings/backup" icon={Archive} title="Backup" detail="Save a copy or move to a new computer" />
+        <Row href="/settings/share" icon={Gift} title="Give it to a friend" detail="Share the app, without your clothes or photos" />
       </div>
       <div className="mt-12 text-center">
         {DONATE && (

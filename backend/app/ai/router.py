@@ -56,8 +56,8 @@ class AiUnavailableError(Exception):
 
     def __str__(self) -> str:
         if not self.reasons:
-            return "No AI provider is set up yet. Add a free key in Settings."
-        return "No AI provider could answer. " + " ".join(self.reasons)
+            return "No AI helper is connected yet. Add a free key under You > AI helper."
+        return "The AI helper couldn't answer. " + " ".join(self.reasons)
 
 
 class ProviderError(Exception):

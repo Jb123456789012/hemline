@@ -8,7 +8,7 @@ import { Section, WithSettings } from "./section";
 
 export function WeatherPage() {
   return (
-    <Section title="Weather" intro="Looks are matched to the forecast, which comes from Open-Meteo. It's free and needs no account.">
+    <Section title="Weather" intro="Your outfits are matched to the forecast from Open-Meteo. It's free, and you don't need an account.">
       <WithSettings>
         {({ settings, save }) => (
           <div className="max-w-lg space-y-7">

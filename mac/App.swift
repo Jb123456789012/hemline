@@ -135,14 +135,14 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 window.mayClose = { true }
                 if closing || failure is Cancelled { window.close(); return }
                 if let failure {
-                    window.show(Look.title("That didn't work yet"), Look.text(Installer.explain(failure)),
+                    window.show(Look.title("That didn't work"), Look.text(Installer.explain(failure)),
                                 Look.row(ActionButton("Try again", primary: true) { self.install(in: window, isUpdate: isUpdate) }, ActionButton("Show details") { NSWorkspace.shared.open(Places.setupLog) }))
                     return
                 }
                 window.closed = {}
                 if isUpdate { self.wanted = true; self.start(); return }
                 window.closed = { self.wanted = false; self.start() }
-                window.show(Look.title("Hemline is ready"), Look.text("It opens in your browser. The hanger at the top of the screen, in the menu bar, opens and closes it.\n\nNext time, open Hemline from your Applications."),
+                window.show(Look.title("Hemline is ready"), Look.text("It opens in your browser. You can open or close it with the hanger icon in the menu bar at the top of the screen.\n\nNext time, open Hemline from your Applications folder."),
                             ActionButton("Open Hemline", primary: true) { window.closed = {}; self.wanted = true; self.start() })
             }
         }
@@ -167,7 +167,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 guard process === self.server else { return }
                 if line == "Hemline is running." { self.isReady() }
                 else if line.hasPrefix("Hemline is already running") { self.problem = "Another copy of Hemline is open on this Mac. Close that one first." }
-                else if line.hasPrefix("Port ") { self.problem = "Another program is in the way, because it uses the same address on this Mac. Restart the Mac, then open Hemline first." }
+                else if line.hasPrefix("Port ") { self.problem = "Another program is using the same address as Hemline on this Mac. Restart the Mac, then open Hemline before anything else." }
             }
         }
         process.executableURL = Places.node
@@ -298,7 +298,7 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc private func removePassword() {
-        guard update == nil, ask("Remove the password?", "This removes the password that everyone uses to open Hemline. Your clothes and photos stay. You can set a new one in the app, under You.", ["Remove Password", "Cancel"]) == 0 else { return }
+        guard update == nil, ask("Remove the password?", "This removes the password everyone uses to open Hemline. You'll keep your clothes and photos. You can set a new password in the app, under You.", ["Remove Password", "Cancel"]) == 0 else { return }
         endServer()
         let worked = Commands.run(Places.python.path, ["-m", "app.access"], seconds: 60, folder: Places.app.appendingPathComponent("backend")) == 0
         wanted = true

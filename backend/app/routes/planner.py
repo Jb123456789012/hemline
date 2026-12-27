@@ -125,7 +125,7 @@ def plan_look(body: PlanIn, session: Db, person_id: PersonId) -> PlannedOut:
 def _planned_look(session: Session, planned_id: int, person_id: int) -> PlannedLook:
     row = session.get(PlannedLook, planned_id)
     if row is None or row.person_id != person_id:
-        raise HTTPException(404, "That look is no longer in your plan.")
+        raise HTTPException(404, "That outfit is no longer in your plan.")
     return row
 
 

@@ -377,15 +377,15 @@ class Learned:
         if len(names) == 1 or self.leans[0][1] >= 0.62:
             if len(names) == 1:
                 return f"Mostly {names[0]}"
-            return f"Mostly {names[0]}, with {'an' if names[1][0] in 'aeiou' else 'a'} {_listed(names[1:])} side"
+            return f"Mostly {names[0]}, with some {_listed(names[1:])}"
         return f"A mix of {_listed(names)}"
 
     def warmth_line(self) -> str:
-        """Such as "bundle up on cold days and keep it light on warm days"."""
+        """Such as "dress warmly on cold days and dress lightly on warm days"."""
         said = {weather.name: by for weather in WEATHER for celsius, by in self.warmth if celsius == weather.celsius and by}
         warmer = [name for name, by in said.items() if by < 0]
         lighter = [name for name, by in said.items() if by > 0]
-        parts = [f"{how} {f'on {_listed(names)} days' if len(names) < len(WEATHER) else 'in any weather'}" for how, names in (("bundle up", warmer), ("keep it light", lighter)) if names]
+        parts = [f"{how} {f'on {_listed(names)} days' if len(names) < len(WEATHER) else 'in any weather'}" for how, names in (("dress warmly", warmer), ("dress lightly", lighter)) if names]
         return " and ".join(parts)
 
 

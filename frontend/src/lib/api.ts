@@ -18,7 +18,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(`/api${path}`, { cache: "no-store", ...init });
   } catch {
-    throw new ApiError("Can't reach the wardrobe server. Check that it's running on your computer.", 0);
+    throw new ApiError("Can't connect to Hemline. Check that it's open on your computer.", 0);
   }
   if (response.status === 204) return undefined as T;
   const body: unknown = await response.json().catch(() => null);
@@ -26,7 +26,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT));
     const detail = (body as { detail?: unknown } | null)?.detail;
     throw new ApiError(
-      typeof detail === "string" ? detail : "Hemline isn't answering. Check that it's open on the computer.",
+      typeof detail === "string" ? detail : "Hemline isn't answering. Check that it's open on your computer.",
       response.status,
     );
   }

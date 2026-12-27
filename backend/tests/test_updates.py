@@ -105,5 +105,5 @@ def test_an_update_is_fetched_checked_and_handed_over(client: TestClient, github
 def test_a_wrong_file_is_never_started(client: TestClient, github: Callable[[Any], list[list[str]]], asset: dict[str, Any]) -> None:
     started = github(release(**asset))
     client.post("/api/update")
-    assert "one piece" in wait_for(client, "failed")["message"]
+    assert "incomplete" in wait_for(client, "failed")["message"]
     assert started == [] and not updates.PACKAGE.exists()

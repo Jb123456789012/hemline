@@ -23,7 +23,7 @@ const ROWS: { category: Category; label: string; optional: boolean; height: stri
 ];
 
 const VERDICTS: Record<LookReview["verdict"], string> = {
-  great: "These belong together", good: "This works", mixed: "An unusual mix", unfinished: "Not finished yet",
+  great: "These go great together", good: "This works", mixed: "This is an unusual mix", unfinished: "Not finished yet",
 };
 
 type Choice = Partial<Record<Category, number>>;
@@ -64,8 +64,8 @@ export function Mixer() {
       <>
         <Title look={null} />
         <div className="stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("pink")}>
-          <h2 className="text-3xl font-medium">Nothing to mix yet</h2>
-          <p className="mx-auto mt-2 mb-6 max-w-sm">Add a top and something to wear with it, then swipe through your clothes until it&apos;s right.</p>
+          <h2 className="text-3xl font-medium">Add some clothes first</h2>
+          <p className="mx-auto mt-2 mb-6 max-w-sm">You need at least a top and a bottom, or a dress. Then you can swipe through your clothes and make your own outfits.</p>
           <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>Add clothes</Link>
         </div>
       </>
@@ -82,7 +82,7 @@ function Title({ look }: { look: Outfit | null }) {
       <button type="button" onClick={() => startTransition(() => { addTransitionType("back"); if (window.history.length > 1) router.back(); else router.push("/"); })} className="-ml-3 inline-flex size-11 items-center justify-center gap-2 rounded-full font-semibold text-accent hover:text-ink md:mb-1 md:-ml-2 md:w-auto md:px-2 md:text-muted">
         <ArrowLeft className="size-5 md:size-4" aria-hidden /> <span className="max-md:sr-only">Back</span>
       </button>
-      <h1 className="text-[2rem] leading-[1.05] font-medium md:text-6xl">{look ? "Change pieces" : "Mix and match"}</h1>
+      <h1 className="text-[2rem] leading-[1.05] font-medium md:text-6xl">{look ? "Edit outfit" : "Mix and match"}</h1>
     </div>
   );
 }
@@ -169,7 +169,7 @@ function Board({ items, look, start, day }: BoardProps) {
         putLook(changed);
         void reload("plan");
         void reload("trips");
-        notify("Look changed");
+        notify("Outfit updated");
         startTransition(() => {
           addTransitionType("back");
           router.back();
@@ -184,7 +184,7 @@ function Board({ items, look, start, day }: BoardProps) {
         } else {
           keep("closet.view", "looks");
         }
-        notify(day ? `Planned for ${onDay(day)}` : "Saved to your looks");
+        notify(day ? `Planned for ${onDay(day)}` : "Outfit saved");
         startTransition(() => {
           addTransitionType("forward");
           router.push(day ? "/plan" : "/closet");
@@ -249,11 +249,11 @@ function Board({ items, look, start, day }: BoardProps) {
             )}
           </div>
           <label className="mt-4 block">
-            <span className="sr-only">Name for this look</span>
-            <input value={name} maxLength={120} placeholder={`Name it, or leave it as ${look?.name ?? review?.name ?? "My look"}`} onChange={(e) => setName(e.target.value)} className={inputClass} />
+            <span className="sr-only">Outfit name</span>
+            <input value={name} maxLength={120} placeholder={`Name it, or keep ${look?.name ?? review?.name ?? "My outfit"}`} onChange={(e) => setName(e.target.value)} className={inputClass} />
           </label>
-          {washing > 0 && <p className="mt-3 text-sm text-muted">{washing === 1 ? "1 piece is in the wash, so it isn't shown." : `${washing} pieces are in the wash, so they aren't shown.`}</p>}
-          {misfits > 0 && <p className="mt-3 text-sm text-muted">{misfits === 1 ? "1 piece doesn't fit right now, so it isn't shown." : `${misfits} pieces don't fit right now, so they aren't shown.`}</p>}
+          {washing > 0 && <p className="mt-3 text-sm text-muted">{washing === 1 ? "1 item is in the wash, so it isn't shown." : `${washing} items are in the wash, so they aren't shown.`}</p>}
+          {misfits > 0 && <p className="mt-3 text-sm text-muted">{misfits === 1 ? "1 item doesn't fit right now, so it isn't shown." : `${misfits} items don't fit right now, so they aren't shown.`}</p>}
         </div>
         <div className="sticky bottom-(--bar-top) z-10 -mx-5 flex flex-wrap gap-x-2 bg-canvas px-5 pb-5 max-md:-mb-5 sm:mx-0 sm:px-0 md:mt-4 md:pb-4 lg:static lg:m-0 lg:p-0">
           {/* Why it works, and the name, are further down. */}
@@ -261,7 +261,7 @@ function Board({ items, look, start, day }: BoardProps) {
             {review && <><span key={review.verdict} className="appear">{VERDICTS[review.verdict]}</span><ChevronDown className="size-4 text-muted" /></>}
           </button>
           <Button className="flex-1" busy={busy === "shuffle"} disabled={busy !== null} icon={<Dices className="size-5" aria-hidden />} onClick={() => void shuffle(worn.filter((item) => locked.has(item.category)).map((item) => item.id), worn.map((item) => item.id))}>Shuffle</Button>
-          <Button variant="primary" className="flex-1" busy={busy === "save"} disabled={busy !== null || worn.length < 1 || review?.verdict === "unfinished"} onClick={() => void save()}>{look ? "Save changes" : "Save look"}</Button>
+          <Button variant="primary" className="flex-1" busy={busy === "save"} disabled={busy !== null || worn.length < 1 || review?.verdict === "unfinished"} onClick={() => void save()}>{look ? "Save changes" : "Save outfit"}</Button>
         </div>
       </div>
     </>
@@ -348,7 +348,7 @@ function Rail({ label, height, items, value, locked, onLock, onChange, onRemove 
         ))}
       </ul>
       <div className="absolute top-1/2 left-2 flex -translate-y-1/2 flex-col gap-1">
-        <button type="button" aria-label={locked ? `Let the ${label} change` : `Keep this ${label}`} title={locked ? "Kept when you shuffle" : "Keep when you shuffle"} aria-pressed={locked} onClick={onLock} className={`${TOOL} ${locked ? "bg-[#5c1226] text-white" : "bg-white/70 hover:bg-white"}`}>
+        <button type="button" aria-label={locked ? `Let the ${label} change` : `Keep this ${label}`} title={locked ? "Stays when you shuffle" : "Keep this when you shuffle"} aria-pressed={locked} onClick={onLock} className={`${TOOL} ${locked ? "bg-[#5c1226] text-white" : "bg-white/70 hover:bg-white"}`}>
           {locked ? <Lock className="size-4.5" aria-hidden /> : <LockOpen className="size-4.5" aria-hidden />}
         </button>
       </div>

@@ -13,15 +13,15 @@ import { Section } from "./section";
 
 const PARTS: { part: Part; label: string; how: string }[] = [
   { part: "chest", label: "Chest or bust", how: "Around the fullest part, under your arms" },
-  { part: "waist", label: "Waist", how: "Where your trousers sit" },
+  { part: "waist", label: "Waist", how: "Where your pants sit" },
   { part: "hips", label: "Hips", how: "Around the widest part" },
   { part: "inseam", label: "Inseam", how: "From the crotch down to the ankle" },
 ];
 
 const LEAVE_OUT: { value: LeaveOut; label: string; detail: string }[] = [
-  { value: "none", label: "Nothing", detail: "Everything takes part. A piece still says when its size looks off." },
-  { value: "sure", label: "What doesn't fit", detail: "Only clothes that are clearly the wrong size, or that you marked yourself." },
-  { value: "doubtful", label: "Doubtful ones too", detail: "Also clothes that might be a little tight or loose." },
+  { value: "none", label: "Nothing", detail: "Everything is included. You'll still see a note when a size looks wrong." },
+  { value: "sure", label: "What doesn't fit", detail: "Clothes that are clearly the wrong size, or that you said don't fit." },
+  { value: "doubtful", label: "Anything that might not fit", detail: "This includes clothes that could be a little tight or loose." },
 ];
 
 type Typed = Record<Part, string>;
@@ -37,7 +37,7 @@ const inches = (typed: string, unit: FitProfile["unit"]) => {
 export function FitPage() {
   const { data: fit, error } = useStore("fit");
   return (
-    <Section title="My measurements" intro="Fill in what you know, and clothes that don't fit you right now stay out of searches, new looks, plans and trips. They stay in your closet, and come back when your numbers change.">
+    <Section title="My measurements" intro="Fill in what you know. Clothes that don't fit right now won't show up in searches, new outfits, plans or trips. They stay in your closet and come back when your measurements change.">
       {fit ? <><Form saved={fit} /><Result fit={fit} /></> : <Loading error={error} />}
     </Section>
   );
@@ -101,7 +101,7 @@ function Form({ saved }: { saved: FitProfile }) {
             ))}
             <label className="block">
               <span className="block font-medium">Shoe size</span>
-              <span className="mb-1.5 block text-sm leading-snug text-muted">Such as 9.5 or EU 42</span>
+              <span className="mb-1.5 block text-sm leading-snug text-muted">For example, 9.5 or EU 42</span>
               <input className={inputClass} value={fit.shoe} maxLength={20} placeholder="Optional" autoComplete="off" onChange={(e) => setFit({ ...fit, shoe: e.target.value })} />
             </label>
           </div>
@@ -116,7 +116,7 @@ function Form({ saved }: { saved: FitProfile }) {
       </div>
 
       <fieldset>
-        <legend className="mb-3 font-medium">What should be left out?</legend>
+        <legend className="mb-3 font-medium">What do you want to leave out?</legend>
         <div className="flex flex-wrap gap-2">
           {LEAVE_OUT.map(({ value: option, label }) => <Pill key={option} selected={fit.leaveOut === option} onClick={() => setFit({ ...fit, leaveOut: option })}>{label}</Pill>)}
         </div>
@@ -125,7 +125,7 @@ function Form({ saved }: { saved: FitProfile }) {
 
       <div>
         <Button type="submit" variant="primary" className="w-full sm:w-auto" busy={busy} disabled={!changed}>Save</Button>
-        <p className="mt-4 flex items-start gap-2.5 text-sm text-muted"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Your measurements stay on your own computer. The AI helper never gets them, and they don&apos;t show in anyone else&apos;s wardrobe here.</p>
+        <p className="mt-4 flex items-start gap-2.5 text-sm text-muted"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Your measurements stay on your computer. They&apos;re never sent to the AI helper, and they don&apos;t show up in anyone else&apos;s closet here.</p>
       </div>
     </form>
   );
@@ -154,7 +154,7 @@ function Figure({ near }: { near: Part | null }) {
   );
 }
 
-const count = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"}`;
+const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
 
 /** What it comes down to, so that nobody has to wonder where a shirt went. */
 function Result({ fit }: { fit: FitProfile }) {
@@ -185,17 +185,17 @@ function Result({ fit }: { fit: FitProfile }) {
   return (
     <section className="mt-12">
       <h2 className="text-2xl font-medium">How your closet fits</h2>
-      <p className="mt-1 mb-4 text-muted">{good > 0 ? `${count(good)} should fit. ` : ""}Brands differ, so tap a piece to say it yourself.</p>
+      <p className="mt-1 mb-4 text-muted">{good > 0 ? `${count(good)} should fit. ` : ""}Brands vary, so if one is wrong, tap it to change it.</p>
       <div className="space-y-2">
         <Group title="Doesn't fit right now" items={off} out={fit.leaveOut !== "none"} />
         <Group title="Might not fit well" items={doubtful} out={fit.leaveOut === "doubtful"} />
-        <Group title="No size noted" items={unsized}>Add the size under Edit details, or say whether it fits. Until then these take part as usual.</Group>
-        <Group title="Can't tell from the size" items={unclear}>There is no measurement to compare these with, or the size can be read in too many ways. They take part as usual.</Group>
+        <Group title="No size added" items={unsized}>Tap one to add its size or say whether it fits. Until then, they&apos;re included as usual.</Group>
+        <Group title="Can't tell from the size" items={unclear}>Either you haven&apos;t added the measurement for these, or the size isn&apos;t clear enough. They&apos;re included as usual.</Group>
       </div>
       {marked > 0 && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="min-w-48 flex-1 text-sm text-muted">You said yourself how {count(marked)} {marked === 1 ? "fits" : "fit"}. Has that changed?</p>
-          <Button busy={busy} onClick={() => void forget()}>Go by size again</Button>
+          <p className="min-w-48 flex-1 text-sm text-muted">You told Hemline how {count(marked)} {marked === 1 ? "fits" : "fit"}. Has anything changed?</p>
+          <Button busy={busy} onClick={() => void forget()}>Use the sizes instead</Button>
         </div>
       )}
     </section>
