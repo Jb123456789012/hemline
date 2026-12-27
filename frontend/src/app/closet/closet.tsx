@@ -43,6 +43,23 @@ const ORDER: Record<Sort, (a: Item, b: Item) => number> = {
 /** How many pieces come in on the rail. More than these don't fit on a screen. */
 const ON_SCREEN = 10;
 
+/** Whether this device shows the clothes on the rail, which it does until someone chooses the tiles. */
+const PLACE = "closet.tiles";
+function onRail(): boolean {
+  try {
+    return typeof window === "undefined" || localStorage.getItem(PLACE) !== "1";
+  } catch {
+    return true; // the browser keeps nothing
+  }
+}
+function keepOnRail(rail: boolean) {
+  try {
+    localStorage.setItem(PLACE, rail ? "0" : "1");
+  } catch {
+    // Then it lasts until the page is closed.
+  }
+}
+
 /** Lets the pieces that stay glide to their new places. */
 const rearrange = (change: () => void) =>
   startTransition(() => {
@@ -84,7 +101,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const [filtersOpen, setFiltersOpen] = useKept("closet.filters", false);
   const [washing, setWashing] = useKept("closet.washing", false);
   const [misfits, setMisfits] = useKept("closet.misfits", false);
-  const [hangs, setHangs] = useKept("closet.hangs", false);
+  const [hangs, setHangs] = useState(onRail);
   const [starting, setStarting] = useState(false);
   const { notify, fail } = useToast();
   const { data: status } = useStore("status");
@@ -198,7 +215,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
             Flatten {unflattened.length}
           </Button>
         )}
-        <Button variant="quiet" className="px-3" aria-label={hangs ? "Show as tiles" : "Show on the rail"} title={hangs ? "Show as tiles" : "Show on the rail"} onClick={() => setHangs(!hangs)}>
+        <Button variant="quiet" className="px-3" aria-label={hangs ? "Show as tiles" : "Show on the rail"} title={hangs ? "Show as tiles" : "Show on the rail"} onClick={() => { keepOnRail(!hangs); setHangs(!hangs); }}>
           {hangs ? <LayoutGrid className="size-4.5" aria-hidden /> : <Shirt className="size-4.5" aria-hidden />}
         </Button>
         <Button variant="quiet" className="-mr-2 px-3.5" aria-expanded={filtersOpen} aria-controls="filters" icon={<SlidersHorizontal className="size-4" aria-hidden />} onClick={() => setFiltersOpen(!filtersOpen)}>
