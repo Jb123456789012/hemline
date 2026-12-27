@@ -193,7 +193,7 @@ export function TourPage() {
     {
       title: "Take it along.",
       text: phone ? (hasIcon() ? `${NAME} is on your Home Screen, so your closet comes along.` : isAndroid() ? "In Chrome, tap the three dots, then Add to Home screen." : "In Safari, tap Share, then View More, then Add to Home Screen.") : "Point your phone's camera at the code, and your closet comes along.",
-      tip: `${phone && !hasIcon() && !isAndroid() ? "No Share button? It's behind the three dots. " : ""}Your clothes stay on ${phone ? "the" : "this"} PC, so keep it on while you use ${NAME}.`,
+      tip: `${phone && !hasIcon() && !isAndroid() ? "No Share button? It's behind the three dots. " : ""}Your clothes stay on ${phone ? "the" : "this"} computer, so keep it on while you use ${NAME}.`,
       where: { icon: CircleUserRound, label: "You" },
       scene: () => <PhoneScene />,
     },

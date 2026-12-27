@@ -13,7 +13,7 @@ import { Section } from "./section";
 const WHERE: Record<PhoneAddress["kind"], { label: string; detail: string }> = {
   secure: { label: "Anywhere", detail: "Works at home and away, on phones that have Tailscale turned on." },
   tailscale: { label: "Anywhere", detail: "Works at home and away, on phones that have Tailscale turned on." },
-  wifi: { label: "At home", detail: "Works while the phone is on the same Wi-Fi as this PC." },
+  wifi: { label: "At home", detail: "Works while the phone is on the same Wi-Fi as this computer." },
 };
 
 /** The port the app itself is on. The secure address has another one. */
@@ -83,9 +83,9 @@ export function PhonePage() {
   );
 
   return (
-    <Section title="On your phone" intro={!shown ? undefined : hasIcon ? `${NAME} is on your Home Screen. Keep the PC on while you use it.` : `Four taps, and ${NAME} opens like any other app. Keep the PC on while you use it.`}>
+    <Section title="On your phone" intro={!shown ? undefined : hasIcon ? `${NAME} is on your Home Screen. Keep the computer on while you use it.` : `Four taps, and ${NAME} opens like any other app. Keep the computer on while you use it.`}>
       {!shown ? (
-        status?.phonesOff ? <LetPhonesIn onDone={load} /> : <p className="text-muted">This PC isn&apos;t connected to a network right now.</p>
+        status?.phonesOff ? <LetPhonesIn onDone={load} /> : <p className="text-muted">This computer isn&apos;t connected to a network right now.</p>
       ) : (
         <>
           {hasIcon ? code : phone ? <Steps here /> : <div className="grid items-start gap-8 md:grid-cols-[18rem_1fr] md:gap-12">{code}<Steps /></div>}
@@ -98,7 +98,7 @@ export function PhonePage() {
               <p className="text-muted">
                 {choices.some((address) => address.kind !== "wifi")
                   ? "Tailscale is on, so choose Anywhere at the code. The phone needs the Tailscale app, signed in to the same account."
-                  : "Install Tailscale, which is free for personal use, on this PC and on the phone, and sign in to the same account on both. A second code then appears here."}
+                  : "Install Tailscale, which is free for personal use, on this computer and on the phone, and sign in to the same account on both. A second code then appears here."}
               </p>
             </More>
             <More title="Use the guided camera">
@@ -121,7 +121,7 @@ export function PhonePage() {
                   )}
                 </>
               ) : (
-                <p className="text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, which this PC gets from Tailscale. Set that up first, under Use it away from home.</p>
+                <p className="text-muted">It finds your item, tells you what to change and takes the photo by itself. Phones only allow that at a secure address, which this computer gets from Tailscale. Set that up first, under Use it away from home.</p>
               )}
             </More>
           </div>
