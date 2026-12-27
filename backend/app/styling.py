@@ -15,6 +15,7 @@ from .ai.lookbook import Pick, learn
 from .ai.router import AiResult, AiRouter, AiTask, AiUnavailableError, T
 from .ai.rules import Look, Stylist, Taste
 from .ai.tasks import around, days_task, expected_outfits, outfit_task
+from .fit import body_of, left_out
 from .models import ClothingItem, Outfit, Person, Wear
 from .settings_store import Settings
 from .wardrobe import can_build_outfit
@@ -58,16 +59,20 @@ def taste_of(session: Session, person_id: int) -> Taste:
 
 
 def wearable(session: Session, person_id: int) -> list[ClothingItem]:
-    """Everything in someone's closet that isn't in the wash."""
+    """Everything in someone's closet that isn't in the wash or left out because of how it fits."""
     mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id)
-    return mine.filter(ClothingItem.in_wash.is_(False)).order_by(ClothingItem.id).all()
+    body = body_of(session.get(Person, person_id))
+    clean = mine.filter(ClothingItem.in_wash.is_(False)).order_by(ClothingItem.id).all()
+    return [item for item in clean if not left_out(item, body)]
 
 
-def missing(items: Sequence[ClothingItem], total: int) -> str | None:
+def missing(items: Sequence[ClothingItem], everything: Sequence[ClothingItem]) -> str | None:
     """Why there is nothing to choose from, or None when there is."""
     if can_build_outfit(items):
         return None
-    if total > len(items):
+    if can_build_outfit([item for item in everything if not item.in_wash]):
+        return "Too much is left out because of how it fits. Change that under You > My measurements, and I can put outfits together."
+    if any(item.in_wash for item in everything):
         return "Too much is in the wash. Mark some clothes as clean, and I can put outfits together."
     return "Add at least one top and one bottom, or a dress, and I can put outfits together."
 

@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 
 from .. import access, drafts
 from ..ai.lookbook import ROUNDS, Answer, Page, Pick, Who, has_more, learn, next_round, shown_to
-from ..models import ClothingItem, Outfit, Person, PlannedLook, Trip, UserAvatar, Wear
+from ..fit import PARTS, body_of, shoe_length
+from ..models import ClothingItem, Outfit, Person, PlannedLook, Trip, UserAvatar, Wear, utcnow
 from ..schemas import ApiModel
 from .common import Db, PersonId, find_person
 
@@ -240,6 +241,46 @@ def update_person(person_id: int, body: PersonUpdate, session: Db) -> PersonOut:
         person.taste = body.taste.model_dump()
     session.commit()
     return _out(person)
+
+
+# --- Measurements. Only for the person themselves, so not part of the session, which lists everyone. ---
+
+
+class FitIO(ApiModel):
+    """Someone's measurements as they are now, in inches whatever they typed them in, and what to leave out."""
+
+    unit: Literal["in", "cm"] = "in"
+    sizes: Who = ""  # whose size charts to go by
+    chest: float | None = None
+    waist: float | None = None
+    hips: float | None = None
+    inseam: float | None = None
+    shoe: str = Field(default="", max_length=20)
+    leave_out: Literal["none", "sure", "doubtful"] = "sure"
+
+
+_POSSIBLE = {"chest": (20, 80), "waist": (15, 80), "hips": (20, 85), "inseam": (15, 45)}
+
+
+@router.get("/fit")
+def read_fit(session: Db, person_id: PersonId) -> FitIO:
+    person = _person(session, person_id)
+    return FitIO(**{**person.fit, "sizes": body_of(person).sizes})
+
+
+@router.put("/fit")
+def change_fit(body: FitIO, session: Db, person_id: PersonId) -> FitIO:
+    for part in PARTS:
+        value, (low, high) = getattr(body, part), _POSSIBLE[part]
+        if value is not None and not low <= value <= high:
+            raise HTTPException(422, f"Check the {part}. It doesn't look right in {'centimeters' if body.unit == 'cm' else 'inches'}.")
+    body.shoe = body.shoe.strip()
+    if body.shoe and shoe_length(body.shoe, True) is None:
+        raise HTTPException(422, "Enter a shoe size such as 10, UK 9 or EU 43.")
+    person = _person(session, person_id)
+    person.fit = {**body.model_dump(), "since": utcnow().isoformat()}
+    session.commit()
+    return read_fit(session, person_id)
 
 
 class RoundIn(ApiModel):

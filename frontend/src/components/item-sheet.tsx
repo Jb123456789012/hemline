@@ -1,13 +1,13 @@
 "use client";
 
-import { Archive, Camera, Check, Dices, Droplets, Lightbulb, LoaderCircle, Pencil, Scissors, Sparkles, Tag, Trash2, WandSparkles, WashingMachine, Wind, type LucideIcon } from "lucide-react";
+import { Archive, Camera, Check, Dices, Droplets, Lightbulb, LoaderCircle, Pencil, Ruler, Scissors, Sparkles, Tag, Trash2, WandSparkles, WashingMachine, Wind, type LucideIcon } from "lucide-react";
 import { useState, ViewTransition } from "react";
 import { api } from "@/lib/api";
 import { isToday, lastWorn, listed, sentenceCase, swatch } from "@/lib/format";
 import { careFor } from "@/lib/care";
 import { money } from "@/lib/looks";
 import { dropItem, putItem, refresh, useStore } from "@/lib/store";
-import { CAN_FLATTEN, SEASONS, WARMTH, type ClothingTags, type Item, type Turn } from "@/lib/types";
+import { CAN_FLATTEN, SEASONS, WARMTH, type ClothingTags, type FitSays, type Item, type Turn } from "@/lib/types";
 import { range, valueOf } from "@/lib/value";
 import { useCamera } from "./camera";
 import { cloth, itemName } from "./garment";
@@ -19,7 +19,7 @@ import { TagForm } from "./tag-form";
 import { useToast } from "./toast";
 import { Button, Segmented, Sheet } from "./ui";
 
-type Action = "save" | "wear" | "delete" | "recut" | "label" | "rotate" | "picture" | "flatten" | "wash" | "photo";
+type Action = "save" | "wear" | "delete" | "recut" | "label" | "rotate" | "picture" | "flatten" | "wash" | "fit" | "photo";
 
 interface ItemSheetProps {
   initial: Item;
@@ -62,6 +62,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
     });
   const wear = () => run("wear", async () => putItem(await (wornToday ? api.unwearItem(item.id) : api.wearItem(item.id))));
   const wash = () => run("wash", async () => putItem(await api.washItem(item.id, !item.inWash)));
+  const sayFit = (says: FitSays) => run("fit", async () => putItem(await api.sayFit(item.id, says)));
   const camera = useCamera({
     onPhoto: (photo) =>
       void run("photo", async () => {
@@ -161,7 +162,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
           </div>
         ) : (
           <div className="flex flex-col max-sm:contents">
-            <div className="min-w-0 max-sm:order-4"><Details item={item} /></div>
+            <div className="min-w-0 max-sm:order-4"><Details item={item} onFit={(says) => void sayFit(says)} /></div>
             <div className="min-w-0 mt-auto flex flex-wrap gap-2 max-sm:order-3 sm:pt-6">
               <Button variant="primary" className="w-full" icon={<WandSparkles className="size-4" aria-hidden />} onClick={() => onStyle(item)}>Build looks around it</Button>
               <Button className="flex-1 px-3 whitespace-nowrap" busy={busy === "wear"} aria-pressed={wornToday} title={wornToday ? "Tap to undo" : undefined} icon={wornToday ? <Check className="size-4" aria-hidden /> : undefined} onClick={() => void wear()}>
@@ -182,7 +183,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
   );
 }
 
-function Details({ item }: { item: Item }) {
+function Details({ item, onFit }: { item: Item; onFit: (says: FitSays) => void }) {
   const colors = [item.primaryColor, ...item.secondaryColors].filter(Boolean);
   const seasons = item.season.length === SEASONS.length ? "All year" : sentenceCase(listed(item.season));
   const value = valueOf(item);
@@ -204,6 +205,7 @@ function Details({ item }: { item: Item }) {
   return (
     <>
       {item.inWash && <p className="mb-4 flex items-center gap-2.5 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-medium"><WashingMachine className="size-4 shrink-0 text-accent" aria-hidden />In the wash, so it isn&apos;t suggested for now.</p>}
+      {item.leftOut && !item.inWash && <p className="mb-4 flex items-start gap-2.5 rounded-2xl bg-accent-soft px-4 py-3 text-sm font-medium"><Ruler className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden />{item.fit === "no" ? "This doesn't fit right now" : "This might not fit well"}, so it&apos;s left out for now.</p>}
       {colors.length > 0 && (
         <p className="flex items-center gap-3 text-lg">
           <span className="flex -space-x-2">
@@ -224,8 +226,20 @@ function Details({ item }: { item: Item }) {
       {value && value.by !== "you" && (
         <p className="mt-4 text-sm text-muted">{value.by === "ai" ? "The AI helper's guess at" : "A rough guess at"} what it would sell for used. Know better? Set Worth today under Edit details.</p>
       )}
+      {item.category !== "accessory" && <HowItFits item={item} onFit={onFit} />}
       <CareTips item={item} />
     </>
+  );
+}
+
+function HowItFits({ item, onFit }: { item: Item; onFit: (says: FitSays) => void }) {
+  const why = item.fitSays ? "What you say counts for more than the size." : item.fitWhy || (item.size ? "There's nothing to compare its size with. Add your measurements under You, or say it here." : "There's no size noted, so this counts as fitting.");
+  return (
+    <section aria-label="Fit" className="mt-6 rounded-3xl bg-panel p-5">
+      <h3 className="mb-3 text-xl font-medium">Does it fit right now?</h3>
+      <Segmented<FitSays | "size"> label="Does it fit right now?" value={item.fitSays || "size"} onChange={(says) => onFit(says === "size" ? "" : says)} options={[{ value: "size", label: "By size" }, { value: "yes", label: "Yes" }, { value: "no", label: "No" }]} />
+      <p className="mt-3 text-sm text-muted">{why}</p>
+    </section>
   );
 }
 

@@ -55,6 +55,7 @@ New here? Open **You > How Hemline works** for a tour of about a minute. New peo
 
 **Closet** holds your clothes and saved looks.
 
+- **Doesn't fit** holds the clothes that are left out because of your measurements (see **You** below). The button only shows when there are any.
 - **In the wash** keeps an item out of new looks. **All clean** under the Wash filter brings everything back.
 - **Insights** shows what you wear most, what is waiting for a turn, your colors, what it's all worth, and what each wear has cost you if you enter prices.
 - **Edit details** on an item also keeps its material, what you paid, what it's worth today, and whether it was a gift and from whom. **Find** searches the material and the giver too.
@@ -65,6 +66,11 @@ New here? Open **You > How Hemline works** for a tour of about a minute. New peo
 **You** holds your style, your photos and the settings.
 
 - **My style** asks whether to show women's clothes, men's or both, and shows only those. You get ten pairs of outfits, then three for a cold, a mild and a warm day. From your picks the stylist learns which styles, colors and pieces you like, and how warmly you dress at each temperature. These are leans, so nothing is ruled out. The first pairs show a bit of every style, and each later one depends on your picks so far. A pick counts for everything in that outfit, and the app works out which parts you keep choosing. **Pick a few more** sharpens the result, and **Anything you never wear?** is for firm rules.
+- **My measurements** is optional. Fill in any of chest, waist, hips, inseam and shoe size, in inches or centimeters, and clothes that don't fit you right now stay out of searches, new looks, the week, trips and mix and match. Nothing is deleted. **What should be left out?** chooses between nothing, what clearly doesn't fit, and doubtful ones too.
+  - The app compares your numbers with the size noted on each piece, using typical charts for women's and men's clothes. Brands differ, so open a piece and answer **Does it fit right now?** where it's wrong. Your answer counts for more than the size.
+  - Clothes without a size, with a collar or children's size, and accessories are never left out by themselves.
+  - Saved looks with such a piece move to the end, under **For another time**. Looks you had already planned stay in your plan.
+  - The measurements stay on your computer and are never sent to the AI helper. A backup includes them.
 - **Version** at the bottom says which version is running and what changed in each. If the files on the computer are newer, it asks you to restart the app.
 
 Adding clothes and trying looks on carries on while you use other screens.

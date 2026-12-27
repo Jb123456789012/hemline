@@ -192,7 +192,7 @@ interface AddLookProps {
 function AddLook({ day, empty, onBack, onDone, onLeave }: AddLookProps) {
   const { notify, fail } = useToast();
   const router = useRouter();
-  const saved = useStore("favorites").data ?? [];
+  const saved = (useStore("favorites").data ?? []).filter((look) => !look.items.some((item) => item.leftOut));
   const [busy, setBusy] = useState(false);
   const [choosing, setChoosing] = useState(false);
 

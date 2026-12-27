@@ -1,5 +1,5 @@
 import type {
-  Avatar, ClothingTags, CloudProvider, ComfySetup, ComfyTest, DiaryDay, Draft, Extra, FlattenStatus, GenerateResult, Item, LookReview, NewTrip,
+  Avatar, ClothingTags, CloudProvider, ComfySetup, ComfyTest, DiaryDay, Draft, Extra, FitProfile, FitSays, FlattenStatus, GenerateResult, Item, LookReview, NewTrip,
   Outfit, OutfitPatch, Person, PersonPatch, PhoneAddress, Pick, Place, PlanDay, PlannedLook, Provider, ProviderTest, SecureAnswer, Session, Settings, SettingsPatch,
   Status, StyleRound, Trip, TryOnJob, Turn, Update, Weather, Who,
 } from "./types";
@@ -63,6 +63,9 @@ export const api = {
   styleRound: (round: { who: Who; picks: Pick[]; rounds: number; seed: number }) => send<StyleRound>("POST", "/style/round", round),
   removePerson: (id: number) => send<void>("DELETE", `/people/${id}`),
 
+  fit: () => request<FitProfile>("/fit"),
+  saveFit: (fit: FitProfile) => send<FitProfile>("PUT", "/fit", fit),
+
   status: () => request<Status>("/status"),
 
   settings: () => request<Settings>("/settings"),
@@ -99,6 +102,9 @@ export const api = {
   wearItem: (id: number, day?: string) => send<Item>("POST", `/items/${id}/wear${day ? `?day=${day}` : ""}`),
   unwearItem: (id: number, day?: string) => send<Item>("DELETE", `/items/${id}/wear${day ? `?day=${day}` : ""}`),
   washItem: (id: number, inWash: boolean) => send<Item>("POST", `/items/${id}/wash`, { inWash }),
+  sayFit: (id: number, says: FitSays) => send<Item>("POST", `/items/${id}/fit`, { says }),
+  /** Goes by the sizes again for everything they said themselves. */
+  forgetFits: () => send<Item[]>("POST", "/items/fit/forget"),
   allClean: () => send<Item[]>("POST", "/items/clean"),
   addBasic: (picture: File, tags: ClothingTags) => upload<Item>("/items/basic", picture, { tags: JSON.stringify(tags) }),
   replacePhoto: (id: number, file: File) => upload<Item>(`/items/${id}/photo`, file),

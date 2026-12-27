@@ -1,6 +1,6 @@
 "use client";
 
-import { Dices, LoaderCircle, Plus, ScanText, Search, SlidersHorizontal, Sparkles, WashingMachine } from "lucide-react";
+import { Dices, LoaderCircle, Plus, Ruler, ScanText, Search, SlidersHorizontal, Sparkles, WashingMachine } from "lucide-react";
 import Link from "next/link";
 import { addTransitionType, startTransition, useCallback, useEffect, useMemo, useState, ViewTransition, type CSSProperties, type ReactNode } from "react";
 import { cloth, Garment, itemName } from "@/components/garment";
@@ -15,7 +15,7 @@ import { CATEGORY_LABELS } from "@/lib/looks";
 import { readPrints, stopReading, useReading } from "@/lib/reading";
 import { find } from "@/lib/search";
 import { put, useKept, useStore } from "@/lib/store";
-import { CAN_FLATTEN, CATEGORIES, SEASONS, WARMTH, type Category, type Item, type Season } from "@/lib/types";
+import { CAN_FLATTEN, CATEGORIES, SEASONS, WARMTH, type Category, type Item, type Outfit, type Season } from "@/lib/types";
 import { middle, valueOf } from "@/lib/value";
 import { Insights } from "./insights";
 import { Hook, Rail } from "./rail";
@@ -82,6 +82,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const [sort, setSort] = useKept<Sort>("closet.sort", "newest");
   const [filtersOpen, setFiltersOpen] = useKept("closet.filters", false);
   const [washing, setWashing] = useKept("closet.washing", false);
+  const [misfits, setMisfits] = useKept("closet.misfits", false);
   const [starting, setStarting] = useState(false);
   const { notify, fail } = useToast();
   const { data: status } = useStore("status");
@@ -92,7 +93,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
     [items],
   );
   const brands = useMemo(() => [...new Set((items ?? []).map((i) => i.brand).filter(Boolean))].sort(), [items]);
-  const shown = useMemo(
+  const matching = useMemo(
     () =>
       find(items ?? [], search).filter(
         (i) =>
@@ -105,6 +106,9 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
       ).sort(ORDER[sort]),
     [items, search, sort, category, color, brand, season, warmth, washing],
   );
+  // What doesn't fit right now has a place of its own. The wash is for everything that is in it.
+  const shown = useMemo(() => matching.filter((i) => (misfits ? i.leftOut : washing || !i.leftOut)), [matching, misfits, washing]);
+  const hidden = misfits ? 0 : matching.length - shown.length;
 
   const hung = arriving && shown.length > 0;
   useEffect(() => {
@@ -127,8 +131,9 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const unflattened = items.filter((i) => (!i.hasFlat || i.flatIsDrawing) && !i.flattenFailed && !i.isBasic && CAN_FLATTEN.includes(i.category)).map((i) => i.id);
   const unread = items.filter((i) => !i.printRead && !i.isBasic).map((i) => i.id);
   const picked = [color, brand, season, warmth].filter(Boolean).length;
+  const leftOut = items.filter((i) => i.leftOut).length;
   const inWash = items.filter((i) => i.inWash).length;
-  const filtered = Boolean(category) || washing || picked > 0 || search.trim() !== "";
+  const filtered = Boolean(category) || washing || misfits || picked > 0 || search.trim() !== "";
   const atWork = flatten.running && flatten.status && !flatten.status.message ? flatten.status.currentId : null;
 
   async function flattenAll() {
@@ -156,6 +161,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   function clearFilters() {
     setCategory(null);
     setWashing(false);
+    setMisfits(false);
     setColor("");
     setBrand("");
     setSeason("");
@@ -170,7 +176,8 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
         {CATEGORIES.filter((c) => items.some((i) => i.category === c)).map((c) => (
           <Pill key={c} selected={category === c} onClick={() => rearrange(() => setCategory(category === c ? null : c))}>{CATEGORY_LABELS[c]}</Pill>
         ))}
-        {(inWash > 0 || washing) && <Pill selected={washing} onClick={() => rearrange(() => setWashing(!washing))}><WashingMachine className="size-4" aria-hidden />Wash {inWash}</Pill>}
+        {(inWash > 0 || washing) && <Pill selected={washing} onClick={() => rearrange(() => { setWashing(!washing); setMisfits(false); })}><WashingMachine className="size-4" aria-hidden />Wash {inWash}</Pill>}
+        {(leftOut > 0 || misfits) && <Pill selected={misfits} onClick={() => rearrange(() => { setMisfits(!misfits); setWashing(false); })}><Ruler className="size-4" aria-hidden />Doesn&apos;t fit {leftOut}</Pill>}
       </div>
       <div className="mt-2 mb-2 flex min-h-12 items-center gap-1">
         <span className="mr-auto min-w-0 text-muted" role="status">
@@ -225,7 +232,17 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
           {reading.running ? <Button variant="quiet" onClick={stopReading}>Stop</Button> : <Button icon={<ScanText className="size-4" aria-hidden />} onClick={() => void readAll()}>Read them</Button>}
         </div>
       )}
-      {shown.length === 0 ? (
+      {hidden > 0 && shown.length > 0 && (picked > 0 || search.trim() !== "") && (
+        <p className="appear -mt-2 mb-4 text-sm text-muted">
+          {hidden === 1 ? "1 more matches, but doesn't fit right now." : `${hidden} more match, but don't fit right now.`}{" "}
+          <button type="button" className="min-h-11 font-semibold text-accent underline underline-offset-4" onClick={() => rearrange(() => setMisfits(true))}>Show {hidden === 1 ? "it" : "them"}</button>
+        </p>
+      )}
+      {shown.length === 0 && hidden > 0 ? (
+        <Empty title="Nothing here fits right now" text={`${hidden === 1 ? "1 piece matches, but is" : `${hidden} pieces match, but are`} left out because of the size.`}>
+          <Button onClick={() => rearrange(() => setMisfits(true))}>Show {hidden === 1 ? "it" : "them"}</Button>
+        </Empty>
+      ) : shown.length === 0 ? (
         <Empty title="Nothing matches" text="Try fewer words or filters.">
           <Button onClick={() => rearrange(clearFilters)}>Show everything</Button>
         </Empty>
@@ -256,7 +273,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
                       )}
                     </span>
                     <span className="mt-2.5 block truncate px-1 font-semibold">{itemName(item)}</span>
-                    <span className="block truncate px-1 text-sm text-muted">{item.inWash ? "In the wash" : item.brand || (item.lastWornAt ? lastWorn(item.lastWornAt) : titleCase(item.primaryColor))}</span>
+                    <span className="block truncate px-1 text-sm text-muted">{item.inWash ? "In the wash" : item.leftOut ? (item.fit === "no" ? "Doesn't fit right now" : "Might not fit well") : item.brand || (item.lastWornAt ? lastWorn(item.lastWornAt) : titleCase(item.primaryColor))}</span>
                   </button>
                 </li>
               </ViewTransition>
@@ -291,12 +308,24 @@ function SavedLooks() {
   if (data.length === 0) {
     return <Empty title="No saved looks yet" text="Put one together yourself, or tap the heart on one you're shown.">{mix}</Empty>;
   }
+  const later = data.filter((look) => look.items.some((item) => item.leftOut));
+  const now = data.filter((look) => !later.includes(look));
+  const grid = (looks: Outfit[]) => (
+    <div className="grid gap-x-6 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
+      {looks.map((look, index) => <OutfitCard key={look.id} outfit={look} wait={Math.min(index, 5) * 70} />)}
+    </div>
+  );
   return (
     <>
       <div className="mb-6">{mix}</div>
-      <div className="grid gap-x-6 gap-y-12 md:grid-cols-2 lg:grid-cols-3">
-        {data.map((look, index) => <OutfitCard key={look.id} outfit={look} wait={Math.min(index, 5) * 70} />)}
-      </div>
+      {grid(now)}
+      {later.length > 0 && (
+        <section className={now.length > 0 ? "mt-14" : ""}>
+          <h2 className="text-2xl font-medium">For another time</h2>
+          <p className="mt-1 mb-5 text-muted">Something in {later.length === 1 ? "this look" : "each of these"} doesn&apos;t fit right now.</p>
+          {grid(later)}
+        </section>
+      )}
     </>
   );
 }

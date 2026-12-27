@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.16",
+    "date": "2026-12-27",
+    "changes": [
+      "Add your current measurements under You > My measurements, and clothes that don't fit right now stay out of searches, new looks, plans and trips",
+      "Tell any piece whether it fits. What you say counts for more than the size on its label",
+      "Clothes that don't fit stay in your closet, under their own button, and come back when your measurements change"
+    ]
+  },
+  {
     "version": "1.15",
     "date": "2026-12-26",
     "changes": [

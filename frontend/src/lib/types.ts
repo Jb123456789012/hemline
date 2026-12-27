@@ -36,6 +36,9 @@ export interface ClothingTags {
   worth: number;
 }
 
+/** What they say about how something fits, or "" to go by its size. */
+export type FitSays = "" | "yes" | "no";
+
 export interface Item extends ClothingTags {
   id: number;
   imageUrl: string;
@@ -47,6 +50,13 @@ export interface Item extends ClothingTags {
   flattenFailed: boolean;
   showFlat: boolean;
   inWash: boolean;
+  /** Whether it fits now, going by its size or by what they said. "unknown" never leaves anything out. */
+  fit: "yes" | "maybe" | "no" | "unknown";
+  /** Why, in a sentence. Empty when that isn't known. */
+  fitWhy: string;
+  fitSays: FitSays;
+  /** Kept out of searches and new looks for now, because of how it fits. */
+  leftOut: boolean;
   /** Added without a photo, with a drawing that comes with the app. */
   isBasic: boolean;
   /** Whether AI has looked for words and graphics on it. */
@@ -256,6 +266,18 @@ export type SettingsPatch = Partial<
 
 /** Whose clothes to show when picking outfits. */
 export type Who = "women" | "men" | "mix";
+
+export type Part = "chest" | "waist" | "hips" | "inseam";
+export type LeaveOut = "none" | "sure" | "doubtful";
+
+/** Someone's measurements as they are now, always in inches. `unit` is what they are shown in. */
+export interface FitProfile extends Record<Part, number | null> {
+  unit: "in" | "cm";
+  /** Whose size charts to go by. */
+  sizes: Who | "";
+  shoe: string;
+  leaveOut: LeaveOut;
+}
 
 /** One comparison of two outfits, by the names of their pictures. */
 export interface Pick {

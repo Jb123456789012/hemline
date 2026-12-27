@@ -3,9 +3,10 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
-from .models import ClothingItem, Outfit, UserAvatar
+from .fit import body_of, fit_of, is_left_out
+from .models import ClothingItem, Outfit, Person, UserAvatar
 from .schemas import AvatarOut, ItemOut, OutfitOut
 
 
@@ -14,6 +15,9 @@ def storage_url(path: str) -> str:
 
 
 def item_out(item: ClothingItem) -> ItemOut:
+    session = object_session(item)
+    body = body_of(session.get(Person, item.person_id) if session else None)
+    fit = fit_of(item, body)
     return ItemOut.model_validate(
         {
             "id": item.id,
@@ -46,6 +50,10 @@ def item_out(item: ClothingItem) -> ItemOut:
             "flattenFailed": item.flatten_state == "failed",
             "showFlat": bool(item.flat_path) and item.show_flat,
             "inWash": item.in_wash,
+            "fit": fit.verdict,
+            "fitWhy": fit.why,
+            "fitSays": item.fit_says,
+            "leftOut": is_left_out(fit.verdict, body),
             "isBasic": item.is_basic,
             "wearCount": item.wear_count,
             "lastWornAt": item.last_worn_at,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, CloudSun, Compass, Gift, HandHeart, Heart, Images, MonitorDown, Smartphone, Sparkles, UsersRound, WandSparkles } from "lucide-react";
+import { Archive, CloudSun, Compass, Gift, HandHeart, Heart, Images, MonitorDown, Ruler, Smartphone, Sparkles, UsersRound, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import { Signature } from "@/components/brand";
 import { DONATE, NAME } from "@/lib/brand";
@@ -25,6 +25,7 @@ export function SettingsHub() {
   const { data: update } = useStore("update");
   const { data: photos } = useStore("avatars");
   const { data: items } = useStore("items");
+  const { data: fit } = useStore("fit");
   const { data: saved } = useStore("favorites");
   const install = useInstall();
   const [news, setNews] = useState(false);
@@ -32,6 +33,9 @@ export function SettingsHub() {
   const { person, people, hasPassword } = wardrobe.session;
 
   const ai = !status || !settings ? "" : !status.aiReady ? "Not connected. The built-in stylist does the choosing" : status.providers.gemini ? "Google Gemini is connected" : status.providers.openrouter ? "OpenRouter is connected" : "Running on this computer";
+
+  const measured = fit && (fit.chest || fit.waist || fit.hips || fit.inseam || fit.shoe);
+  const leftOut = items?.filter((item) => item.leftOut).length ?? 0;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -47,6 +51,7 @@ export function SettingsHub() {
       <UpdateCard className="mt-7" />
       <div className={`mt-7 ${GROUP}`}>
         <Row href="/settings/style" icon={Heart} title="My style" detail={person.style?.line || (person.taste.styles.length ? listed(person.taste.styles) : "Pick outfits you like, in about a minute")} />
+        <Row href="/settings/fit" icon={Ruler} title="My measurements" detail={!fit || !items ? "\u00a0" : leftOut > 0 ? `${count(leftOut, "piece doesn't fit", "pieces don't fit")} right now` : measured ? "Nothing is left out" : "Leave out what doesn't fit right now"} />
         <Row href="/settings/photos" icon={Images} title="My photos" detail={!photos ? "\u00a0" : photos.length ? `${count(photos.length, "photo", "photos")} to try looks on` : "Add one to see looks on yourself"} />
       </div>
 

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import type { ComponentType } from "react";
 import { Screen } from "@/components/screen";
 import { BackupPage } from "../backup-page";
+import { FitPage } from "../fit-page";
 import { PeoplePage } from "../people-page";
 import { PhonePage } from "../phone-page";
 import { PhotosPage } from "../photos-page";
@@ -15,6 +16,7 @@ import { WeatherPage } from "../weather-page";
 
 const SECTIONS: Record<string, { title: string; Page: ComponentType }> = {
   style: { title: "My style", Page: StylePage },
+  fit: { title: "My measurements", Page: FitPage },
   photos: { title: "My photos", Page: PhotosPage },
   ai: { title: "AI helper", Page: AiPage },
   weather: { title: "Weather", Page: WeatherPage },

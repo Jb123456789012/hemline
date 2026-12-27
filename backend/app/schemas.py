@@ -12,6 +12,7 @@ Formality = Literal["casual", "smart-casual", "formal", "athletic"]
 Season = Literal["spring", "summer", "fall", "winter"]
 ProviderName = Literal["gemini", "openrouter", "lmstudio"]
 CloudProviderName = Literal["gemini", "openrouter"]
+FitSays = Literal["", "yes", "no"]
 VtonMode = Literal["mock", "catvton", "leffa", "custom_workflow"]
 
 CATEGORIES: tuple[str, ...] = ("top", "bottom", "outerwear", "shoes", "accessory")
@@ -72,6 +73,10 @@ class ItemOut(ClothingTags):
     flatten_failed: bool
     show_flat: bool
     in_wash: bool
+    fit: Literal["yes", "maybe", "no", "unknown"]
+    fit_why: str
+    fit_says: FitSays
+    left_out: bool  # of searches and looks for now, because of how it fits
     is_basic: bool
     print_read: bool
     estimate_low: float

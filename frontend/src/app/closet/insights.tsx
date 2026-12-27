@@ -53,11 +53,12 @@ export function Insights({ onShow }: { onShow: () => void }) {
   const most = items.filter((item) => item.wearCount > 0).sort((a, b) => b.wearCount - a.wearCount).slice(0, 5);
   const favorites = new Set(most.slice(0, 3).map((item) => item.id));
   const waiting = items
-    .filter((item) => !item.inWash && !favorites.has(item.id) && (!item.lastWornAt || daysSince(item.lastWornAt) > 21))
+    .filter((item) => !item.inWash && !item.leftOut && !favorites.has(item.id) && (!item.lastWornAt || daysSince(item.lastWornAt) > 21))
     .sort((a, b) => (a.lastWornAt ?? "").localeCompare(b.lastWornAt ?? "") || a.id - b.id)
     .slice(0, 5);
-  const total = combinations(items);
-  const addition = total > 0 ? bestAddition(items) : null;
+  const fitting = items.filter((item) => !item.leftOut);
+  const total = combinations(fitting);
+  const addition = total > 0 ? bestAddition(fitting) : null;
 
   const show = (category: Category) => {
     keep("closet.category", category);

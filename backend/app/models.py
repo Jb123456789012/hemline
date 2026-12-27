@@ -53,6 +53,8 @@ class Person(Base):
     guided: Mapped[bool] = mapped_column(Boolean, default=False, server_default="1")
     # What the stylist should know, as in TasteIO: {"who": "women", "picks": [{"a": "w01", "b": "s02", "choice": "a"}], "styles": [...], "notes": "..."}
     taste: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, server_default="{}")
+    # Their measurements now, in inches, and what to leave out, as in FitIO, with when that last changed under "since".
+    fit: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, server_default="{}")
     created_at: Mapped[datetime] = mapped_column("createdAt", UtcDateTime, default=utcnow)
 
 
@@ -96,6 +98,8 @@ class ClothingItem(Base):
     # From before there was a diary of wears. Kept because older versions of the app expect it.
     worn_before: Mapped[str] = mapped_column("wornBefore", String(40), default="", server_default="")
     in_wash: Mapped[bool] = mapped_column("inWash", Boolean, default=False, server_default="0")
+    # What they say about how it fits now: "yes", "no", or "" to go by its size.
+    fit_says: Mapped[str] = mapped_column("fitSays", String(4), default="", server_default="")
     # What was paid for it, in whatever currency they use. 0 when they haven't said.
     price: Mapped[float] = mapped_column(Float, default=0, server_default="0")
     # What it is made of, such as "cashmere". Care tips follow from it.

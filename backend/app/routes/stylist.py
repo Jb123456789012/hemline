@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from .. import config, settings_store, styling, weather
 from ..ai.rules import Stylist, review
-from ..models import ClothingItem, Outfit, PlannedLook, UserAvatar
+from ..fit import body_of
+from ..models import ClothingItem, Outfit, Person, PlannedLook, UserAvatar
 from ..schemas import ApiModel, GenerateRequest, GenerateResponse, OutfitCreate, OutfitOut, OutfitUpdate
 from ..serializers import outfits_out
 from ..tryon import describe
@@ -51,8 +52,7 @@ async def read_weather(request: Request) -> dict[str, Any] | None:
 
 def clothes_to_choose_from(session: Session, person_id: int) -> list[ClothingItem]:
     items = styling.wearable(session, person_id)
-    total = session.query(ClothingItem).filter(ClothingItem.person_id == person_id).count()
-    problem = styling.missing(items, total)
+    problem = styling.missing(items, session.query(ClothingItem).filter(ClothingItem.person_id == person_id).all())
     if problem:
         raise HTTPException(409, problem)
     return items
@@ -117,7 +117,12 @@ def list_outfits(session: Db, person_id: PersonId, favorites: bool = False, limi
     if not favorites:
         # Only the latest set, in the order the stylist gave it.
         rows = sorted((r for r in rows if rows[0].created_at.timestamp() - r.created_at.timestamp() < 1), key=lambda r: r.id)
-    return outfits_out(session, [r for r in rows if not r.is_rejected])
+    shown = outfits_out(session, [r for r in rows if not r.is_rejected])
+    since = body_of(session.get(Person, person_id)).since
+    if not favorites and since:
+        # Picked before their measurements changed, so these may have clothes in them that no longer fit.
+        shown = [o for o in shown if o.created_at > since or not any(i.left_out for i in o.items)]
+    return shown
 
 
 def find_outfit(session: Session, outfit_id: int, person_id: int) -> Outfit:
@@ -160,8 +165,8 @@ class SuggestRequest(ApiModel):
 async def suggest(body: SuggestRequest, request: Request, session: Db, person_id: PersonId) -> list[int]:
     """Another combination that works, at once and without AI. Locked pieces stay."""
     locked = owned_items(session, person_id, body.locked_ids)
-    clean = styling.wearable(session, person_id)
-    items = [*clean, *(i for i in locked if i.in_wash)]
+    items = styling.wearable(session, person_id)
+    items += [i for i in locked if i not in items]
     taste = styling.taste_of(session, person_id)
     stylist = Stylist(await _weather_if_known(request), "", "", taste)
     looks = stylist.looks(items, 1, locked, used=Counter(body.current_ids))

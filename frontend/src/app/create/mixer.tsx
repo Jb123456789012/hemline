@@ -111,10 +111,11 @@ function Board({ items, look, start, day }: BoardProps) {
 
   const shelf = useMemo(() => {
     const kept = new Set([...(look?.itemIds ?? []), start?.id]);
-    const free = items.filter((item) => !item.inWash || kept.has(item.id));
+    const free = items.filter((item) => (!item.inWash && !item.leftOut) || kept.has(item.id));
     return Object.fromEntries(ROWS.map(({ category }) => [category, free.filter((item) => item.category === category)])) as Record<Category, Item[]>;
   }, [items, look, start]);
   const washing = items.filter((item) => item.inWash).length;
+  const misfits = items.filter((item) => item.leftOut && !item.inWash).length;
 
   const chosen = (category: Category) => shelf[category].find((item) => item.id === choice[category]);
   const top = chosen("top");
@@ -252,6 +253,7 @@ function Board({ items, look, start, day }: BoardProps) {
             <input value={name} maxLength={120} placeholder={`Name it, or leave it as ${look?.name ?? review?.name ?? "My look"}`} onChange={(e) => setName(e.target.value)} className={inputClass} />
           </label>
           {washing > 0 && <p className="mt-3 text-sm text-muted">{washing === 1 ? "1 piece is in the wash, so it isn't shown." : `${washing} pieces are in the wash, so they aren't shown.`}</p>}
+          {misfits > 0 && <p className="mt-3 text-sm text-muted">{misfits === 1 ? "1 piece doesn't fit right now, so it isn't shown." : `${misfits} pieces don't fit right now, so they aren't shown.`}</p>}
         </div>
         <div className="sticky bottom-(--bar-top) z-10 -mx-5 flex flex-wrap gap-x-2 bg-canvas px-5 pb-5 max-md:-mb-5 sm:mx-0 sm:px-0 md:mt-4 md:pb-4 lg:static lg:m-0 lg:p-0">
           {/* Why it works, and the name, are further down. */}

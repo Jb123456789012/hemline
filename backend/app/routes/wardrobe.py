@@ -17,7 +17,7 @@ from ..ai.router import AiUnavailableError
 from ..ai.tasks import agreed_label, agreed_print, has_screen, label_task, print_task, tag_task, text_task, value_task
 from ..models import BASIC_PREFIX, FLAT_PREFIX, ClothingItem, UserAvatar, Wear
 from ..schemas import (
-    ApiModel, AvatarOut, AvatarUpdate, ClothingTags, DraftOut, EstimateRequest, FlattenRequest, ItemOut, PictureRequest, RotateRequest,
+    ApiModel, AvatarOut, AvatarUpdate, ClothingTags, DraftOut, EstimateRequest, FitSays, FlattenRequest, ItemOut, PictureRequest, RotateRequest,
 )
 from ..serializers import avatar_out, item_out
 from ..comfyui_client import ComfyError
@@ -238,6 +238,27 @@ def wash_item(item_id: int, body: WashRequest, session: Db, person_id: PersonId)
     """Clothes in the wash stay in the closet, but nothing is suggested with them."""
     item = _item(session, item_id, person_id)
     item.in_wash = body.in_wash
+    session.commit()
+    return item_out(item)
+
+
+class FitRequest(ApiModel):
+    says: FitSays
+
+
+@router.post("/items/fit/forget")
+def forget_fits(session: Db, person_id: PersonId) -> list[ItemOut]:
+    """Go by the sizes again, for when what they said about their clothes is no longer true."""
+    session.query(ClothingItem).filter(ClothingItem.person_id == person_id).update({"fit_says": ""})
+    session.commit()
+    return list_items(session, person_id)
+
+
+@router.post("/items/{item_id}/fit")
+def say_fit(item_id: int, body: FitRequest, session: Db, person_id: PersonId) -> ItemOut:
+    """What they say about how it fits now counts for more than its size."""
+    item = _item(session, item_id, person_id)
+    item.fit_says = body.says
     session.commit()
     return item_out(item)
 
