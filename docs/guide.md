@@ -101,7 +101,7 @@ When no provider answers, the built-in stylist steps in. It works from fixed rul
 
 ### Privacy
 
-Cloud providers receive the cut-out picture of each garment, with close-ups of it, and a text list of your clothes, along with what your outfit picks say about your style, the weather and any plans you type. If you ask for estimates, they receive the type, brand, material, size, printed words, price and number of wears of each piece, without pictures, notes or who gave it to you. If background removal fails, they receive the full photo, and the app tells you when that happens. Free tiers may use requests to improve their products. Your own photos and try-on images are only sent to the ComfyUI address in Settings. For full privacy, turn off both cloud providers.
+Cloud providers receive the cut-out picture of each garment, with close-ups of it, and a text list of your clothes, along with what your outfit picks say about your style, the weather and any plans you type. If you ask for estimates, they receive the type, brand, material, size, printed words, price and number of wears of each piece, without pictures, notes or who gave it to you. If background removal fails, they receive the full photo, and the app tells you when that happens. Free tiers may use requests to improve their products. Your own photos and try-on images are only sent to the ComfyUI address in Settings, and to Cloudflare if you turn that on (see below). For full privacy, turn off both cloud providers.
 
 ## ComfyUI: flattening and photorealistic try-on (optional)
 
@@ -160,6 +160,17 @@ Titles run the workflow once per garment. For more control, type placeholders in
 | `{{cloth_type}}` | `upper`, `lower` or `overall` |
 | `{{garment_description}}`, `{{outfit_description}}` | Text such as `navy oxford shirt` |
 | `{{seed}}` | A new random number |
+
+## Realistic try-on without a strong graphics card
+
+Cloudflare can draw the try-on instead of your own graphics card. It works on any computer that runs Hemline, also a Mac, and it's off until you turn it on.
+
+**What it sends:** each time someone tries a look on, the photo of that person and pictures of the clothes go to Cloudflare. It counts for everyone who uses this Hemline. Cloudflare [says](https://developers.cloudflare.com/workers-ai/platform/data-usage/) it doesn't keep them or train AI with them. Nothing is sent until a try-on starts.
+
+1. Make a free account at Cloudflare. It needs no card. Stay on the free plan, so it can't cost anything.
+2. Open **You > Try-on and flattening** and press **Set up Cloudflare**. The app shows where to find the account ID and how to make the token.
+
+The free amount is enough for about 20 looks a day and starts again at midnight UTC. The pictures are a little less sharp than those from a strong graphics card. **Disconnect** removes the account from Hemline. Smoothing out clothes still needs ComfyUI.
 
 ## Your data
 

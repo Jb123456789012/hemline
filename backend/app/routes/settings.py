@@ -10,10 +10,12 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, UploadFi
 from .. import config, settings_store, share
 from ..ai import lmstudio
 from ..ai.router import GEMINI_BASE, OPENROUTER_BASE, ProviderError
+from ..cloudflare import Cloudflare, CloudflareError
 from ..comfyui_client import ComfyClient, ComfyError, prepare_custom_workflow
 from ..models import ClothingItem, UserAvatar
 from ..schemas import (
     AddKeysRequest,
+    CloudflareConnection,
     CloudProviderName,
     KeyTestResult,
     ProviderName,
@@ -41,6 +43,8 @@ def update_settings(update: SettingsUpdate, flatten: Flatten, later: BackgroundT
     values = update.model_dump(by_alias=True, exclude_unset=True)
     nullable = {"weatherLat", "weatherLon"}
     values = {k: v for k, v in values.items() if v is not None or k in nullable}
+    if values.get("vtonMode") == "cloudflare" and not settings_store.load().cloudflareTokens:
+        raise HTTPException(409, "Connect Cloudflare first.")
     if "providerEnabled" in values:
         values["providerEnabled"] = {**settings_store.load().providerEnabled, **values["providerEnabled"]}
     if values.get("autoFlatten"):
@@ -219,7 +223,7 @@ async def ping_comfyui(request: Request) -> dict[str, Any]:
     try:
         info = await comfy.ping()
         missing: list[str] = []
-        if settings.vtonMode != "mock":
+        if settings.vtonMode not in ("mock", "cloudflare"):
             missing = await comfy.missing_nodes(load_workflow(settings.vtonMode, settings.customWorkflowName))
     except ComfyError as exc:
         return {"ok": False, "message": str(exc)}
@@ -246,6 +250,26 @@ async def start_comfyui_setup(setup: Setup) -> dict[str, Any]:
 @router.delete("/comfyui/setup", status_code=204)
 async def pause_comfyui_setup(setup: Setup) -> None:
     await setup.stop()
+
+
+@router.post("/cloudflare")
+async def connect_cloudflare(body: CloudflareConnection, request: Request) -> SettingsOut:
+    """Check someone's own Cloudflare account, and use it for try-ons from now on."""
+    try:
+        await Cloudflare(request.app.state.http, body.account, body.token).check()
+    except CloudflareError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    return settings_store.to_public(
+        settings_store.save({"cloudflareAccount": body.account, "cloudflareTokens": [body.token], "vtonMode": "cloudflare"})
+    )
+
+
+@router.delete("/cloudflare")
+def disconnect_cloudflare() -> SettingsOut:
+    values: dict[str, Any] = {"cloudflareAccount": "", "cloudflareTokens": []}
+    if settings_store.load().vtonMode == "cloudflare":
+        values["vtonMode"] = "mock"
+    return settings_store.to_public(settings_store.save(values))
 
 
 def _install_workflow(raw: Any, name: str) -> SettingsOut:

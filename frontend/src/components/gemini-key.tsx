@@ -63,7 +63,7 @@ export function GeminiKey({ onConnected }: { onConnected: (settings: Settings) =
 export function AiPrivacy() {
   return (
     <p className="mt-7 max-w-prose text-sm text-muted">
-      Pictures of your clothes, your clothing list, your style and any plans you type are sent to the AI you connect, and a free plan may use them to improve its products. Photos of you never leave this computer.
+      Pictures of your clothes, your clothing list, your style and any plans you type are sent to the AI you connect, and a free plan may use them to improve its products. Photos of you are never sent to it.
     </p>
   );
 }

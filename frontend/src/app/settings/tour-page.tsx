@@ -186,7 +186,7 @@ export function TourPage() {
     {
       title: "See it on you.",
       text: "Add a photo of yourself, then tap Try it on under any look.",
-      tip: status && (status.vtonMode === "mock" ? status.mac ? "You get a collage beside your photo." : "You get a collage. With a strong NVIDIA graphics card in the computer, it can look real." : "It takes a few minutes. A message tells you when it's ready."),
+      tip: status && (status.vtonMode === "mock" ? "You get a collage. To see it look real, open Try-on and flattening under You." : "It takes a few minutes. A message tells you when it's ready."),
       where: { icon: CircleUserRound, label: "You" },
       scene: (on) => <TryOnScene on={on} men={men} />,
     },

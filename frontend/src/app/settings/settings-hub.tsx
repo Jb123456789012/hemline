@@ -59,7 +59,7 @@ export function SettingsHub() {
       <div className={GROUP}>
         <Row href="/settings/ai" icon={Sparkles} title="AI helper" detail={ai || "\u00a0"} />
         <Row href="/settings/weather" icon={CloudSun} title="Weather" detail={!settings ? "\u00a0" : settings.weatherLocationName ? `${settings.weatherLocationName.split(",")[0]}, in °${settings.tempUnit}` : "Set your city"} />
-        <Row href="/settings/tryon" icon={WandSparkles} title="Try-on and flattening" detail={!settings ? "\u00a0" : settings.vtonMode === "mock" ? "Collage beside your photo" : "Photorealistic, on this computer"} />
+        <Row href="/settings/tryon" icon={WandSparkles} title="Try-on and flattening" detail={!settings ? "\u00a0" : settings.vtonMode === "mock" ? "Collage beside your photo" : settings.vtonMode === "cloudflare" ? "Photorealistic, by Cloudflare" : "Photorealistic, on this computer"} />
         <Row href="/settings/people" icon={UsersRound} title="People and password" detail={`${count(people.length, "person", "people")}, ${hasPassword ? "password on" : "no password"}`} />
       </div>
       <div className={`mt-3 ${GROUP}`}>

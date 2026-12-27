@@ -282,7 +282,8 @@ def changes(
     """
     old = np.asarray(before.convert("RGB"))
     body = np.asarray(person) > 127
-    new = _line_up(old, np.asarray(after.convert("RGB").resize(before.size, Image.Resampling.LANCZOS)), body, closeup=shoes is not None)
+    drawn = np.asarray(after.convert("RGB").resize(before.size, Image.Resampling.LANCZOS))
+    new = _line_up(old, drawn, body, closeup=shoes is not None)
     old_lab, new_lab = _lab(old), _lab(new)
     # The model also shifts the light of the whole photo a little. Undo that, going by the surroundings, because a
     # dress or a long coat can be most of the person.
@@ -464,7 +465,7 @@ async def dress(
                 if await asyncio.to_thread(_same_scene, before, drawn, around):
                     break
             else:
-                raise ComfyError(f"ComfyUI couldn't put the {step.pieces[0].name} on this photo. Try again.")
+                raise ComfyError(f"The AI couldn't put the {step.pieces[0].name} on this photo. Try again.")
             clothes = step.pieces[0].category != "accessory"  # it can be a hat or glasses
             result = await asyncio.to_thread(_paste, result, whole, before, drawn, person, color, clothes)
             continue

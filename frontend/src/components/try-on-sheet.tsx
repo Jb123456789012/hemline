@@ -56,13 +56,14 @@ export function TryOnSheet({ outfit, onClose }: { outfit: Outfit; onClose: () =>
 
   const photo = avatar?.imageUrl;
   const isMock = mode === "mock";
+  const isCloud = mode === "cloudflare";
   const needsPhoto = mode !== null && !isMock && avatars?.length === 0;
 
   return (
     <Sheet title={outfit.name} onClose={onClose} wide>
       <div className="grid gap-5 sm:grid-cols-[1.2fr_1fr] sm:gap-7">
         {/* On a phone the buttons below it stay in view, and before the first try-on so do your photos. */}
-        <div className={`stage relative flex items-center justify-center overflow-hidden rounded-3xl text-[#260d13] sm:aspect-[4/5] sm:h-auto ${running || image ? "h-[clamp(13rem,94svh-9.5rem-var(--note),125vw-3.125rem)]" : "h-[clamp(11rem,94svh-21.5rem-var(--note),125vw-3.125rem)]"}`} style={{ ...cloth(lookColor(outfit)), "--note": isMock ? "3.5rem" : "0rem" } as CSSProperties}>
+        <div className={`stage relative flex items-center justify-center overflow-hidden rounded-3xl text-[#260d13] sm:aspect-[4/5] sm:h-auto ${running || image ? "h-[clamp(13rem,94svh-9.5rem-var(--note),125vw-3.125rem)]" : "h-[clamp(11rem,94svh-21.5rem-var(--note),125vw-3.125rem)]"}`} style={{ ...cloth(lookColor(outfit)), "--note": isMock || isCloud ? "3.5rem" : "0rem" } as CSSProperties}>
           {running ? (
             <>
               {photo && (
@@ -116,7 +117,7 @@ export function TryOnSheet({ outfit, onClose }: { outfit: Outfit; onClose: () =>
           {needsPhoto && (
             <div>
               <p className="text-lg font-semibold">First, a photo of you</p>
-              <p className="mt-1 mb-4 text-muted">Head to toe, facing the camera, on your own. It never leaves this computer.</p>
+              <p className="mt-1 mb-4 text-muted">Head to toe, facing the camera, on your own. {isCloud ? "Trying a look on sends it to Cloudflare." : "It never leaves this computer."}</p>
               <input ref={camera} type="file" accept="image/*" hidden onChange={(event) => void addPhoto(event)} />
               <Button variant="primary" className="w-full" busy={adding} icon={<ImagePlus className="size-5" aria-hidden />} onClick={() => camera.current?.click()}>Add a photo</Button>
             </div>
@@ -124,6 +125,9 @@ export function TryOnSheet({ outfit, onClose }: { outfit: Outfit; onClose: () =>
           {(error ?? photosError) && <Notice tone="bad">{error ?? photosError}</Notice>}
           {job?.status === "failed" && <Notice tone="bad">{job.message}</Notice>}
           {job?.note && !running && <p className="text-sm text-muted">{job.note}</p>}
+          {isCloud && !needsPhoto && !running && (
+            <p className="text-sm text-muted">Sends your photo and these clothes to Cloudflare, which says it doesn&apos;t keep them.</p>
+          )}
           {isMock && (
             <p className="text-sm text-muted">
               This is a collage. Turn on realistic try-on in{" "}

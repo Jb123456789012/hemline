@@ -48,7 +48,7 @@ Only do this for a file from this page. **Open Anyway** goes away after about an
 
 **4. Follow the first steps in your browser.** It asks for your first name and your city, and shows you some outfits to pick from. Next time, open Hemline from Applications, or with the hanger at the top of your screen.
 
-Trying clothes on gives a simple collage on a Mac. The realistic version needs a Windows PC with a strong NVIDIA graphics card.
+Trying clothes on gives a simple collage on a Mac. The realistic version needs a Windows PC with a strong NVIDIA graphics card, or a free Cloudflare account that you connect yourself. See [the guide](docs/guide.md#realistic-try-on-without-a-strong-graphics-card).
 
 ### Start quickly
 

@@ -9,7 +9,7 @@ export type Season = (typeof SEASONS)[number];
 export type Formality = (typeof FORMALITIES)[number];
 export type Provider = "gemini" | "openrouter" | "lmstudio";
 export type CloudProvider = Exclude<Provider, "lmstudio">;
-export type VtonMode = "mock" | "catvton" | "leffa" | "custom_workflow";
+export type VtonMode = "mock" | "catvton" | "leffa" | "custom_workflow" | "cloudflare";
 
 export interface ClothingTags {
   category: Category;
@@ -253,6 +253,8 @@ export interface Settings {
   comfyUiUrl: string;
   autoFlatten: boolean;
   vtonMode: VtonMode;
+  cloudflareAccount: string;
+  cloudflareTokens: KeyInfo[];
   customWorkflowName: string;
   weatherLat: number | null;
   weatherLon: number | null;
@@ -261,7 +263,7 @@ export interface Settings {
 }
 
 export type SettingsPatch = Partial<
-  Omit<Settings, "geminiApiKeys" | "openrouterApiKeys" | "customWorkflowName" | "providerEnabled">
+  Omit<Settings, "geminiApiKeys" | "openrouterApiKeys" | "cloudflareAccount" | "cloudflareTokens" | "customWorkflowName" | "providerEnabled">
 > & { providerEnabled?: Partial<Record<Provider, boolean>> };
 
 /** Whose clothes to show when picking outfits. */

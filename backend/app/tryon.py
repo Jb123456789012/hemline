@@ -1,4 +1,4 @@
-"""Virtual try-on jobs: the instant collage, or a ComfyUI render."""
+"""Virtual try-on jobs: the instant collage, or a render by ComfyUI or Cloudflare."""
 from __future__ import annotations
 
 import asyncio
@@ -6,6 +6,7 @@ import json
 import logging
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -16,6 +17,7 @@ from PIL import Image
 
 from . import config, dress, gpu, imaging
 from .ai import lmstudio
+from .cloudflare import Cloudflare, editor as cloudflare_editor
 from .comfy_process import ComfyProcess
 from .comfyui_client import GARMENT, ComfyClient, ComfyError, Workflow, fill, new_seed, tokens_in
 from .db import session_scope
@@ -173,6 +175,8 @@ class TryOnManager:
     async def _render(
         self, job: TryOnJob, settings: Settings, garments: list[Garment], avatar: Path
     ) -> Image.Image:
+        if job.mode == "cloudflare":
+            return await self._dress_at_cloudflare(job, settings, garments, avatar)
         workflow = load_workflow(job.mode, settings.customWorkflowName)
         job.message = "Connecting to ComfyUI"
 
@@ -217,6 +221,24 @@ class TryOnManager:
     async def _dress(
         self, job: TryOnJob, comfy: ComfyClient, settings: Settings, garments: list[Garment], avatar: Path
     ) -> Image.Image:
+        job.message = "Waiting for the graphics card"
+        async with gpu.exclusive(wait_seconds=600):
+            await lmstudio.unload_all(self._client, settings.lmStudioUrl)
+            gpu.comfy_models_loaded = True
+            return await self._put_on(job, garments, avatar, lambda progress: dress.editor(comfy, job.id[:12], progress))
+
+    async def _dress_at_cloudflare(
+        self, job: TryOnJob, settings: Settings, garments: list[Garment], avatar: Path
+    ) -> Image.Image:
+        if not settings.cloudflareTokens:
+            raise ComfyError("Cloudflare isn't connected. Connect it under You > Try-on and flattening.")
+        cloudflare = Cloudflare(self._client, settings.cloudflareAccount, settings.cloudflareTokens[0])
+        return await self._put_on(job, garments, avatar, lambda progress: cloudflare_editor(cloudflare, progress))
+
+    async def _put_on(
+        self, job: TryOnJob, garments: list[Garment], avatar: Path,
+        editor: Callable[[Callable[[float], None]], dress.Edit],
+    ) -> Image.Image:
         pieces = [
             dress.Piece(g.category, g.name or g.description, g.cutout, g.cloth_type == "overall", g.warmth) for g in garments
         ]
@@ -230,14 +252,9 @@ class TryOnManager:
         def progress(fraction: float) -> None:
             job.progress = max(job.progress, (step + max(0.0, fraction)) / total)  # shoes take two edits
 
-        job.message = "Waiting for the graphics card"
-        async with gpu.exclusive(wait_seconds=600):
-            await lmstudio.unload_all(self._client, settings.lmStudioUrl)
-            gpu.comfy_models_loaded = True
-            with Image.open(avatar) as photo:
-                picture = photo.convert("RGB")
-            edit = dress.editor(comfy, job.id[:12], progress)
-            result, note = await dress.dress(picture, steps, edit, begin)
+        with Image.open(avatar) as photo:
+            picture = photo.convert("RGB")
+        result, note = await dress.dress(picture, steps, editor(progress), begin)
         job.note = " ".join(filter(None, (hidden, note))) or None
         return result
 
