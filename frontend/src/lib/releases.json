@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.19",
+    "date": "2026-12-27",
+    "changes": [
+      "When you open the Closet, the hangers slide in with your clothes already on them"
+    ]
+  },
+  {
     "version": "1.18",
     "date": "2026-12-27",
     "changes": [
