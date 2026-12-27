@@ -84,6 +84,9 @@ jobs:
         os: [macos-15, macos-26]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    outputs: # empty when GitHub had no such Mac free, which happens
+      macos-15: ${{ steps.verdict.outputs.macos-15 }}
+      macos-26: ${{ steps.verdict.outputs.macos-26 }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -91,16 +94,24 @@ jobs:
           name: mac
           path: dist
       - name: Install it and try it
+        id: try
         shell: bash
         run: mkdir -p logs && bash mac/try.sh 2>&1 | tee logs/try.txt
+      - id: verdict
+        if: always()
+        run: echo "${{ matrix.os }}=${{ steps.try.outcome }}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: logs-${{ matrix.os }}
           path: logs
   publish:
-    needs: [version, windows, mac]
-    if: needs.version.outputs.new == 'true' && github.ref == 'refs/heads/main'
+    needs: [version, windows, mac-build, mac]
+    # Windows has to pass, and the Macs that GitHub had free: at least one, and none may fail.
+    if: >-
+      !cancelled() && needs.version.outputs.try == 'true' && needs.windows.result == 'success' && needs.mac-build.result == 'success'
+      && contains(fromJSON('["success", ""]'), needs.mac.outputs.macos-15) && contains(fromJSON('["success", ""]'), needs.mac.outputs.macos-26)
+      && (needs.mac.outputs.macos-15 == 'success' || needs.mac.outputs.macos-26 == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -114,17 +125,20 @@ jobs:
         with:
           name: mac
           path: dist
-      - name: Put it on the Releases page
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ needs.version.outputs.number }}
+      - name: Write what's new
         run: |
           {
             echo "To install, download **Hemline-Setup.exe** for Windows or **Hemline.dmg** for Mac below and open it. The [front page](https://github.com/$GITHUB_REPOSITORY#install-it) shows each step. If you have Hemline already, press **Update now** in the app."
             printf '\n**What'"'"'s new**\n\n'
             jq -r '.[0].changes[] | "- " + .' frontend/src/lib/releases.json
           } > notes.md
-          ls -l dist
+          cat notes.md && ls -l dist
+      - name: Put it on the Releases page
+        if: needs.version.outputs.new == 'true' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ needs.version.outputs.number }}
+        run: |
           gh release create "v$NUMBER" dist/Hemline-Setup.exe dist/Hemline.dmg dist/Hemline-update-*.zip --target "$GITHUB_SHA" --title "Hemline $NUMBER" --notes-file notes.md
   # Only while the Mac version is being made: puts the logs on a branch of their own, where they can be read. Remove before merging.
   results:
