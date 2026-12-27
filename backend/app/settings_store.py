@@ -14,7 +14,7 @@ from .db import session_scope
 from .models import AppSetting
 from .schemas import PROVIDERS, KeyInfo, SettingsOut
 
-SECRET_FIELDS = {"geminiApiKeys", "openrouterApiKeys"}
+SECRET_FIELDS = {"geminiApiKeys", "openrouterApiKeys", "cloudflareTokens"}
 
 
 @dataclass
@@ -42,6 +42,8 @@ class Settings:
     autoFlatten: bool = True
     vtonMode: str = "mock"
     customWorkflowName: str = ""
+    cloudflareAccount: str = ""
+    cloudflareTokens: list[str] = field(default_factory=list)  # one at most
     weatherLat: float | None = None
     weatherLon: float | None = None
     weatherLocationName: str = ""

@@ -22,11 +22,11 @@ Your browser may say that the file isn't commonly downloaded. In Edge, hover ove
 
 <img src="docs/warning.png" alt="Drawing of the blue window: first press More info, then Run anyway" width="560">
 
-***3. Press Install.** You can keep using your PC while it installs. At the end, Windows asks for permission so your phone can open Hemline. Choose **Yes**.
+**3. Press Install.** You can keep using your PC while it installs. At the end, Windows asks for permission so your phone can open Hemline. Choose **Yes**.
 
 <img src="docs/setup.png" alt="The Hemline Setup window with its Install button" width="560">
 
-***4. Press Open Hemline.** Enter your first name and city, and pick some outfits you like. Next time, open it with the hanger icon on your desktop.
+**4. Press Open Hemline.** Enter your first name and city, and pick some outfits you like. Next time, open it with the hanger icon on your desktop.
 
 ### On a Mac
 
@@ -42,13 +42,13 @@ You need a Mac with an Apple chip (M1 or newer), macOS 15 or newer, an internet 
 
 Only do this for a file you downloaded from this page. **Open Anyway** disappears after about an hour. If you don't see it, open Hemline again.
 
-***3. Press Install.** You can keep using your Mac while it installs.
+**3. Press Install.** You can keep using your Mac while it installs.
 
 <img src="docs/mac-setup.png" alt="The Hemline window on a Mac with its Install button" width="480">
 
-***4. Set it up in your browser.** Enter your first name and city, and pick some outfits you like. Next time, open Hemline from Applications, or with the hanger icon at the top of your screen.
+**4. Set it up in your browser.** Enter your first name and city, and pick some outfits you like. Next time, open Hemline from Applications, or with the hanger icon at the top of your screen.
 
-On a Mac, try-on shows a simple collage. Realistic try-on needs a Windows PC with a strong NVIDIA graphics card.
+On a Mac, try-on shows a simple collage. Realistic try-on needs a Windows PC with a strong NVIDIA graphics card, or a free Cloudflare account that you connect yourself. See [the guide](docs/guide.md#realistic-try-on-without-a-strong-graphics-card).
 
 ### The quickest way to start
 
@@ -74,9 +74,9 @@ Your clothes are saved on your computer, so it has to be on and awake while you 
 
 **How do I remove it?** In Windows, open **Settings > Apps > Installed apps**, find Hemline and choose **Uninstall**. It asks whether to keep your clothes. On a Mac, click the hanger icon at the top of the screen and choose **Remove Hemline**.
 
-***What if it doesn't install or open?** Press **Try again** first. It picks up where it stopped. Restarting the computer often helps too. If your antivirus is checking the file, give it a minute.
+**What if it doesn't install or open?** Press **Try again** first. It picks up where it stopped. Restarting the computer often helps too. If your antivirus is checking the file, give it a minute.
 
-***What if Windows blocks it and there's no "Run anyway"?** Some newer PCs have Smart App Control, which blocks apps it doesn't recognize. The only way around it is to turn off that protection for the whole PC. [Read what Microsoft says about it](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003) before you decide.
+**What if Windows blocks it and there's no "Run anyway"?** Some newer PCs have Smart App Control, which blocks apps it doesn't recognize. The only way around it is to turn off that protection for the whole PC. [Read what Microsoft says about it](https://support.microsoft.com/en-us/topic/what-is-smart-app-control-285ea03d-fa88-4d56-882e-6698afdb7003) before you decide.
 
 ## More
 

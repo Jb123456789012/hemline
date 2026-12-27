@@ -63,7 +63,7 @@ export function GeminiKey({ onConnected }: { onConnected: (settings: Settings) =
 export function AiPrivacy() {
   return (
     <p className="mt-7 max-w-prose text-sm text-muted">
-      Hemline sends pictures of your clothes, your list of clothes, your style and any plans you type to the AI you connect. On a free plan, that company may use them to improve its products. Photos of you never leave this computer.
+      Hemline sends pictures of your clothes, your list of clothes, your style and any plans you type to the AI you connect. On a free plan, that company may use them to improve its products. Photos of you are never sent to it.
     </p>
   );
 }

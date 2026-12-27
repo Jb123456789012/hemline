@@ -5,6 +5,7 @@
     "changes": [
       "Your clothes hang on a rail in the Closet, with shoes and accessories on shelves. Use the button next to Find to switch to tiles",
       "Clothes are shown at about the same size, so small photos don't look tiny",
+      "Realistic try-on without a strong graphics card, also on a Mac. Connect your own free Cloudflare account under You > Try-on and smoothing. It's off until you turn it on, and it sends your photo to Cloudflare. This is its first version, so tell us if something doesn't work",
       "Simpler wording everywhere. Looks are now called outfits, and Flatten is now Smooth out"
     ]
   },

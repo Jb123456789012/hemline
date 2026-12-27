@@ -12,6 +12,7 @@ import { Section } from "./section";
 export function PhotosPage() {
   const { notify, fail } = useToast();
   const photos = useStore("avatars").data ?? [];
+  const settings = useStore("settings").data;
   const [busy, setBusy] = useState(false);
   const [confirmingId, setConfirmingId] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -40,7 +41,7 @@ export function PhotosPage() {
   }
 
   return (
-    <Section title="My photos" intro="Hemline uses these to show outfits on you. They never leave this computer.">
+    <Section title="My photos" intro={!settings ? "Hemline uses these to show outfits on you." : settings.vtonMode === "cloudflare" ? "Hemline uses these to show outfits on you. When you try on an outfit, your photo is sent to Cloudflare." : "Hemline uses these to show outfits on you. They never leave this computer."}>
       <input ref={input} type="file" accept="image/*" multiple hidden onChange={add} />
       {photos.length > 0 && (
         <ul className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">

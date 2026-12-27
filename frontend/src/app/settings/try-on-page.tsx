@@ -6,6 +6,7 @@ import { useToast } from "@/components/toast";
 import { Badge, Button, Switch } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import type { ComfyTest, VtonMode } from "@/lib/types";
+import { CloudflarePanel } from "./cloudflare";
 import { ComfySetupPanel } from "./comfy-setup";
 import { TextSetting } from "./ai-page";
 import { Section, WithSettings, type CardProps } from "./section";
@@ -27,7 +28,7 @@ const OTHER_MODES: Mode[] = [
 
 export function TryOnPage() {
   return (
-    <Section title="Try-on" intro="See outfits on your own photo, and smooth out the photos of your clothes. Both run on this computer's graphics card.">
+    <Section title="Try-on" intro="See outfits on your own photo, and smooth out the photos of your clothes. Both run on this computer's graphics card, unless you turn on Cloudflare for try-on below.">
       <WithSettings>{(props) => <TryOn {...props} />}</WithSettings>
     </Section>
   );
@@ -110,6 +111,7 @@ function TryOn({ settings, onSettings, save }: CardProps) {
           <legend className="mb-2.5 font-medium">When I try on an outfit</legend>
           {choices(MODES)}
         </fieldset>
+        <CloudflarePanel settings={settings} onSettings={onSettings} save={save} />
 
         <details className="group" open={OTHER_MODES.some((mode) => mode.value === settings.vtonMode) || undefined}>
           <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent">Advanced</summary>
