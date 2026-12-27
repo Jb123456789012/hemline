@@ -53,13 +53,14 @@ function Get-Named($Inside, [string]$Name, [string]$Scope = "Descendants") {
 }
 function Get-RemoveWindow { Get-Named $ui::RootElement "Remove Hemline" "Children" }
 function Find-InWindow([string]$Name) { $window = Get-RemoveWindow; if ($window) { Get-Named $window $Name } }
-function Push-Button([string]$Name) {
-    $isButton = New-Object Windows.Automation.PropertyCondition $ui::ControlTypeProperty, ([Windows.Automation.ControlType]::Button)
-    $isNamed = New-Object Windows.Automation.PropertyCondition $ui::NameProperty, $Name
-    $button = (Get-RemoveWindow).FindFirst("Descendants", (New-Object Windows.Automation.AndCondition $isButton, $isNamed))
-    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+Add-Type -Namespace Hemline -Name Mouse -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr window, uint message, IntPtr a, IntPtr b);'
+function Push-Button([string]$Name) { # or a choice
+    $named = New-Object Windows.Automation.PropertyCondition $ui::NameProperty, $Name
+    $button = (Get-RemoveWindow).FindAll("Descendants", $named) | Where-Object { $_.Current.ClassName -match "BUTTON" } | Select-Object -First 1
+    if (-not $button) { throw "There is no $Name" }
+    [Hemline.Mouse]::PostMessage([IntPtr]$button.Current.NativeWindowHandle, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+    Start-Sleep 1
 }
-function Select-Choice([string]$Name) { (Find-InWindow $Name).GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select() }
 function Save-Screen([string]$Name) {
     New-Item -ItemType Directory -Force "$root\logs" | Out-Null
     $size = [Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -187,7 +188,7 @@ try {
     Confirm-That "a copy can be saved first" ((Get-Item $copy).Length -gt 1000)
     Start-Process "$root\dist\Hemline-Setup.exe" "--uninstall" # the setup file can do it too
     Wait-Until "the window opens" { Get-RemoveWindow } 60
-    Select-Choice "Delete them too"
+    Push-Button "Delete them too"
     Push-Button "Remove Hemline"
     Wait-Until "it asks once more" { Find-InWindow "Delete everything?" } 20
     Save-Screen "remove-3"
