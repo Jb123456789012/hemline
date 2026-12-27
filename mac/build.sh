@@ -54,7 +54,7 @@ codesign --force --sign - "$bundle"
 codesign --verify --strict --deep "$bundle"
 
 echo "Making the disk image"
-python3 -m venv "$stage/tools" && "$stage/tools/bin/pip" install --quiet --disable-pip-version-check dmgbuild==1.6.5
+python3 -m venv "$stage/tools" && "$stage/tools/bin/pip" install --quiet --disable-pip-version-check dmgbuild==2.0.0
 rm -f "$out/Hemline.dmg" "$out"/Hemline-update-mac-*.zip
 HEMLINE_APP=$bundle HEMLINE_MAC=$mac "$stage/tools/bin/dmgbuild" -s "$mac/disk.py" Hemline "$out/Hemline.dmg"
 cp "$bundle/Contents/Resources/app.zip" "$out/Hemline-update-mac-$edition.zip"

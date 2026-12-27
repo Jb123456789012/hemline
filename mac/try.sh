@@ -119,10 +119,10 @@ noticed() { [ "$(field phase)" = failed ]; }
 until_so "a new version that doesn't start is noticed" 240 noticed
 confirm "the version before it is back" test "$(field current)" = 99.0
 launchctl unsetenv HEMLINE_RELEASES
-kill $releases
+kill $releases && wait $releases 2> /dev/null || true
 
 echo "Opening it again"
-open "$bundle" && sleep 6 && screencapture -x "$logs/4-browser.png" || true
+open "$bundle" && sleep 40 && screencapture -x "$logs/4-browser.png" || true
 quit
 
 echo "Backend tests, with the installed Python"

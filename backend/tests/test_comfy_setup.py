@@ -144,6 +144,7 @@ def test_unsuitable_pc_is_told_before_downloading(
     client: Any, monkeypatch: pytest.MonkeyPatch, gpu: Gpu | None, expected: str
 ) -> None:
     monkeypatch.setattr(comfy_setup.config, "MAC", False)
+    monkeypatch.setattr(comfy_setup, "WINDOWS", True)
     monkeypatch.setattr(comfy_setup, "nvidia_gpu", lambda: gpu)
     assert expected in client.get("/api/comfyui/setup").json()["problem"]
     assert client.post("/api/comfyui/setup").status_code == 409
