@@ -334,8 +334,8 @@ final class App: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private func chooseWhatToKeep(in window: BrandWindow, delete: Bool) {
         let choice = Choice(["Keep my clothes and photos", "Delete them too"], selected: delete ? 1 : 0)
         window.show(Look.title("Remove Hemline"), Look.text("What should happen to your clothes and photos?"),
-                    choice.buttons[0], Look.under("They'll stay on this Mac. You'll see them again if you reinstall Hemline."),
-                    choice.buttons[1], Look.under("This includes everyone who uses Hemline on this Mac."),
+                    Look.option(choice.buttons[0], "They'll stay on this Mac. You'll see them again if you reinstall Hemline."),
+                    Look.option(choice.buttons[1], "This includes everyone who uses Hemline on this Mac."),
                     Look.row(ActionButton("Remove Hemline", primary: true) {
                         if choice.selected == 1 { self.confirmDeleting(in: window) } else { self.remove(in: window, clothes: false, had: true) }
                     }, ActionButton("Cancel") { window.close() }))

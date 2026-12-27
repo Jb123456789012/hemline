@@ -181,13 +181,17 @@ enum Look {
 
     static func small(_ words: String) -> NSTextField { text(words, size: 12, color: muted) }
 
-    /// Explains the choice above it.
-    static func under(_ words: String) -> NSStackView {
+    /// A choice with an explanation under it.
+    static func option(_ button: NSButton, _ words: String) -> NSStackView {
         let label = small(words)
         label.preferredMaxLayoutWidth = width - 20
-        let row = NSStackView(views: [label])
-        row.edgeInsets = NSEdgeInsets(top: -10, left: 20, bottom: 0, right: 0)
-        return row
+        let indented = NSStackView(views: [label])
+        indented.edgeInsets = NSEdgeInsets(top: 0, left: 20, bottom: 0, right: 0)
+        let column = NSStackView(views: [button, indented])
+        column.orientation = .vertical
+        column.alignment = .leading
+        column.spacing = 4
+        return column
     }
 
     static func title(_ words: String) -> NSTextField {

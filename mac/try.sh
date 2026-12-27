@@ -131,23 +131,10 @@ echo "Backend tests, with the installed Python"
 (cd "$root/backend" && PYTHONPATH=/tmp/pytest U2NET_HOME=$data/data "$python" -m pytest -q -p no:cacheprovider -n auto)
 ok "all backend tests pass"
 
-press() { # a button or a choice in the window that removes Hemline, like a person would
-  osascript -e 'on run {wanted}
-    tell application "System Events" to tell process "Hemline"
-      repeat with thing in (entire contents of window 1)
-        try
-          if (role of thing is "AXButton" or role of thing is "AXRadioButton") and (name of thing is wanted) then
-            perform action "AXPress" of thing
-            return
-          end if
-        end try
-      end repeat
-    end tell
-    error "There is no " & wanted
-  end run' "$1" > /dev/null
+press() { # a button, or "radio button" and its name, like a person would
+  osascript -e "tell application \"System Events\" to tell process \"Hemline\" to click ${2:-button} \"$1\" of window 1" > /dev/null
+  sleep 2
 }
-shows() { osascript -e 'tell application "System Events" to tell process "Hemline" to get value of static texts of entire contents of window 1' 2> /dev/null | grep -qF "$1" \
-  || osascript -e 'tell application "System Events" to tell process "Hemline" to get value of every static text of window 1' 2> /dev/null | grep -qF "$1"; }
 no_app() { [ ! -e "$bundle" ]; }
 
 echo "Remove, from the app itself, and keep the clothes"
@@ -186,6 +173,17 @@ hdiutil detach /Volumes/Hemline > /dev/null
 copy="/tmp/My copy.zip"
 (cd "$program/app/backend" && WARDROBE_ROOT=$data "$python" -m app.leaving backup "$copy")
 confirm "a copy can be saved first" test -s "$copy"
-"$exe" --uninstall --everything
+if [ -s "$logs/press.txt" ]; then "$exe" --uninstall --everything; else
+  "$exe" --remove > /dev/null 2>&1 &
+  sleep 5
+  press "Delete them too" "radio button"
+  press "Remove Hemline"
+  screencapture -x "$logs/7-confirm.png" || true
+  confirm "nothing is gone yet" test -f "$data/data/wardrobe.db"
+  press "Delete everything"
+  until_so "the program is gone again" 120 test ! -e "$program"
+  until_so "the app is in the Trash again" 60 no_app
+  press "Close"
+fi
 confirm "nothing is left of it" test ! -e "$home"
 confirm "the saved copy is" test -s "$copy"
