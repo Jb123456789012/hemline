@@ -358,10 +358,8 @@ export type Flaw = "dark" | "missing" | "cut" | "small" | "blurred";
 
 export interface Advice {
   flaw: Flaw;
-  /** What to do about it, while the camera is open. */
+  /** What to do about it. */
   tip: string;
-  /** What is wrong with it, once it's a photo. */
-  problem: string;
 }
 
 const MOVE: Record<Side, string> = { top: "Move up a little", right: "Move right a little", bottom: "Move down a little", left: "Move left a little" };
@@ -370,11 +368,20 @@ const MOVE: Record<Side, string> = { top: "Move up a little", right: "Move right
 const roomAcross = ({ x, y, width, height }: Box, side: Side) =>
   ({ top: 1 - y - height, right: x, bottom: y, left: 1 - x - width })[side];
 
-/** The one thing that would help this picture most, or null when it's good. */
+/**
+ * What is wrong with a photo that was already taken, or null. Whoever took it has seen it, so this only speaks up about
+ * what is easy to miss on a small screen. Where the item ends is a guess, and too often a wrong one to stop someone for.
+ */
+export function problemOf({ light, blur }: Shot): string | null {
+  if (light < DARK) return "This photo is very dark, so the colors may be off.";
+  return isBlurred(blur) ? "This photo is blurry." : null;
+}
+
+/** The one thing that would help this picture most while the camera is open, or null when it's good. */
 export function advise({ light, item, cut, blur }: Shot): Advice | null {
-  if (light < DARK) return { flaw: "dark", tip: "It's too dark here. Turn on a light", problem: "This photo is very dark, so the colors may be off." };
+  if (light < DARK) return { flaw: "dark", tip: "It's too dark here. Turn on a light" };
   if (!item) {
-    return { flaw: "missing", tip: "Lay one item flat in the frame", problem: "It's hard to see where the item ends. Try a plain surface in a different color." };
+    return { flaw: "missing", tip: "Lay one item flat in the frame" };
   }
   const [side] = cut;
   if (side) {
@@ -382,11 +389,10 @@ export function advise({ light, item, cut, blur }: Shot): Advice | null {
     return {
       flaw: "cut",
       tip: alone && roomAcross(item, side) > 0.25 ? MOVE[side] : "Step back to fit all of it",
-      problem: alone ? `It looks cut off at the ${side}.` : "The whole item isn't in the photo.",
     };
   }
-  if (Math.max(item.width, item.height) < SMALL) return { flaw: "small", tip: "Move closer so the item fills the frame", problem: "The item looks small, so details like the label may be hard to read." };
-  if (isBlurred(blur)) return { flaw: "blurred", tip: "Hold still while it focuses", problem: "This photo is blurry." };
+  if (Math.max(item.width, item.height) < SMALL) return { flaw: "small", tip: "Move closer so the item fills the frame" };
+  if (isBlurred(blur)) return { flaw: "blurred", tip: "Hold still while it focuses" };
   return null;
 }
 

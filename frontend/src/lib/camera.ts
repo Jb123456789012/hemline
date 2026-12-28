@@ -1,4 +1,4 @@
-import { advise, FOCUS_SIZE, judge, SHAPE_SIZE, type Advice, type Box, type Pixels } from "./shot";
+import { FOCUS_SIZE, judge, problemOf, SHAPE_SIZE, type Box, type Pixels } from "./shot";
 
 /** Browsers only give a page the live camera at an https address, or on the PC itself. */
 export const hasLiveCamera = () => window.isSecureContext && typeof navigator.mediaDevices?.getUserMedia === "function";
@@ -39,8 +39,8 @@ export function sample(source: CanvasImageSource, frame: Box): { shape: Pixels; 
   return { shape: read(small), focus: read(large) };
 }
 
-/** What could be better about a photo that was just taken, or null when it's fine or can't be read here. */
-export async function checkPhoto(file: File): Promise<Advice | null> {
+/** What is wrong with a photo that was just taken, or null when it's fine or can't be read here. */
+export async function checkPhoto(file: File): Promise<string | null> {
   let picture: ImageBitmap;
   try {
     picture = await createImageBitmap(file);
@@ -49,7 +49,7 @@ export async function checkPhoto(file: File): Promise<Advice | null> {
   }
   try {
     const { shape, focus } = sample(picture, { x: 0, y: 0, width: picture.width, height: picture.height });
-    return advise(judge(shape, focus));
+    return problemOf(judge(shape, focus));
   } finally {
     picture.close();
   }

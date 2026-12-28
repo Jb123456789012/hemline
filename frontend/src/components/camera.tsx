@@ -49,9 +49,9 @@ export function useCamera({ onPhoto, series }: CameraOptions): { open: () => voi
     const photo = event.target.files?.[0];
     event.target.value = "";
     if (!photo) return;
-    const advice = await checkPhoto(photo);
+    const problem = await checkPhoto(photo);
     settle();
-    if (advice) setDoubt({ photo, url: URL.createObjectURL(photo), problem: advice.problem });
+    if (problem) setDoubt({ photo, url: URL.createObjectURL(photo), problem });
     else onPhoto(photo);
   }
 
