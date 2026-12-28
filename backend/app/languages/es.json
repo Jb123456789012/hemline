@@ -532,6 +532,7 @@
       "flip-flops": "chanclas fp",
       "flip flops": "chanclas fp",
       "slides": "chanclas fp",
+      "slide sandals": "chanclas fp",
       "clogs": "zuecos mp",
       "slippers": "pantuflas fp",
       "boat shoes": "zapatos náuticos mp",
@@ -593,7 +594,16 @@
       "nightgown": "camisón m",
       "nightshirt": "camisón m",
       "robe": "bata f",
-      "onesie": "pijama enteriza f"
+      "onesie": "pijama enteriza f",
+      "smartwatch": "reloj inteligente m",
+      "quarter-zip": "suéter con medio cierre m",
+      "bermuda shorts": "bermudas fp",
+      "bermudas": "bermudas fp",
+      "overshirt": "sobrecamisa f",
+      "pajama tops": "partes de arriba de pijama fp",
+      "track jacket": "chaqueta deportiva f",
+      "tailored pants": "pantalones de vestir mp",
+      "leather jackets": "chaquetas de cuero fp"
     },
     "colors": {
       "black": "negro/negra/negros/negras",
@@ -772,7 +782,34 @@
       "cargo": "cargo",
       "bomber": "bomber",
       "oxford": "Oxford",
-      "polo": "polo"
+      "polo": "polo",
+      "zip": "con cierre",
+      "zip up": "con cierre",
+      "full zip": "con cierre",
+      "quarter zip": "con medio cierre",
+      "half zip": "con medio cierre",
+      "smart": "inteligente/inteligentes",
+      "henley": "con botones",
+      "pocket": "con bolsillo",
+      "lounge": "de casa",
+      "chino": "chinos",
+      "baseball": "de béisbol",
+      "long-line": "largo/larga/largos/largas",
+      "tie-dye": "tie-dye",
+      "color block": "en bloques de color",
+      "ripped": "roto/rota/rotos/rotas",
+      "sheer": "transparente/transparentes",
+      "patterned": "con estampado",
+      "heavy": "grueso/gruesa/gruesos/gruesas",
+      "light": "ligero/ligera/ligeros/ligeras",
+      "thermal": "térmico/térmica/térmicos/térmicas",
+      "insulated": "térmico/térmica/térmicos/térmicas",
+      "waterproof": "impermeable/impermeables",
+      "trail": "de montaña",
+      "golf": "de golf",
+      "tennis": "de tenis",
+      "yoga": "de yoga",
+      "swim": "de baño"
     },
     "words": {
       "spring": "primavera",
@@ -831,7 +868,13 @@
       "faux fur": "piel sintética",
       "blend": "mezcla",
       "and": "y",
-      "with": "con"
+      "with": "con",
+      "cotton blend": "mezcla de algodón",
+      "polyester blend": "mezcla de poliéster",
+      "wool blend": "mezcla de lana",
+      "linen blend": "mezcla de lino",
+      "cotton-polyester blend": "mezcla de algodón y poliéster",
+      "silicone": "silicona"
     }
   }
 }

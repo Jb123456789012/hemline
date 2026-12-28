@@ -10,7 +10,7 @@ import { FlatLay } from "@/components/outfit-card";
 import { useToast } from "@/components/toast";
 import { BackButton, Button, IconButton, Notice, Sheet, SheetFoot } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
-import { addDays, dayKey, dayName, daysUntil, fromKey, shortDate } from "@/lib/format";
+import { addDays, dayKey, dayName, daysUntil, fromKey, monthName, sentenceCase, shortDate } from "@/lib/format";
 import { locale, plural, rich, t } from "@/lib/i18n";
 import { pieces, wornOn } from "@/lib/looks";
 import { refresh, useStore } from "@/lib/store";
@@ -64,7 +64,7 @@ export function Worn() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-3xl font-medium">{month.toLocaleDateString(locale(), { month: "long", ...(month.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) })}</h2>
+        <h2 className="text-3xl font-medium">{sentenceCase(monthName(month))}</h2>
         <span className="-mr-2 flex">
           <IconButton label={t("Month before")} onClick={() => turn(-1)}><ChevronLeft className="size-5" aria-hidden /></IconButton>
           <IconButton label={t("Month after")} disabled={isCurrent} onClick={() => turn(1)}><ChevronRight className="size-5" aria-hidden /></IconButton>

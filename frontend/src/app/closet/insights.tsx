@@ -63,7 +63,7 @@ export function Insights({ onShow }: { onShow: () => void }) {
           {buying && buying.outfits > 0 && plural(buying.outfits, "Your tops and bottoms make {outfits} outfit that goes well together.", "Your tops and bottoms make {outfits} different outfits that go well together.", { outfits: buying.outfits.toLocaleString(locale()) })}
         </p>
       </section>
-      <Shelf title={t("Most worn")} items={most} empty={t("Tap Wear today on an outfit and your favorites will show up here.")} note={(item) => `${item.wearCount} ${item.wearCount === 1 ? "wear" : "wears"}`} />
+      <Shelf title={t("Most worn")} items={most} empty={t("Tap Wear today on an outfit and your favorites will show up here.")} note={(item) => plural(item.wearCount, "{n} wear", "{n} wears")} />
       <Shelf title={t("Not worn in a while")} items={waiting} empty={t("You've worn everything lately.")} note={(item) => (item.lastWornAt ? when(item.lastWornAt) : item.idleSince ? t("Not in a year") : t("Not worn yet"))}>
         {overAYear > 0 && <Link href="/settings/clearout" transitionTypes={["forward"]} className={buttonClass("secondary", "mt-4")}><Tag className="size-4" aria-hidden /> {plural(overAYear, "Sell or donate one not worn in a year", "Sell or donate {n} not worn in a year")}</Link>}
       </Shelf>

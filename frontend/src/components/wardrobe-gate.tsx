@@ -47,7 +47,7 @@ function useTitles(ready: boolean) {
     if (!ready || languageCode() === "en") return;
     const translate = () => {
       const [page = "", ...rest] = document.title.split(" · ");
-      const said = [t(page), ...rest].join(" · ");
+      const said = [t(page.replace(NAME, "{NAME}"), { NAME }), ...rest].join(" · ");
       if (said !== document.title) document.title = said;
     };
     translate();

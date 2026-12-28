@@ -19,10 +19,16 @@ export const LEAVING: Record<Exclude<Leaving, "">, { list: string; button: strin
 
 export const openFlaws = (item: Pick<Item, "flaws">) => item.flaws.filter((flaw) => flaw.state === "open");
 
+// Whole texts, because "small" depends on the word next to it in many languages.
+const SIZED: Partial<Record<FlawKind, string[]>> = {
+  get stain() { return [t("small stain"), t("large stain")]; }, get hole() { return [t("small hole"), t("large hole")]; },
+  get tear() { return [t("small rip"), t("large rip")]; }, get seam() { return [t("small loose seam"), t("large loose seam")]; },
+};
+
 /** "Small stain, left cuff" */
 export function flawText({ kind, where, size }: Flaw): string {
   const name = kind === "fastener" ? t("broken or missing button or zipper") : kind === "other" ? t("flaw") : FLAWS[kind].toLowerCase();
-  const sized = !["stain", "hole", "tear", "seam"].includes(kind) ? name : size === "small" ? t("small {flaw}", { flaw: name }) : t("large {flaw}", { flaw: name });
+  const sized = SIZED[kind]?.[size === "small" ? 0 : 1] ?? name;
   return sentenceCase(where ? `${sized}, ${where}` : sized);
 }
 

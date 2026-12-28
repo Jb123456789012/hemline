@@ -14,7 +14,7 @@ import { UpdateCard } from "@/components/update";
 import { WearAgain } from "@/components/wear-again";
 import { Picture } from "@/components/picture";
 import { PersonButton, useWardrobe } from "@/components/wardrobe-gate";
-import { dayKey, daysUntil, isToday, pickedOn, sky } from "@/lib/format";
+import { dayKey, daysUntil, isToday, pickedOn, sentenceCase, sky } from "@/lib/format";
 import { locale, rich, t } from "@/lib/i18n";
 import { MOODS, stillNeeded } from "@/lib/looks";
 import { clearAround, pickLooks, useKept, usePicking, useStore } from "@/lib/store";
@@ -159,7 +159,7 @@ function Idea({ href, onClick, picture, title, detail }: { href?: string; onClic
 
 /** The day at a glance: what it's like outside is what decides the clothes. */
 function Masthead({ weather, loading }: { weather: Weather | null | undefined; loading: boolean }) {
-  const today = new Date().toLocaleDateString(locale(), { weekday: "long", month: "long", day: "numeric" });
+  const today = sentenceCase(new Date().toLocaleDateString(locale(), { weekday: "long", month: "long", day: "numeric" }));
   return (
     <header className="mb-6 md:mb-9">
       <div className="flex min-h-11 items-center justify-between gap-3">

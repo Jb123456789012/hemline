@@ -120,3 +120,14 @@ def test_ai_helpers_read_english_and_write_the_other_language() -> None:
     assert "Spanish" in tasks._in_their_language("notes")
     language.use("en")
     assert tasks._in_their_language("notes") == ""
+
+
+def test_an_outfit_you_made_is_named_in_your_language() -> None:
+    from app.models import ClothingItem
+    from app.routes.stylist import _name
+
+    clothes = [ClothingItem(category="top", primary_color="navy"), ClothingItem(category="bottom", primary_color="white")]
+    assert _name(clothes) == "Navy and White"
+    language.use("es")
+    assert _name(clothes) == "Azul marino y blanco"
+    assert _name([]) == "Mi outfit"

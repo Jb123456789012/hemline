@@ -176,7 +176,7 @@ export function TourPage() {
     {
       title: t("Plan it."),
       text: t("Get outfits from your own clothes, based on the weather and your mood."),
-      tip: <>{t("Open")} <CalendarDays className="mb-0.5 inline size-4" aria-hidden /> {t("Plan to do your whole week, or to pack for a trip.")}</>,
+      tip: <>{t("Open|before the name of a tab")} <CalendarDays className="mb-0.5 inline size-4" aria-hidden /> {t("Plan to do your whole week, or to pack for a trip.")}</>,
       where: { icon: Sparkles, label: t("Today") },
       scene: (on) => <PlanScene on={on} />,
     },

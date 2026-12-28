@@ -293,7 +293,7 @@ export function Scanner() {
   const summary = [
     reviewable.length > 0 && t("{n} to check", { n: reviewable.length }),
     working > 0 && t("{working} in progress", { working }),
-    saved > 0 && `${saved} added`,
+    saved > 0 && t("{saved} added", { saved }),
   ].filter(Boolean).join(", ");
 
   return (

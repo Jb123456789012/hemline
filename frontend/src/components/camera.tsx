@@ -361,7 +361,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
                 }}
                 className={`flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition landscape:px-3 ${auto ? "bg-bar-on text-[#4d1525]" : "bg-white/12 text-white"}`}
               >
-                {auto && <Check className="size-4 landscape:hidden" aria-hidden />}Auto
+                {auto && <Check className="size-4 landscape:hidden" aria-hidden />}{t("Auto")}
               </button>
             )}
           </>

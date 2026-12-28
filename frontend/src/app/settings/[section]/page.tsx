@@ -31,9 +31,9 @@ const SECTIONS: Record<string, { title: string; Page: ComponentType }> = {
   phone: { title: later("Open on your phone"), Page: PhonePage },
   language: { title: later("Language"), Page: LanguagePage },
   backup: { title: later("Backup"), Page: BackupPage },
-  tour: { title: `How ${NAME} works`, Page: TourPage },
+  tour: { title: later("How {NAME} works"), Page: TourPage },
   share: { title: later("Give it to a friend"), Page: SharePage },
-  remove: { title: `Remove ${NAME}`, Page: RemovePage },
+  remove: { title: later("Remove {NAME}"), Page: RemovePage },
 };
 
 export const dynamicParams = false;
@@ -42,7 +42,7 @@ export const generateStaticParams = () => Object.keys(SECTIONS).map((section) =>
 type Props = { params: Promise<{ section: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  return { title: SECTIONS[(await params).section]?.title };
+  return { title: SECTIONS[(await params).section]?.title.replace("{NAME}", NAME) };
 }
 
 export default async function SettingsSectionPage({ params }: Props) {

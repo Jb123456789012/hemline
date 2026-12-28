@@ -63,7 +63,7 @@ export function PeoplePage() {
                   <span className="min-w-0 flex-1 truncate font-medium">{person.name}</span>
                   {removing === person.id ? (
                     <>
-                      <Button variant="danger" busy={busy} onClick={() => void run(() => api.removePerson(person.id), `${person.name} removed`)}>{t("Remove")}</Button>
+                      <Button variant="danger" busy={busy} onClick={() => void run(() => api.removePerson(person.id), t("{name} removed", { name: person.name }))}>{t("Remove")}</Button>
                       <Button onClick={() => setRemoving(null)}>{t("Keep")}</Button>
                     </>
                   ) : (
@@ -78,7 +78,7 @@ export function PeoplePage() {
           );
         })}
       </ul>
-      <AddPerson className="-ml-5" onAdded={(person) => void run(async () => undefined, `${person.name} added`)} />
+      <AddPerson className="-ml-5" onAdded={(person) => void run(async () => undefined, t("{name} added", { name: person.name }))} />
       <PasswordSettings />
     </Section>
   );

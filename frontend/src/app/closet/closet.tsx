@@ -200,7 +200,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   return (
     <>
       <div className="-mt-1 mb-2 flex min-h-12 items-center gap-1">
-        <span className="mr-auto min-w-0 text-muted" role="status">
+        <span className={`mr-auto min-w-0 text-muted ${flatten.running ? "" : "whitespace-nowrap"}`} role="status">
           {flatten.running && flatten.status
             ? flatten.status.message || t("Smoothing {n} of {total}", { n: Math.min(flatten.status.done + 1, flatten.status.total), total: flatten.status.total })
             : plural(shown.length, "{n} item", "{n} items")}
@@ -209,14 +209,14 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
         {washing && inWash > 0 && <Button variant="quiet" className="px-3.5" onClick={() => void allClean()}>{t("Mark all clean")}</Button>}
         {filtered && <Button variant="quiet" className="px-3.5" onClick={() => rearrange(clearFilters)}>{t("Clear")}</Button>}
         {!flatten.running && unflattened.length > 0 && (
-          <Button variant="quiet" className="px-3.5" busy={starting} title={t("Straighten these photos and smooth out the creases")} icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void flattenAll()}>
+          <Button variant="quiet" className="px-3.5! max-[399px]:px-2!" busy={starting} title={t("Straighten these photos and smooth out the creases")} icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void flattenAll()}>
             {t("Smooth out {n}", { n: unflattened.length })}
           </Button>
         )}
-        <Button variant="quiet" className="px-3" aria-label={hangs ? t("Show as tiles") : t("Show on the rack")} title={hangs ? t("Show as tiles") : t("Show on the rack")} onClick={() => { keepOnRail(!hangs); setHangs(!hangs); }}>
+        <Button variant="quiet" className="px-3! max-[399px]:px-2!" aria-label={hangs ? t("Show as tiles") : t("Show on the rack")} title={hangs ? t("Show as tiles") : t("Show on the rack")} onClick={() => { keepOnRail(!hangs); setHangs(!hangs); }}>
           {hangs ? <LayoutGrid className="size-4.5" aria-hidden /> : <Shirt className="size-4.5" aria-hidden />}
         </Button>
-        <Button variant="quiet" className="-mr-2 px-3.5" aria-expanded={filtersOpen} aria-controls="filters" icon={<SlidersHorizontal className="size-4" aria-hidden />} onClick={() => setFiltersOpen(!filtersOpen)}>
+        <Button variant="quiet" className="-mr-2 px-3.5! max-[399px]:px-2!" aria-expanded={filtersOpen} aria-controls="filters" icon={<SlidersHorizontal className="size-4" aria-hidden />} onClick={() => setFiltersOpen(!filtersOpen)}>
           {picked > 0 ? t("Find ({n})", { n: picked }) : t("Find")}
         </Button>
       </div>

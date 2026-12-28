@@ -34,7 +34,7 @@ export function SettingsHub() {
   if (!wardrobe?.session.person) return null;
   const { person, people, hasPassword } = wardrobe.session;
 
-  const ai = !status || !settings ? "" : !status.aiReady ? t("Not connected") : status.providers.gemini ? "Google Gemini is connected" : status.providers.openrouter ? "OpenRouter is connected" : t("Running on this computer");
+  const ai = !status || !settings ? "" : !status.aiReady ? t("Not connected") : status.providers.gemini ? t("{names} is connected", { names: "Google Gemini" }) : status.providers.openrouter ? t("{names} is connected", { names: "OpenRouter" }) : t("Running on this computer");
 
   const measured = fit && (fit.chest || fit.waist || fit.hips || fit.inseam || fit.shoe);
   const leftOut = items?.filter((item) => item.leftOut).length ?? 0;

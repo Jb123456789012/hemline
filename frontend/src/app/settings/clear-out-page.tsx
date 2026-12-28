@@ -200,7 +200,7 @@ function Line({ item, place, text, children }: { item: Item; place: string; text
   const { open, openFrom } = useItems();
   const from = `clearout-${place}-${item.id}`;
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <li className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
       <button type="button" onClick={() => open(item, from)} className="flex min-w-56 flex-1 items-center gap-3.5 rounded-2xl text-left transition active:scale-[0.99]">
         <span className="stage block size-18 shrink-0 rounded-2xl p-2" style={cloth(item.primaryColor)}>{openFrom !== from && <Garment item={item} />}</span>
         <span className="min-w-0 flex-1">

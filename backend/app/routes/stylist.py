@@ -8,10 +8,10 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import Field
 from sqlalchemy.orm import Session
 
-from ..language import t
-from .. import config, settings_store, styling, weather
+from .. import config, language, settings_store, styling, weather, words
 from ..ai.rules import Stylist, review
 from ..fit import body_of
+from ..language import t
 from ..models import ClothingItem, Outfit, Person, PlannedLook, UserAvatar
 from ..pajamas import PAJAMAS
 from ..schemas import ApiModel, GenerateRequest, GenerateResponse, OutfitCreate, OutfitOut, OutfitUpdate
@@ -141,8 +141,11 @@ def find_outfit(session: Session, outfit_id: int, person_id: int) -> Outfit:
 
 def _name(items: list[ClothingItem]) -> str:
     core = [i for i in items if i.category in ("top", "bottom")] or items
-    colors = list(dict.fromkeys(i.primary_color.title() for i in core if i.primary_color))
-    return " and ".join(colors[:2]) or t("My outfit")
+    colors = list(dict.fromkeys(i.primary_color.lower() for i in core if i.primary_color))[:2]
+    if language.names():
+        name = str(words.listed([words.color_word(color) for color in colors]))
+        return name[:1].upper() + name[1:] or t("My outfit")
+    return " and ".join(color.title() for color in colors) or t("My outfit")
 
 
 @router.post("/outfits", status_code=201)
