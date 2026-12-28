@@ -1,11 +1,16 @@
 # Publishes a new version. When the version at the top of frontend/src/lib/releases.json isn't on the Releases page yet,
-# this builds Hemline on a clean Windows PC and a clean Mac, installs it there like a friend would, tries it, and then
-# publishes both. From then on, every installed Hemline offers it. Nothing is published when a step fails.
+# this builds Hemline on a clean Windows PC and a clean Mac, installs it there like a friend would and tries it. What
+# passes is published. From then on, every installed Hemline of that kind offers it. What fails isn't published.
+# GitHub often has no Mac free. So Windows doesn't wait for it, and the schedule adds the Mac files to the same version
+# later. Until then, a Mac isn't offered that version, because its files aren't there.
+# The front page gets the Mac file from the release "mac-download", which always has the newest one.
 # A push to the branch "mac" builds and tries everything too, and never publishes.
 name: Publish Hemline
 on:
   push:
     branches: [main, mac]
+  schedule:
+    - cron: "17 */3 * * *" # does nothing when the newest version is out for both
   workflow_dispatch: # by hand: builds and tries it, also when the version is already out
 permissions:
   contents: read
@@ -16,22 +21,31 @@ jobs:
     outputs:
       number: ${{ steps.look.outputs.number }}
       new: ${{ steps.look.outputs.new }}
-      try: ${{ steps.look.outputs.new == 'true' || github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/mac' }}
+      mac: ${{ steps.look.outputs.mac }}
+      source: ${{ steps.look.outputs.source }}
+      try: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/mac' }}
     steps:
       - uses: actions/checkout@v7
       - id: look
         env:
           GH_TOKEN: ${{ github.token }}
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/mac' }}
         run: |
           number=$(jq -r '.[0].version' frontend/src/lib/releases.json)
-          released=$(gh release list --limit 1000 --json tagName --jq '.[].tagName')
-          if grep -qxF "v$number" <<< "$released"; then new=false; else new=true; fi
-          echo "Version $number, new: $new"
-          echo "number=$number" >> "$GITHUB_OUTPUT"
-          echo "new=$new" >> "$GITHUB_OUTPUT"
+          # `mac` says that the Mac files are missing. They're made from the same source as the Windows files.
+          if files=$(gh release view "v$number" --json assets --jq '.assets[].name' 2> error.txt); then
+            new=false; source="v$number"
+            if grep -qxF "Hemline.dmg" <<< "$files"; then mac=false; else mac=true; fi
+          elif grep -q "release not found" error.txt; then
+            new=true; mac=true; source="$GITHUB_SHA"
+          else
+            cat error.txt; exit 1
+          fi
+          if [ "$BY_HAND" = true ]; then source="$GITHUB_SHA"; fi
+          printf '%s\n' "number=$number" "new=$new" "mac=$mac" "source=$source" | tee -a "$GITHUB_OUTPUT"
   windows:
     needs: version
-    if: needs.version.outputs.try == 'true'
+    if: needs.version.outputs.try == 'true' || needs.version.outputs.new == 'true'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
@@ -59,11 +73,13 @@ jobs:
           path: logs
   mac-build:
     needs: version
-    if: needs.version.outputs.try == 'true'
+    if: needs.version.outputs.try == 'true' || needs.version.outputs.mac == 'true'
     runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.source }}
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -77,7 +93,7 @@ jobs:
             dist/Hemline-update-mac-*.zip
           if-no-files-found: error
   mac: # both try the one file that gets published
-    needs: mac-build
+    needs: [version, mac-build]
     strategy:
       fail-fast: false
       matrix:
@@ -89,6 +105,8 @@ jobs:
       macos-26: ${{ steps.verdict.outputs.macos-26 }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.source }}
       - uses: actions/download-artifact@v8
         with:
           name: mac
@@ -105,38 +123,46 @@ jobs:
         with:
           name: logs-${{ matrix.os }}
           path: logs
-  publish:
-    needs: [version, windows, mac-build, mac]
-    # Windows has to pass, and the Macs that GitHub had free: at least one, and none may fail.
-    if: >-
-      !cancelled() && needs.version.outputs.try == 'true' && needs.windows.result == 'success' && needs.mac-build.result == 'success'
-      && contains(fromJSON('["success", ""]'), needs.mac.outputs.macos-15) && contains(fromJSON('["success", ""]'), needs.mac.outputs.macos-26)
-      && (needs.mac.outputs.macos-15 == 'success' || needs.mac.outputs.macos-26 == 'success')
+  publish-windows:
+    needs: [version, windows]
+    if: needs.version.outputs.new == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ needs.version.outputs.number }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: windows
           path: dist
+      - name: Keep the newest Mac file where the front page looks for it
+        run: bash scripts/publish.sh keep-mac
+      - name: Put it on the Releases page
+        run: bash scripts/publish.sh windows
+  publish-mac:
+    needs: [version, publish-windows, mac-build, mac]
+    # The Macs that GitHub had free have to pass: at least one, and none may fail. The version has to be out for Windows.
+    if: >-
+      !cancelled() && needs.version.outputs.mac == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'workflow_dispatch'
+      && (needs.publish-windows.result == 'success' || needs.version.outputs.new == 'false') && needs.mac-build.result == 'success'
+      && contains(fromJSON('["success", ""]'), needs.mac.outputs.macos-15) && contains(fromJSON('["success", ""]'), needs.mac.outputs.macos-26)
+      && (needs.mac.outputs.macos-15 == 'success' || needs.mac.outputs.macos-26 == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NUMBER: ${{ needs.version.outputs.number }}
+    steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: mac
           path: dist
-      - name: Write what's new
-        run: |
-          {
-            echo "To install, download **Hemline-Setup.exe** for Windows or **Hemline.dmg** for Mac below, then open it. The [front page](https://github.com/$GITHUB_REPOSITORY#install-it) shows each step. If you have Hemline already, press **Update now** in the app."
-            printf '\n**What'"'"'s new**\n\n'
-            jq -r '.[0].changes[] | "- " + .' frontend/src/lib/releases.json
-          } > notes.md
-          cat notes.md && ls -l dist
-      - name: Put it on the Releases page
-        if: needs.version.outputs.new == 'true' && github.ref == 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ needs.version.outputs.number }}
-        run: |
-          gh release create "v$NUMBER" dist/Hemline-Setup.exe dist/Hemline.dmg dist/Hemline-update-*.zip --target "$GITHUB_SHA" --title "Hemline $NUMBER" --notes-file notes.md
+      - name: Add it to the Releases page
+        run: bash scripts/publish.sh mac

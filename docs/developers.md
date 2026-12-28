@@ -65,7 +65,9 @@ In Spanish, Hemline says "tú" and uses words people know across Latin America a
 1. Add the new version with its changes at the top of `frontend/src/lib/releases.json`. People see these lines in the app before they update.
 2. Push to `main`.
 
-`.github/workflows/setup.yml` does the rest. It builds Hemline on a clean Windows PC and a clean Mac at GitHub, installs it there, tries it with `windows/try.ps1` and `mac/try.sh`, which include an update and one that fails, and runs the backend tests. When everything passes on both, it puts the version on the Releases page, and every installed Hemline offers it within a few hours. When something fails, nothing is published. A push without a new version number publishes nothing either.
+`.github/workflows/setup.yml` does the rest. It builds Hemline on a clean Windows PC and a clean Mac at GitHub, installs it there, tries it with `windows/try.ps1` and `mac/try.sh`, which include an update and one that fails, and runs the backend tests. Windows and Mac are published separately: when everything passes on one, its files go on the Releases page, and every installed Hemline of that kind offers the version within a few hours. When something fails, those files aren't published. A push without a new version number publishes nothing, unless the Mac files are still missing.
+
+GitHub often has no Mac free. The workflow then tries again every three hours and adds the Mac files to the same version, made from the same source. The app only offers a version that has files for its computer. The release `mac-download` always has the newest `Hemline.dmg`, because the newest version may not have one. `scripts/publish.sh` puts everything in place.
 
 The repository has to be public. The app and the download link can't see the releases of a private one.
 

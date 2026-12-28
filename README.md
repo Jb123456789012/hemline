@@ -4,7 +4,7 @@
 
 **Scan it. Plan it. Wear it.** Hemline keeps track of your clothes and picks outfits for the weather. It runs on your own Windows PC or Mac, and you can use it on your phone. It's free, and there's no account to make.
 
-<p align="center"><a href="https://github.com/Jb123456789012/hemline/releases/latest/download/Hemline-Setup.exe"><img src="docs/download.png" alt="Download Hemline for Windows" width="330"></a>&nbsp;&nbsp;<a href="https://github.com/Jb123456789012/hemline/releases/latest/download/Hemline.dmg"><img src="docs/download-mac.png" alt="Download Hemline for Mac" width="330"></a></p>
+<p align="center"><a href="https://github.com/Jb123456789012/hemline/releases/latest/download/Hemline-Setup.exe"><img src="docs/download.png" alt="Download Hemline for Windows" width="330"></a>&nbsp;&nbsp;<a href="https://github.com/Jb123456789012/hemline/releases/download/v1.22/Hemline.dmg"><img src="docs/download-mac.png" alt="Download Hemline for Mac" width="330"></a></p>
 
 ## Install it
 

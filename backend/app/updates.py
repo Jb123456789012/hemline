@@ -30,7 +30,8 @@ PROJECT = "Jb123456789012/hemline"
 RELEASES = os.environ.get("HEMLINE_RELEASES", f"https://api.github.com/repos/{PROJECT}/releases/latest")
 FILE = f"Hemline-update-{'mac-' if config.MAC else ''}{os.environ.get('HEMLINE_EDITION', '1')}.zip"
 SETUP_FILE = "Hemline.dmg" if config.MAC else "Hemline-Setup.exe"
-SETUP_ADDRESS = f"https://github.com/{PROJECT}/releases/latest/download/{SETUP_FILE}"
+# The newest version may not be out for the Mac yet, so its file has a place of its own.
+SETUP_ADDRESS = f"https://github.com/{PROJECT}/releases/{'download/mac-download' if config.MAC else 'latest/download'}/{SETUP_FILE}"
 FOLDER = config.ROOT_DIR / "update"
 PACKAGE = FOLDER / "app.zip"
 NOTE = config.ROOT_DIR / "update.txt"  # written by the Windows program: how far it is, or what went wrong

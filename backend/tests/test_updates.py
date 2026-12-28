@@ -77,6 +77,14 @@ def test_a_version_that_needs_the_setup_file_says_so(client: TestClient, github:
     assert "setup file" in client.post("/api/update").json()["detail"] and started == []
 
 
+def test_a_version_that_is_only_out_for_the_other_computer_is_not_offered(client: TestClient, github: Callable[[Any], list[list[str]]]) -> None:
+    others = ({"name": "Hemline-Setup.exe"},) if updates.config.MAC else ({"name": "Hemline.dmg"},)
+    started = github(release(name="Hemline-update-1.zip" if updates.config.MAC else "Hemline-update-mac-1.zip", others=others))
+    found = client.get("/api/update?now=1").json()
+    assert (found["newest"], found["setupFile"]) == (None, None)
+    assert client.post("/api/update").status_code == 409 and started == []
+
+
 def test_asking_by_hand_says_when_there_is_no_connection(client: TestClient, github: Callable[[Any], Any]) -> None:
     github(500)
     answer = client.get("/api/update?now=1")
