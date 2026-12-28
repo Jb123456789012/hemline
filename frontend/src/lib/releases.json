@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.26",
+    "date": "2026-12-28",
+    "changes": [
+      "Smoothing out a photo keeps the thin straps of camis and dresses. If an item already lost its straps, open it and tap Smooth again"
+    ]
+  },
+  {
     "version": "1.25",
     "date": "2026-12-28",
     "changes": [
