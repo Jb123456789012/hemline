@@ -268,6 +268,7 @@ export interface Wanted {
   warmthScore: number;
   formality: Formality;
   printText: string;
+  secondaryColors: string[];
 }
 
 /** Whether something is worth buying. */

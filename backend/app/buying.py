@@ -34,10 +34,10 @@ _COLORS = {
 _ANY_COLOR = ("white", "black", "gray", "navy", "beige", "brown", "light blue", "green", "olive", "burgundy")
 
 
-def imagined(category: str, name: str, color: str, warmth: int, formality: str, words: str = "") -> ClothingItem:
+def imagined(category: str, name: str, color: str, warmth: int, formality: str, words: str = "", other_colors: Sequence[str] = ()) -> ClothingItem:
     """An item nobody has yet. It's never saved."""
     return ClothingItem(
-        category=category, sub_category=name.strip().lower(), primary_color=color.strip().lower(), secondary_colors=[], warmth_score=warmth,
+        category=category, sub_category=name.strip().lower(), primary_color=color.strip().lower(), secondary_colors=list(other_colors), warmth_score=warmth,
         formality=formality, season=[], print_text=words, print_about="", wear_count=0,
     )
 
@@ -47,10 +47,18 @@ def _kind(item: ClothingItem) -> str:
     return kinds[0] if kinds else item.sub_category.lower() or item.category
 
 
-def likeness(item: ClothingItem) -> tuple[str, str, str, bool]:
-    """Two items with the same likeness do the same job. A print makes a T-shirt different from a plain one."""
+def is_plain(item: ClothingItem) -> bool:
+    """One color all over. Stripes, flowers and prints make an item one of a kind, even when most of it is black."""
+    others = item.secondary_colors or []
+    if item.category == "shoes":  # a white sole doesn't make black sneakers special
+        others = [c for c in others if not ((known := shade(c)) and known.neutral)]
+    return not (others or item.print_text or item.print_about)
+
+
+def likeness(item: ClothingItem) -> tuple[str, str, str]:
+    """Two plain items with the same likeness do the same job."""
     color = shade(item.primary_color)
-    return item.category, _kind(item), color.name if color else item.primary_color.lower(), bool(item.print_text or item.print_about)
+    return item.category, _kind(item), color.name if color else item.primary_color.lower()
 
 
 _CALLED = {"tees": "t-shirts", "outerwear": "jackets", "top": "tops", "bottom": "bottoms", "accessory": "accessories"}
@@ -58,10 +66,10 @@ _CALLED = {"tees": "t-shirts", "outerwear": "jackets", "top": "tops", "bottom": 
 
 def called(item: ClothingItem) -> str:
     """Several of an item, such as "black t-shirts"."""
-    _, kind, color, printed = likeness(item)
+    _, kind, color = likeness(item)
     name = _CALLED.get(kind, kind)
     several = name if name.endswith("s") and not name.endswith("ss") else f"{name}es" if name.endswith(("ch", "sh", "ss", "x")) else f"{name}s"
-    return " ".join(filter(None, (color, several))) + (" with a print" if printed else "")
+    return " ".join(filter(None, (color, several)))
 
 
 @dataclass
@@ -160,13 +168,13 @@ class Closet:
 
     def alike(self, item: ClothingItem) -> list[ClothingItem]:
         kind = likeness(item)
-        return [i for i in self.items if likeness(i) == kind]
+        return [i for i in self.items if is_plain(i) and likeness(i) == kind] if is_plain(item) else []
 
     def enough(self) -> list[list[ClothingItem]]:
         """Groups of clothes that do the same job, the largest first."""
-        groups: dict[tuple[str, str, str, bool], list[ClothingItem]] = {}
+        groups: dict[tuple[str, str, str], list[ClothingItem]] = {}
         for item in self.items:
-            if item.category in self.of and item.primary_color and item.sub_category and not likeness(item)[3]:
+            if item.category in self.of and item.primary_color and item.sub_category and is_plain(item):
                 groups.setdefault(likeness(item), []).append(item)
         return sorted((g for g in groups.values() if len(g) >= ENOUGH), key=lambda g: (-len(g), g[0].id))
 
@@ -181,7 +189,7 @@ class Closet:
 
     def additions(self) -> list[Addition]:
         """The one item of each category that would add the most, if any does."""
-        owned = {likeness(i) for i in self.items}
+        owned = {likeness(i) for i in self.items if is_plain(i)}
         best: list[Addition] = []
         for category in ("top", "bottom", "shoes", "outerwear"):
             if not self.of[category]:  # they may just not have added any

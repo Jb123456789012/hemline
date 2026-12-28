@@ -92,6 +92,18 @@ def test_enough_of_the_same_is_said_plainly() -> None:
     assert said.verdict == "skip" and said.title == "You already own four like this" and len(said.alike) == 4
 
 
+def test_patterned_clothes_are_not_more_of_the_same() -> None:
+    """Striped, flowered and dotted t-shirts are all mostly black, and still nobody has too many black t-shirts."""
+    patterned = [make("top", "t-shirt", "black", secondary_colors=c) for c in (["gray"], ["pink", "blue"], ["white"])] + [make("top", "t-shirt", "black", print_text="KARL")]
+    closet = Closet(numbered(*patterned), Taste(), "men")
+    assert closet.enough() == []
+    assert closet.opinion(imagined("top", "t-shirt", "black", 1, "casual")).alike == []
+    assert closet.opinion(imagined("top", "t-shirt", "black", 1, "casual", "KARL")).alike == []
+    assert closet.opinion(imagined("top", "t-shirt", "black", 1, "casual", other_colors=["gray"])).alike == []
+    shoes = numbered(*(make("shoes", "sneakers", "black", secondary_colors=c) for c in ([], ["white"], ["gray"], ["red"])))
+    assert [[i.id for i in g] for g in Closet(shoes, Taste(), "men").enough()] == [[1, 2, 3]]
+
+
 def test_new_outfits_are_counted_and_match_what_is_suggested() -> None:
     closet = Closet(basics(), Taste(), "men")
     trousers = closet.opinion(imagined("bottom", "chinos", "gray", 2, "casual"))

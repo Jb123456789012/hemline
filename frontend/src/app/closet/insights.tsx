@@ -108,12 +108,11 @@ function Shelf({ title, items, note, empty, children }: { title: string; items: 
   );
 }
 
-const several = (name: string) => /[^s]s$/.test(name);
-
 /** What would add new outfits, what they have enough of, and a way to ask about anything else. */
 function ToBuy({ items, buying }: { items: Item[]; buying: Buying | undefined }) {
+  const { open, openFrom } = useItems();
   const check = useBuyCheck();
-  const button = <Button variant="primary" className="mt-5" icon={<ShoppingBag className="size-4" aria-hidden />} onClick={check.open}>Check something before you buy it</Button>;
+  const button = <Button variant="primary" icon={<ShoppingBag className="size-4" aria-hidden />} onClick={check.open}>Check something before you buy it</Button>;
   return (
     <section className="min-w-0 lg:col-span-2">
       <h2 className="mb-2 text-2xl font-medium">What to buy and what to skip</h2>
@@ -126,32 +125,49 @@ function ToBuy({ items, buying }: { items: Item[]; buying: Buying | undefined })
                 {buying.add.slice(0, 3).map(({ name, color, outfits }) => (
                   <li key={name}>
                     <BasicTile name={name} color={color} className="aspect-[4/5] rounded-2xl! p-2.5" />
-                    <span className="mt-1.5 block text-sm leading-snug font-semibold">{sentenceCase(`${several(name) ? "" : "a "}${color} ${name}`)}</span>
+                    <span className="mt-1.5 block text-sm leading-snug font-semibold">{sentenceCase(`${color} ${name}`)}</span>
                     <span className="block text-sm text-muted">{outfits} new outfits</span>
                   </li>
                 ))}
               </ul>
             </div>
           )}
-          {buying.plenty.length > 0 && (
+          {buying.plenty.length > 0 ? (
             <div>
               <p className="text-muted">You have enough of these.</p>
-              <ul className="mt-4 space-y-3">
-                {buying.plenty.slice(0, 3).map(({ name, itemIds }) => (
-                  <li key={name} className="flex items-center gap-3.5">
-                    <span className="flex -space-x-5" aria-hidden>
-                      {items.filter((item) => itemIds.includes(item.id)).slice(0, 3).map((item) => <span key={item.id} className="stage block size-14 rounded-2xl border-2 border-canvas p-1.5" style={cloth(item.primaryColor)}><Garment item={item} /></span>)}
-                    </span>
-                    <span className="min-w-0 font-semibold">You own {itemIds.length} {name}</span>
+              <ul className="mt-4 space-y-5">
+                {buying.plenty.slice(0, 2).map(({ name, itemIds }) => (
+                  <li key={name}>
+                    <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-5">
+                      {items.filter((item) => itemIds.includes(item.id)).slice(0, 5).map((item, n) => {
+                        const from = `plenty-${item.id}`;
+                        return (
+                          <li key={item.id} className={n > 2 ? "hidden sm:block" : ""}>
+                            <button type="button" aria-label={fullName(item)} onClick={() => open(item, from)} className="block w-full">
+                              <span className="stage block aspect-[4/5] rounded-2xl p-2.5 transition active:scale-95" style={cloth(item.primaryColor)}>{openFrom !== from && <Garment item={item} />}</span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    <p className="mt-1.5 text-sm font-semibold">You own {itemIds.length} {name}</p>
                   </li>
                 ))}
               </ul>
+              <div className="mt-5">{button}</div>
+            </div>
+          ) : (
+            <div className={buying.add.length > 0 ? "" : "lg:col-span-2"}>
+              <p className="text-muted">{buying.add.length > 0 ? "Seen something you like?" : "Nothing stands out right now. You can still check anything you see in a store."}</p>
+              <div className="mt-4 rounded-3xl bg-panel p-6">
+                <h3 className="text-xl leading-tight font-medium">Find out if it goes with your clothes</h3>
+                <p className="mt-1.5 mb-5 max-w-prose text-muted">Take a photo in the store, or choose what it is and its color. Hemline shows what you could wear it with, and if you already own one like it.</p>
+                {button}
+              </div>
             </div>
           )}
         </div>
       )}
-      {buying && buying.add.length + buying.plenty.length === 0 && <p className="text-muted">Nothing stands out right now. You can still check anything you see in a store.</p>}
-      {button}
       {check.sheet}
     </section>
   );

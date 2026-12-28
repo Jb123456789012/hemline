@@ -14,7 +14,7 @@ import { Swatches } from "./swatches";
 import { useToast } from "./toast";
 import { Button, Pill, Sheet } from "./ui";
 
-const NOTHING: Wanted = { category: "top", subCategory: "", primaryColor: "", warmthScore: 3, formality: "casual", printText: "" };
+const NOTHING: Wanted = { category: "top", subCategory: "", primaryColor: "", warmthScore: 3, formality: "casual", printText: "", secondaryColors: [] };
 const VERDICTS = { buy: { icon: ThumbsUp, look: "bg-good-soft text-good" }, maybe: { icon: CircleHelp, look: "bg-tile text-muted" }, skip: { icon: ThumbsDown, look: "bg-warn-soft text-warn" } } as const;
 const EDGE = "-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0";
 
@@ -56,7 +56,7 @@ export function BuyCheck({ onClose }: { onClose: () => void }) {
       if (status?.aiReady) draft = await api.tagDraft(plain.id).catch(() => plain);
       const seen = draft.tags ?? draft.guess;
       if (!seen) throw new Error("Hemline couldn't tell what this is. Choose it below.");
-      setWanted({ category: seen.category, subCategory: seen.subCategory.toLowerCase(), primaryColor: seen.primaryColor.toLowerCase(), warmthScore: seen.warmthScore, formality: seen.formality, printText: seen.printText });
+      setWanted({ category: seen.category, subCategory: seen.subCategory.toLowerCase(), primaryColor: seen.primaryColor.toLowerCase(), warmthScore: seen.warmthScore, formality: seen.formality, printText: seen.printText, secondaryColors: draft.tags?.secondaryColors ?? [] }); // without an AI helper they are only a guess
     } catch (error) {
       fail(error);
     } finally {
@@ -82,7 +82,7 @@ export function BuyCheck({ onClose }: { onClose: () => void }) {
           {[...(known || !wanted.subCategory ? [] : [{ name: wanted.subCategory, warmth: wanted.warmthScore, formality: wanted.formality }]), ...kinds].map((kind) => {
             const on = kind.name === wanted.subCategory;
             return (
-              <button key={kind.name} type="button" aria-pressed={on} onClick={() => setWanted({ ...wanted, subCategory: kind.name, warmthScore: kind.warmth, formality: kind.formality, printText: "" })} className={`min-h-11 rounded-full border px-3.5 text-sm font-medium transition active:scale-95 ${on ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-ink"}`}>
+              <button key={kind.name} type="button" aria-pressed={on} onClick={() => setWanted({ ...wanted, subCategory: kind.name, warmthScore: kind.warmth, formality: kind.formality, printText: "", secondaryColors: [] })} className={`min-h-11 rounded-full border px-3.5 text-sm font-medium transition active:scale-95 ${on ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-ink"}`}>
                 {sentenceCase(kind.name)}
               </button>
             );
@@ -91,7 +91,7 @@ export function BuyCheck({ onClose }: { onClose: () => void }) {
       </fieldset>
       <div className="mt-5">
         <p className="mb-2 text-sm font-medium">What color?</p>
-        <Swatches label="Color" value={wanted.primaryColor} onChange={(primaryColor) => setWanted({ ...wanted, primaryColor })} />
+        <Swatches label="Color" value={wanted.primaryColor} onChange={(primaryColor) => setWanted({ ...wanted, primaryColor, secondaryColors: [] })} />
       </div>
       <div ref={answer} role="status" className="mt-5 min-h-24 scroll-mb-6">
         {opinion ? <Answer opinion={opinion} /> : <p className="text-muted">{ready ? "" : `Choose ${wanted.subCategory ? "its color" : wanted.primaryColor ? "what it is" : "what it is and its color"} to see the answer.`}</p>}

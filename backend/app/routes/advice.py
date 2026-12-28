@@ -160,6 +160,7 @@ class CheckIn(ApiModel):
     warmth_score: int = Field(default=3, ge=1, le=5)
     formality: Formality = "casual"
     print_text: str = Field(default="", max_length=200)
+    secondary_colors: list[str] = Field(default_factory=list, max_length=8)
 
 
 class CheckOut(ApiModel):
@@ -172,6 +173,6 @@ class CheckOut(ApiModel):
 
 @router.post("/buying/check")
 def check_before_buying(body: CheckIn, session: Db, person_id: PersonId) -> CheckOut:
-    item = imagined(body.category, body.sub_category, body.primary_color, body.warmth_score, body.formality, body.print_text)
+    item = imagined(body.category, body.sub_category, body.primary_color, body.warmth_score, body.formality, body.print_text, body.secondary_colors)
     said = _closet(session, person_id).opinion(item)
     return CheckOut(verdict=said.verdict, title=said.title, text=said.text, alike=[item_out(i) for i in said.alike[:6]], goes_with=[item_out(i) for i in said.goes_with[:6]])
