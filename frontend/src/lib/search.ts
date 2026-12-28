@@ -1,4 +1,6 @@
+import { languageCode, t } from "./i18n";
 import type { Item } from "./types";
+import { colorWord, garment, word } from "./words";
 
 /** Lower case, without accents and punctuation, so "dr. pepper" finds "Dr Pepper" and "dont" finds "Don't". */
 export const plain = (text: string) =>
@@ -13,8 +15,12 @@ export const plain = (text: string) =>
 /** Other words people use for a category. */
 const ALSO: Partial<Record<Item["category"], string>> = { pajamas: "pjs pyjamas sleepwear nightwear" };
 
+/** The same in the language of the app, so that "blanca" and "camiseta" find a white t-shirt. */
+const translated = (item: Item) =>
+  languageCode() === "en" ? [] : [garment(item.subCategory || item.category, item.primaryColor), ...[item.primaryColor, ...item.secondaryColors].map(colorWord), word(item.category), word(item.material), word(item.formality), item.isGift ? t("gift") : ""];
+
 const details = (item: Item) =>
-  plain([item.category, ALSO[item.category] ?? "", item.subCategory, item.primaryColor, ...item.secondaryColors, item.brand, item.size, item.printText, item.printAbout, item.formality, item.material, item.isGift ? "gift" : "", item.giftFrom, item.notes].join(" "));
+  plain([item.category, ALSO[item.category] ?? "", item.subCategory, item.primaryColor, ...item.secondaryColors, item.brand, item.size, item.printText, item.printAbout, item.formality, item.material, item.isGift ? "gift" : "", item.giftFrom, item.notes, ...translated(item)].join(" "));
 
 /** The start of a word, or anywhere in it from four letters on: "red" isn't in "featured", but "shirt" is in "sweatshirt". */
 const has = (text: string, word: string) => ` ${text}`.includes(` ${word}`) || (word.length > 3 && text.includes(word));

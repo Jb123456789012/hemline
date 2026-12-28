@@ -11,7 +11,8 @@ import { useToast } from "@/components/toast";
 import { Button, buttonClass, inputClass, Loading, PageTitle, Pill, Segmented, Select } from "@/components/ui";
 import { api } from "@/lib/api";
 import { LEAVING } from "@/lib/condition";
-import { lastWorn, titleCase } from "@/lib/format";
+import { heading, lastWorn, sentenceCase } from "@/lib/format";
+import { plural, t } from "@/lib/i18n";
 import { canFlatten, CATEGORY_LABELS, stillNeeded } from "@/lib/looks";
 import { firstPictures, keepOnRail, ON_SCREEN, onRail, useAllReady } from "@/lib/pictures";
 import { railOrder, railStart } from "@/lib/rails";
@@ -20,6 +21,7 @@ import { find } from "@/lib/search";
 import { put, useKept, useStore } from "@/lib/store";
 import { CATEGORIES, SEASONS, WARMTH, type Category, type Item, type Outfit, type Season } from "@/lib/types";
 import { middle, valueOf } from "@/lib/value";
+import { colorWord } from "@/lib/words";
 import { Insights } from "./insights";
 import { Pills } from "./pills";
 import { Hook, Rail } from "./rail";
@@ -28,12 +30,12 @@ import { SlidingCloset } from "./sliding";
 type View = "items" | "looks" | "insights";
 
 const SORTS = {
-  newest: "Newest first",
-  rested: "Not worn lately",
-  most: "Most worn",
-  worth: "Highest value",
-  name: "Name",
-} as const;
+  get newest() { return t("Newest first"); },
+  get rested() { return t("Not worn lately"); },
+  get most() { return t("Most worn"); },
+  get worth() { return t("Highest value"); },
+  get name() { return t("Name"); },
+};
 type Sort = keyof typeof SORTS;
 
 const ORDER: Record<Sort, (a: Item, b: Item) => number> = {
@@ -41,7 +43,7 @@ const ORDER: Record<Sort, (a: Item, b: Item) => number> = {
   rested: (a, b) => (a.lastWornAt ?? "").localeCompare(b.lastWornAt ?? ""),
   most: (a, b) => b.wearCount - a.wearCount,
   worth: (a, b) => middle(valueOf(b)) - middle(valueOf(a)),
-  name: (a, b) => (a.subCategory || a.category).localeCompare(b.subCategory || b.category),
+  name: (a, b) => itemName(a).localeCompare(itemName(b)),
 };
 
 /** How long the rail stays empty when pictures are slow, in milliseconds. Then those that are there come in, and the others follow. */
@@ -61,13 +63,13 @@ export function Closet() {
   const settled = useCallback(() => setArriving(false), []);
   return (
     <>
-      <PageTitle title="Closet">
+      <PageTitle title={t("Closet")}>
         <Segmented
-          label="Show"
+          label={t("Show")}
           value={view}
           onChange={setView}
           className="w-full sm:w-auto"
-          options={[{ value: "items", label: "Clothes" }, { value: "looks", label: "Outfits" }, { value: "insights", label: "Insights" }]}
+          options={[{ value: "items", label: t("Clothes") }, { value: "looks", label: t("Outfits") }, { value: "insights", label: t("Insights") }]}
         />
       </PageTitle>
       <Settled key={view}>{view === "looks" ? <SavedLooks /> : view === "insights" ? <Insights onShow={() => setView("items")} /> : <Clothes arriving={arriving} onArrived={settled} />}</Settled>
@@ -136,9 +138,9 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   if (!items) return <Loading error={error} />;
   if (items.length === 0) {
     return (
-      <Empty title="Your closet is empty" text="Add photos of your clothes, or start with some basics.">
+      <Empty title={t("Your closet is empty")} text={t("Add photos of your clothes, or start with some basics.")}>
         <Link href="/scan" transitionTypes={["back"]} className={buttonClass("primary")}>
-          <Plus className="size-4" aria-hidden /> Add clothes
+          <Plus className="size-4" aria-hidden /> {t("Add clothes")}
         </Link>
       </Empty>
     );
@@ -153,7 +155,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const atWork = flatten.running && flatten.status && !flatten.status.message ? flatten.status.currentId : null;
 
   const note = (item: Item) =>
-    item.leaving ? LEAVING[item.leaving].list : item.inWash ? "In the wash" : item.leftOut ? (item.fit === "no" ? "Doesn't fit right now" : "Might not fit well") : item.brand || (item.lastWornAt ? lastWorn(item.lastWornAt) : titleCase(item.primaryColor));
+    item.leaving ? LEAVING[item.leaving].list : item.inWash ? t("In the wash") : item.leftOut ? (item.fit === "no" ? t("Doesn't fit right now") : t("Might not fit well")) : item.brand || (item.lastWornAt ? lastWorn(item.lastWornAt) : sentenceCase(colorWord(item.primaryColor)));
 
   async function flattenAll() {
     setStarting(true);
@@ -164,14 +166,14 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   async function readAll() {
     const result = await readPrints(unread);
     if (result?.error) fail(result.error);
-    else if (result) notify(result.found > 0 ? `Found words or a graphic on ${result.found} ${result.found === 1 ? "item" : "items"}` : "No words or graphics found");
+    else if (result) notify(result.found > 0 ? plural(result.found, "Found words or a graphic on {n} item", "Found words or a graphic on {n} items") : t("No words or graphics found"));
   }
 
   async function allClean() {
     try {
       put("items", await api.allClean());
       setWashing(false);
-      notify(inWash === 1 ? "Marked as clean" : `${inWash} items marked as clean`);
+      notify(inWash === 1 ? t("Marked as clean") : t("{inWash} items marked as clean", { inWash }));
     } catch (e) {
       fail(e);
     }
@@ -190,8 +192,8 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
 
   const special = (
     <>
-      {(inWash > 0 || washing) && <Pill selected={washing} onClick={() => rearrange(() => { setWashing(!washing); setMisfits(false); })}><WashingMachine className="size-4" aria-hidden />Wash {inWash}</Pill>}
-      {(leftOut > 0 || misfits) && <Pill selected={misfits} onClick={() => rearrange(() => { setMisfits(!misfits); setWashing(false); })}><Ruler className="size-4" aria-hidden />Doesn&apos;t fit {leftOut}</Pill>}
+      {(inWash > 0 || washing) && <Pill selected={washing} onClick={() => rearrange(() => { setWashing(!washing); setMisfits(false); })}><WashingMachine className="size-4" aria-hidden />{t("Wash {inWash}", { inWash })}</Pill>}
+      {(leftOut > 0 || misfits) && <Pill selected={misfits} onClick={() => rearrange(() => { setMisfits(!misfits); setWashing(false); })}><Ruler className="size-4" aria-hidden />{t("Doesn't fit {leftOut}", { leftOut })}</Pill>}
     </>
   );
 
@@ -200,46 +202,46 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
       <div className="-mt-1 mb-2 flex min-h-12 items-center gap-1">
         <span className="mr-auto min-w-0 text-muted" role="status">
           {flatten.running && flatten.status
-            ? flatten.status.message || `Smoothing ${Math.min(flatten.status.done + 1, flatten.status.total)} of ${flatten.status.total}`
-            : `${shown.length} ${shown.length === 1 ? "item" : "items"}`}
+            ? flatten.status.message || t("Smoothing {n} of {total}", { n: Math.min(flatten.status.done + 1, flatten.status.total), total: flatten.status.total })
+            : plural(shown.length, "{n} item", "{n} items")}
         </span>
-        {flatten.running && <Button variant="quiet" className="px-3.5" onClick={flatten.stop}>Stop</Button>}
-        {washing && inWash > 0 && <Button variant="quiet" className="px-3.5" onClick={() => void allClean()}>Mark all clean</Button>}
-        {filtered && <Button variant="quiet" className="px-3.5" onClick={() => rearrange(clearFilters)}>Clear</Button>}
+        {flatten.running && <Button variant="quiet" className="px-3.5" onClick={flatten.stop}>{t("Stop")}</Button>}
+        {washing && inWash > 0 && <Button variant="quiet" className="px-3.5" onClick={() => void allClean()}>{t("Mark all clean")}</Button>}
+        {filtered && <Button variant="quiet" className="px-3.5" onClick={() => rearrange(clearFilters)}>{t("Clear")}</Button>}
         {!flatten.running && unflattened.length > 0 && (
-          <Button variant="quiet" className="px-3.5" busy={starting} title="Straighten these photos and smooth out the creases" icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void flattenAll()}>
-            Smooth out {unflattened.length}
+          <Button variant="quiet" className="px-3.5" busy={starting} title={t("Straighten these photos and smooth out the creases")} icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void flattenAll()}>
+            {t("Smooth out {n}", { n: unflattened.length })}
           </Button>
         )}
-        <Button variant="quiet" className="px-3" aria-label={hangs ? "Show as tiles" : "Show on the rack"} title={hangs ? "Show as tiles" : "Show on the rack"} onClick={() => { keepOnRail(!hangs); setHangs(!hangs); }}>
+        <Button variant="quiet" className="px-3" aria-label={hangs ? t("Show as tiles") : t("Show on the rack")} title={hangs ? t("Show as tiles") : t("Show on the rack")} onClick={() => { keepOnRail(!hangs); setHangs(!hangs); }}>
           {hangs ? <LayoutGrid className="size-4.5" aria-hidden /> : <Shirt className="size-4.5" aria-hidden />}
         </Button>
         <Button variant="quiet" className="-mr-2 px-3.5" aria-expanded={filtersOpen} aria-controls="filters" icon={<SlidersHorizontal className="size-4" aria-hidden />} onClick={() => setFiltersOpen(!filtersOpen)}>
-          Find{picked > 0 ? ` (${picked})` : ""}
+          {picked > 0 ? t("Find ({n})", { n: picked }) : t("Find")}
         </Button>
       </div>
       <div id="filters" className={`mb-5 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-[minmax(0,2fr)_repeat(5,minmax(0,1fr))] ${filtersOpen ? "appear grid" : "hidden"}`}>
         <span className="relative col-span-2 sm:col-span-1">
           <Search className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input type="search" aria-label="Search your closet" placeholder="Name, brand or words on it" value={search} onChange={(e) => setSearch(e.target.value)} className={`${inputClass} pl-11`} />
+          <input type="search" aria-label={t("Search your closet")} placeholder={t("Name, brand or words on it")} value={search} onChange={(e) => setSearch(e.target.value)} className={`${inputClass} pl-11`} />
         </span>
-        <Select aria-label="Color" value={color} onChange={(e) => setColor(e.target.value)}>
-          <option value="">Color</option>
-          {colors.map((c) => <option key={c} value={c}>{titleCase(c)}</option>)}
+        <Select aria-label={t("Color")} value={color} onChange={(e) => setColor(e.target.value)}>
+          <option value="">{t("Color")}</option>
+          {colors.map((c) => <option key={c} value={c}>{sentenceCase(colorWord(c))}</option>)}
         </Select>
-        <Select aria-label="Brand" value={brand} onChange={(e) => setBrand(e.target.value)}>
-          <option value="">Brand</option>
+        <Select aria-label={t("Brand")} value={brand} onChange={(e) => setBrand(e.target.value)}>
+          <option value="">{t("Brand")}</option>
           {brands.map((b) => <option key={b} value={b}>{b}</option>)}
         </Select>
-        <Select aria-label="Season" value={season} onChange={(e) => setSeason(e.target.value as Season | "")}>
-          <option value="">Season</option>
-          {SEASONS.map((s) => <option key={s} value={s}>{titleCase(s)}</option>)}
+        <Select aria-label={t("Season")} value={season} onChange={(e) => setSeason(e.target.value as Season | "")}>
+          <option value="">{t("Season")}</option>
+          {SEASONS.map((s) => <option key={s} value={s}>{heading(s)}</option>)}
         </Select>
-        <Select aria-label="Warmth" value={warmth} onChange={(e) => setWarmth(e.target.value)}>
-          <option value="">Warmth</option>
-          {WARMTH.map((label, i) => <option key={label} value={i + 1}>{label}</option>)}
+        <Select aria-label={t("Warmth")} value={warmth} onChange={(e) => setWarmth(e.target.value)}>
+          <option value="">{t("Warmth")}</option>
+          {WARMTH.map((label, i) => <option key={label} value={i + 1}>{t(label)}</option>)}
         </Select>
-        {!hangs && <Select aria-label="Sort" className="col-span-2 sm:col-span-1" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+        {!hangs && <Select aria-label={t("Sort")} className="col-span-2 sm:col-span-1" value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
           {Object.entries(SORTS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </Select>}
       </div>
@@ -247,15 +249,15 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
         <div className="appear -mt-2 mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-3xl bg-panel py-2.5 pr-2.5 pl-5">
           <p role="status" className="min-w-48 flex-1 text-sm text-muted">
             {reading.running
-              ? `Reading ${reading.done + 1} of ${reading.total}`
-              : `${unread.length} ${unread.length === 1 ? "item hasn't" : "items haven't"} been checked for printed words yet, so searching for those words won't find everything.`}
+              ? t("Reading {n} of {total}", { n: reading.done + 1, total: reading.total })
+              : plural(unread.length, "{n} item hasn't been checked for printed words yet, so searching for those words won't find everything.", "{n} items haven't been checked for printed words yet, so searching for those words won't find everything.")}
           </p>
-          {reading.running ? <Button variant="quiet" onClick={stopReading}>Stop</Button> : <Button icon={<ScanText className="size-4" aria-hidden />} onClick={() => void readAll()}>Check them</Button>}
+          {reading.running ? <Button variant="quiet" onClick={stopReading}>{t("Stop")}</Button> : <Button icon={<ScanText className="size-4" aria-hidden />} onClick={() => void readAll()}>{t("Check them")}</Button>}
         </div>
       )}
       {(!hangs || shown.length === 0) && (
         <div className="mb-4"><Pills>
-          {!hangs && <Pill selected={category === null} onClick={() => rearrange(() => setCategory(null))}>All</Pill>}
+          {!hangs && <Pill selected={category === null} onClick={() => rearrange(() => setCategory(null))}>{t("All")}</Pill>}
           {!hangs && CATEGORIES.filter((c) => items.some((i) => i.category === c)).map((c) => (
             <Pill key={c} selected={category === c} onClick={() => rearrange(() => setCategory(category === c ? null : c))}>{CATEGORY_LABELS[c]}</Pill>
           ))}
@@ -264,17 +266,17 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
       )}
       {hidden > 0 && shown.length > 0 && (picked > 0 || search.trim() !== "") && (
         <p className="appear mb-4 text-sm text-muted">
-          {hidden === 1 ? "1 more match doesn't fit right now." : `${hidden} more matches don't fit right now.`}{" "}
-          <button type="button" className="min-h-11 font-semibold text-accent underline underline-offset-4" onClick={() => rearrange(() => setMisfits(true))}>Show {hidden === 1 ? "it" : "them"}</button>
+          {hidden === 1 ? t("1 more match doesn't fit right now.") : t("{hidden} more matches don't fit right now.", { hidden })}{" "}
+          <button type="button" className="min-h-11 font-semibold text-accent underline underline-offset-4" onClick={() => rearrange(() => setMisfits(true))}>{plural(hidden, "Show it", "Show them")}</button>
         </p>
       )}
       {shown.length === 0 && hidden > 0 ? (
-        <Empty title="Nothing here fits right now" text={`${hidden === 1 ? "1 item matches, but it's" : `${hidden} items match, but they're`} hidden because of the fit.`}>
-          <Button onClick={() => rearrange(() => setMisfits(true))}>Show {hidden === 1 ? "it" : "them"}</Button>
+        <Empty title={t("Nothing here fits right now")} text={plural(hidden, "{n} item matches, but it's hidden because of the fit.", "{n} items match, but they're hidden because of the fit.")}>
+          <Button onClick={() => rearrange(() => setMisfits(true))}>{plural(hidden, "Show it", "Show them")}</Button>
         </Empty>
       ) : shown.length === 0 ? (
-        <Empty title="No matches" text="Try fewer words, or remove a filter.">
-          <Button onClick={() => rearrange(clearFilters)}>Show everything</Button>
+        <Empty title={t("No matches")} text={t("Try fewer words, or remove a filter.")}>
+          <Button onClick={() => rearrange(clearFilters)}>{t("Show everything")}</Button>
         </Empty>
       ) : hangs ? (
         <SlidingCloset items={shown} start={start} onPlace={(item) => { setPlace(item.id); setCategory(null); }} note={note} atWork={atWork ?? null} arriving={arriving} ready={ready} pills={special} />
@@ -300,7 +302,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
                       )}
                       {atWork === item.id && (
                         <span className="absolute bottom-3 left-3 z-10 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-3 py-1.5 text-[0.8125rem] font-semibold text-[#5c1226]">
-                          <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> Smoothing
+                          <LoaderCircle className="size-3.5 animate-spin" aria-hidden /> {t("Smoothing")}
                         </span>
                       )}
                     </span>
@@ -335,18 +337,18 @@ function SavedLooks() {
   if (!data || !items) return <Loading error={error} />;
   if (data.length === 0 && stillNeeded(items).length > 0) {
     return (
-      <Empty title="No saved outfits yet" text="Add at least a top and a bottom, or a dress. Then you can make outfits and save the ones you like.">
-        <Link href="/scan" transitionTypes={["back"]} className={buttonClass("primary")}>Add clothes</Link>
+      <Empty title={t("No saved outfits yet")} text={t("Add at least a top and a bottom, or a dress. Then you can make outfits and save the ones you like.")}>
+        <Link href="/scan" transitionTypes={["back"]} className={buttonClass("primary")}>{t("Add clothes")}</Link>
       </Empty>
     );
   }
   const mix = (
     <Link href="/create" transitionTypes={["forward"]} className={buttonClass("primary", data.length ? "w-full sm:w-auto" : "")}>
-      <Dices className="size-5" aria-hidden /> Mix and match
+      <Dices className="size-5" aria-hidden /> {t("Mix and match")}
     </Link>
   );
   if (data.length === 0) {
-    return <Empty title="No saved outfits yet" text="Make one yourself, or tap the heart on an outfit you like.">{mix}</Empty>;
+    return <Empty title={t("No saved outfits yet")} text={t("Make one yourself, or tap the heart on an outfit you like.")}>{mix}</Empty>;
   }
   const later = data.filter((look) => look.items.some((item) => item.leftOut));
   const now = data.filter((look) => !later.includes(look));
@@ -361,8 +363,8 @@ function SavedLooks() {
       {grid(now)}
       {later.length > 0 && (
         <section className={now.length > 0 ? "mt-14" : ""}>
-          <h2 className="text-2xl font-medium">Outfits that don&apos;t fit right now</h2>
-          <p className="mt-1 mb-5 text-muted">Something in {later.length === 1 ? "this outfit" : "each of these outfits"} doesn&apos;t fit right now.</p>
+          <h2 className="text-2xl font-medium">{t("Outfits that don't fit right now")}</h2>
+          <p className="mt-1 mb-5 text-muted">{plural(later.length, "Something in this outfit doesn't fit right now.", "Something in each of these outfits doesn't fit right now.")}</p>
           {grid(later)}
         </section>
       )}

@@ -4,6 +4,7 @@ import { CircleArrowUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { NAME } from "@/lib/brand";
+import { t } from "@/lib/i18n";
 import { put, useStore } from "@/lib/store";
 import type { Update } from "@/lib/types";
 import { useToast } from "./toast";
@@ -64,18 +65,18 @@ export function UpdateCard({ canWait = false, className = "" }: { canWait?: bool
 
   const restarting = busy && silentSince !== null;
   return (
-    <section aria-label="Update" className={`rounded-[1.75rem] bg-accent-soft p-5 md:p-6 ${className}`}>
+    <section aria-label={t("Update")} className={`rounded-[1.75rem] bg-accent-soft p-5 md:p-6 ${className}`}>
       <div className="flex items-start gap-4">
         <CircleArrowUp className="mt-1 size-7 shrink-0 text-accent" strokeWidth={1.7} aria-hidden />
         <div className="min-w-0 flex-1">
-          <h2 className="text-2xl font-medium">{busy ? `Updating to ${NAME} ${target}` : `${NAME} ${target} is ready`}</h2>
+          <h2 className="text-2xl font-medium">{busy ? t("Updating to {NAME} {target}", { NAME, target }) : t("{NAME} {target} is ready", { NAME, target })}</h2>
           {busy ? (
             <>
-              <div role="progressbar" aria-label="Update" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(update.progress * 100)} className="mt-4 h-1.5 overflow-hidden rounded-full bg-accent/15">
+              <div role="progressbar" aria-label={t("Update")} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(update.progress * 100)} className="mt-4 h-1.5 overflow-hidden rounded-full bg-accent/15">
                 <div className="h-full rounded-full bg-accent transition-[width] duration-700" style={{ width: `${restarting ? 100 : Math.max(3, update.progress * 100)}%` }} />
               </div>
               <p role="status" className="mt-3">
-                {!restarting ? `${update.message}. You can keep using ${NAME}.` : Date.now() - silentSince < PATIENCE ? `Restarting ${NAME}. This page will reload on its own.` : `This is taking longer than usual. On the computer, open ${NAME} ${mac ? "from Applications" : "with the hanger icon on the desktop"}.`}
+                {!restarting ? t("{message}. You can keep using {NAME}.", { message: update.message, NAME }) : Date.now() - silentSince < PATIENCE ? t("Restarting {NAME}. This page will reload on its own.", { NAME }) : mac ? t("This is taking longer than usual. On the computer, open {NAME} from Applications.", { NAME }) : t("This is taking longer than usual. On the computer, open {NAME} with the hanger icon on the desktop.", { NAME })}
               </p>
             </>
           ) : (
@@ -83,10 +84,10 @@ export function UpdateCard({ canWait = false, className = "" }: { canWait?: bool
               {update.phase === "failed" ? <p role="alert" className="mt-1">{update.message}</p> : update.changes.length > 0 ? (
                 <ul className="mt-2 list-disc space-y-1 pl-5">{update.changes.slice(0, 4).map((change) => <li key={change}>{change}</li>)}</ul>
               ) : null}
-              {update.setupFile && <p className="mt-3">This update needs the setup file. Download it on the computer and open it{mac && `, then drag ${NAME} to Applications`}. You&apos;ll keep your clothes and settings.</p>}
+              {update.setupFile && <p className="mt-3">{mac ? t("This update needs the setup file. Download it on the computer and open it, then drag {NAME} to Applications. You'll keep your clothes and settings.", { NAME }) : t("This update needs the setup file. Download it on the computer and open it. You'll keep your clothes and settings.")}</p>}
               <div className="mt-4 flex flex-wrap gap-2.5">
-                {update.setupFile ? <a href={update.setupFile} className={buttonClass("primary")}>Download it</a> : <Button variant="primary" busy={starting} onClick={() => void start()}>{update.phase === "failed" ? "Try again" : "Update now"}</Button>}
-                {canWait && <Button variant="quiet" onClick={putOff}>Later</Button>}
+                {update.setupFile ? <a href={update.setupFile} className={buttonClass("primary")}>{t("Download it")}</a> : <Button variant="primary" busy={starting} onClick={() => void start()}>{update.phase === "failed" ? t("Try again") : t("Update now")}</Button>}
+                {canWait && <Button variant="quiet" onClick={putOff}>{t("Later")}</Button>}
               </div>
             </>
           )}
@@ -108,7 +109,7 @@ export function LookForUpdate() {
     try {
       const next = await api.update(true);
       put("update", next);
-      notify(next.newest ? `${NAME} ${next.newest} is ready` : "You have the newest version");
+      notify(next.newest ? t("{NAME} {newest} is ready", { NAME, newest: next.newest }) : t("You have the newest version"));
       if (next.newest) window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
       fail(e);
@@ -116,5 +117,5 @@ export function LookForUpdate() {
       setLooking(false);
     }
   }
-  return <Button variant="quiet" busy={looking} onClick={() => void look()}>Check for updates</Button>;
+  return <Button variant="quiet" busy={looking} onClick={() => void look()}>{t("Check for updates")}</Button>;
 }

@@ -1,9 +1,11 @@
 import { fullName } from "@/components/garment";
 import { CONDITIONS, flawText, LEAVING, openFlaws } from "./condition";
-import { dayKey, listed, sentenceCase } from "./format";
+import { dayKey, heading, listed, sentenceCase } from "./format";
+import { t } from "./i18n";
 import { CATEGORY_LABELS, currencyCode } from "./looks";
 import { CATEGORIES, SEASONS, WARMTH, type Item } from "./types";
 import { valueOf } from "./value";
+import { colorWord, garment, word } from "./words";
 
 /** The clothes as an Excel file, which Excel, Numbers and Google Sheets all open. It's a zip with a few XML files in it. */
 
@@ -26,32 +28,32 @@ function columns(): Column[] {
     return value && value.by !== "you" ? value : null;
   };
   return [
-    { title: "Item", width: 32, of: fullName },
-    { title: "Category", width: 13, of: (item) => CATEGORY_LABELS[item.category] },
-    { title: "Type", width: 20, of: (item) => sentenceCase(item.subCategory) },
-    { title: "Color", width: 13, of: (item) => sentenceCase(item.primaryColor) },
-    { title: "Other colors", width: 18, of: (item) => sentenceCase(listed(item.secondaryColors)) },
-    { title: "Brand", width: 18, of: (item) => item.brand },
-    { title: "Size", width: 10, of: (item) => item.size },
-    { title: "Material", width: 14, of: (item) => sentenceCase(item.material) },
-    { title: amount("Paid"), width: 13, format: "money", of: (item) => item.price || null },
-    { title: amount("Worth today"), width: 18, format: "money", of: (item) => item.worth || null },
-    { title: amount("Estimate, low"), width: 19, format: "money", of: (item) => guess(item)?.low ?? null },
-    { title: amount("Estimate, high"), width: 19, format: "money", of: (item) => guess(item)?.high ?? null },
-    { title: "Gift", width: 8, of: (item) => (item.isGift ? "Yes" : "") },
-    { title: "Gift from", width: 16, of: (item) => (item.isGift ? item.giftFrom : "") },
-    { title: "Times worn", width: 13, format: "count", of: (item) => item.wearCount },
-    { title: "Last worn", width: 13, format: "date", of: (item) => (item.lastWornAt ? new Date(item.lastWornAt) : null) },
-    { title: "Added", width: 13, format: "date", of: (item) => new Date(item.createdAt) },
-    { title: "Season", width: 20, of: (item) => (item.season.length === SEASONS.length ? "All year" : sentenceCase(listed(item.season))) },
-    { title: "Warmth", width: 12, of: (item) => WARMTH[item.warmthScore - 1] ?? "" },
-    { title: "Wear it for", width: 14, of: (item) => sentenceCase(item.formality) },
-    { title: "Words on it", width: 24, of: (item) => item.printText },
-    { title: "Picture on it", width: 28, of: (item) => item.printAbout },
-    { title: "Condition", width: 12, of: (item) => (item.condition ? CONDITIONS[item.condition] : "") },
-    { title: "Stains and damage", width: 36, of: (item) => openFlaws(item).map(flawText).join("; ") },
-    { title: "Clear-out", width: 12, of: (item) => (item.leaving ? LEAVING[item.leaving].list : "") },
-    { title: "Notes", width: 60, of: (item) => item.notes },
+    { title: t("Item"), width: 32, of: fullName },
+    { title: t("Category"), width: 13, of: (item) => CATEGORY_LABELS[item.category] },
+    { title: t("Type"), width: 20, of: (item) => sentenceCase(garment(item.subCategory)) },
+    { title: t("Color"), width: 13, of: (item) => sentenceCase(colorWord(item.primaryColor)) },
+    { title: t("Other colors"), width: 18, of: (item) => sentenceCase(listed(item.secondaryColors.map(colorWord))) },
+    { title: t("Brand"), width: 18, of: (item) => item.brand },
+    { title: t("Size"), width: 10, of: (item) => item.size },
+    { title: t("Material"), width: 14, of: (item) => heading(item.material) },
+    { title: amount(t("Paid")), width: 13, format: "money", of: (item) => item.price || null },
+    { title: amount(t("Worth today")), width: 18, format: "money", of: (item) => item.worth || null },
+    { title: amount(t("Estimate, low")), width: 19, format: "money", of: (item) => guess(item)?.low ?? null },
+    { title: amount(t("Estimate, high")), width: 19, format: "money", of: (item) => guess(item)?.high ?? null },
+    { title: t("Gift"), width: 8, of: (item) => (item.isGift ? t("Yes") : "") },
+    { title: t("Gift from"), width: 16, of: (item) => (item.isGift ? item.giftFrom : "") },
+    { title: t("Times worn"), width: 13, format: "count", of: (item) => item.wearCount },
+    { title: t("Last worn"), width: 13, format: "date", of: (item) => (item.lastWornAt ? new Date(item.lastWornAt) : null) },
+    { title: t("Added"), width: 13, format: "date", of: (item) => new Date(item.createdAt) },
+    { title: t("Season"), width: 20, of: (item) => (item.season.length === SEASONS.length ? t("All year") : sentenceCase(listed(item.season.map(word)))) },
+    { title: t("Warmth"), width: 12, of: (item) => t(WARMTH[item.warmthScore - 1] ?? "") },
+    { title: t("Wear it for"), width: 14, of: (item) => heading(item.formality) },
+    { title: t("Words on it"), width: 24, of: (item) => item.printText },
+    { title: t("Picture on it"), width: 28, of: (item) => item.printAbout },
+    { title: t("Condition"), width: 12, of: (item) => (item.condition ? CONDITIONS[item.condition] : "") },
+    { title: t("Stains and damage"), width: 36, of: (item) => openFlaws(item).map(flawText).join("; ") },
+    { title: t("Clear-out"), width: 12, of: (item) => (item.leaving ? LEAVING[item.leaving].list : "") },
+    { title: t("Notes"), width: 60, of: (item) => item.notes },
   ];
 }
 
@@ -107,7 +109,7 @@ function parts(items: Item[]): Record<string, string> {
       `<Override PartName="/xl/workbook.xml" ContentType="${KIND}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${KIND}.worksheet+xml"/>` +
       `<Override PartName="/xl/styles.xml" ContentType="${KIND}.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="${KIND}.sharedStrings+xml"/></Types>`,
     "_rels/.rels": `${XML}<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${OFFICE}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    "xl/workbook.xml": `${XML}<workbook xmlns="${MAIN}" xmlns:r="${OFFICE}"><sheets><sheet name="Closet" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    "xl/workbook.xml": `${XML}<workbook xmlns="${MAIN}" xmlns:r="${OFFICE}"><sheets><sheet name="${t("Closet")}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
     "xl/_rels/workbook.xml.rels":
       `${XML}<Relationships xmlns="${PACKAGE}/relationships"><Relationship Id="rId1" Type="${OFFICE}/worksheet" Target="worksheets/sheet1.xml"/>` +
       `<Relationship Id="rId2" Type="${OFFICE}/styles" Target="styles.xml"/><Relationship Id="rId3" Type="${OFFICE}/sharedStrings" Target="sharedStrings.xml"/></Relationships>`,
@@ -161,6 +163,6 @@ function zip(files: Record<string, string>): BlobPart[] {
 
 /** Everything in a closet, one item in each row. `whose` is for when several people use the app. */
 export function closetSpreadsheet(items: Item[], whose = ""): File {
-  const name = ["Hemline closet", whose.replace(/[^\p{L}\p{N} -]/gu, "").trim(), dayKey(new Date())].filter(Boolean).join(" ");
+  const name = [t("Hemline closet"), whose.replace(/[^\p{L}\p{N} -]/gu, "").trim(), dayKey(new Date())].filter(Boolean).join(" ");
   return new File(zip(parts(items)), `${name}.xlsx`, { type: `${KIND}.sheet` });
 }

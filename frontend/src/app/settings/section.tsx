@@ -8,6 +8,7 @@ import { useToast } from "@/components/toast";
 import { BackButton, Loading } from "@/components/ui";
 import { api } from "@/lib/api";
 import { cameFrom, visit } from "@/lib/came-from";
+import { t } from "@/lib/i18n";
 import { put, refresh, useStore } from "@/lib/store";
 import type { Settings, SettingsPatch } from "@/lib/types";
 
@@ -31,7 +32,7 @@ export function WayBack({ className = "" }: { className?: string }) {
   if (from) return <BackButton label={from} className={look} onClick={() => startTransition(() => { addTransitionType("back"); router.back(); })} />;
   return (
     <Link href="/settings" transitionTypes={["back"]} className={`-ml-2 inline-flex min-h-11 items-center gap-1 pr-3 font-semibold text-accent ${look}`}>
-      <ChevronLeft className="size-5" aria-hidden /> You
+      <ChevronLeft className="size-5" aria-hidden /> {t("You")}
     </Link>
   );
 }

@@ -4,6 +4,7 @@ import { Camera, ChevronLeft, Compass, Shirt } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { api } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { refresh, useStore } from "@/lib/store";
 import type { Person, Session, Taste } from "@/lib/types";
 import { BasicTile } from "./basic-tile";
@@ -83,14 +84,14 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
         })
       : next();
 
-  const skip = <Button variant="quiet" className="min-w-0 grow" onClick={next}>Skip for now</Button>;
+  const skip = <Button variant="quiet" className="min-w-0 grow" onClick={next}>{t("Skip for now")}</Button>;
 
   return (
     <div className="mx-auto flex min-h-svh w-full max-w-xl flex-col px-6 pt-[calc(0.75rem+env(safe-area-inset-top))] pb-[max(1.25rem,calc(env(safe-area-inset-bottom)+0.5rem))]">
       {at === 0 && <div className="flex min-h-11 items-center"><Logo className="text-xl" /></div>}
       <div className={`min-h-11 items-center ${at === 0 ? "hidden" : "flex"}`}>
-        <button type="button" aria-label="Back" onClick={() => undo.current?.() || setAt(at - 1)} className="-ml-2.5 flex size-11 items-center justify-center rounded-full text-accent"><ChevronLeft className="size-6" aria-hidden /></button>
-        <div role="img" aria-label={`Step ${at} of ${all.length - 1}`} className="mx-auto flex gap-2 pr-8">
+        <button type="button" aria-label={t("Back")} onClick={() => undo.current?.() || setAt(at - 1)} className="-ml-2.5 flex size-11 items-center justify-center rounded-full text-accent"><ChevronLeft className="size-6" aria-hidden /></button>
+        <div role="img" aria-label={t("Step {at} of {total}", { at, total: all.length - 1 })} className="mx-auto flex gap-2 pr-8">
           {all.slice(1).map((name, n) => <span key={name} className={`h-1.5 rounded-full transition-all duration-500 ${n + 1 === at ? "w-9 bg-accent" : n + 1 < at ? "w-5 bg-accent/45" : "w-5 bg-line"}`} />)}
         </div>
       </div>
@@ -98,22 +99,22 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
         {step === "hello" && (
           <form onSubmit={start} className="flex flex-1 flex-col justify-center">
             <Rack />
-            <h1 className="mt-8 text-5xl leading-[1.02] font-medium text-balance sm:text-6xl max-sm:short:mt-4 max-sm:short:text-4xl">{unnamed ? "Know what to wear every day" : `Hi ${person.name}, this is your closet`}</h1>
-            <p className="mt-4 text-lg leading-snug text-muted max-sm:short:mt-2.5 max-sm:short:text-base">Keep track of your clothes and get outfit ideas for the weather and your style. Setup takes a couple of minutes.</p>
+            <h1 className="mt-8 text-5xl leading-[1.02] font-medium text-balance sm:text-6xl max-sm:short:mt-4 max-sm:short:text-4xl">{unnamed ? t("Know what to wear every day") : t("Hi {name}, this is your closet", { name: person.name })}</h1>
+            <p className="mt-4 text-lg leading-snug text-muted max-sm:short:mt-2.5 max-sm:short:text-base">{t("Keep track of your clothes and get outfit ideas for the weather and your style. Setup takes a couple of minutes.")}</p>
             {unnamed && (
               <label className="mt-6 block max-sm:short:mt-4">
-                <span className="mb-1.5 block font-medium">What should we call you?</span>
-                <input className={inputClass} value={name} maxLength={40} autoComplete="given-name" placeholder="Your first name" onChange={(e) => setName(e.target.value)} />
+                <span className="mb-1.5 block font-medium">{t("What should we call you?")}</span>
+                <input className={inputClass} value={name} maxLength={40} autoComplete="given-name" placeholder={t("Your first name")} onChange={(e) => setName(e.target.value)} />
               </label>
             )}
-            <Button type="submit" variant="primary" className="mt-6 w-full max-sm:short:mt-4" busy={busy} disabled={unnamed && !name.trim()}>Get started</Button>
+            <Button type="submit" variant="primary" className="mt-6 w-full max-sm:short:mt-4" busy={busy} disabled={unnamed && !name.trim()}>{t("Get started")}</Button>
           </form>
         )}
-        {step === "style" && <StylePicker taste={taste} undo={undo} doneLabel="Next" busy={busy} onDone={(picked) => void learn(picked)} onQuit={(picked) => void learn(picked)} />}
+        {step === "style" && <StylePicker taste={taste} undo={undo} doneLabel={t("Next")} busy={busy} onDone={(picked) => void learn(picked)} onQuit={(picked) => void learn(picked)} />}
         {step === "city" && (
-          <Page title="Where do you live?" text="This is only used to check the weather, so your outfits match it." actions={skip}>
+          <Page title={t("Where do you live?")} text={t("This is only used to check the weather, so your outfits match it.")} actions={skip}>
             <PlaceSearch
-              label="City or ZIP code"
+              label={t("City or ZIP code")}
               onChoose={async (place) => {
                 try {
                   await api.updateSettings({ weatherLat: place.lat, weatherLon: place.lon, weatherLocationName: place.name });
@@ -129,7 +130,7 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
           </Page>
         )}
         {step === "ai" && (
-          <Page title="Let AI fill in the details" text="This is optional. Google's free AI can fill in the type, color, brand and size from your photos." actions={skip}>
+          <Page title={t("Let AI fill in the details")} text={t("This is optional. Google's free AI can fill in the type, color, brand and size from your photos.")} actions={skip}>
             <GeminiKey
               onConnected={() => {
                 for (const key of ["status", "settings"] as const) void refresh(key);
@@ -140,11 +141,11 @@ export function Welcome({ person, alone, onDone }: { person: Person; alone: bool
           </Page>
         )}
         {step === "clothes" && (
-          <Page title={items && items.length > 0 ? "You're all set" : "Now add your clothes"} text={items && items.length > 0 ? "Your closet is ready. Add more whenever you like." : "Start with what you wore this week. Five or six items is plenty."} actions={<Button variant={items && items.length > 0 ? "primary" : "quiet"} className="w-full" busy={busy} onClick={() => void finish("/")}>{items && items.length > 0 ? "Open my closet" : "Look around first"}</Button>}>
+          <Page title={items && items.length > 0 ? t("You're all set") : t("Now add your clothes")} text={items && items.length > 0 ? t("Your closet is ready. Add more whenever you like.") : t("Start with what you wore this week. Five or six items is plenty.")} actions={<Button variant={items && items.length > 0 ? "primary" : "quiet"} className="w-full" busy={busy} onClick={() => void finish("/")}>{items && items.length > 0 ? t("Open my closet") : t("Look around first")}</Button>}>
             <div className="grid gap-3">
-              <Choice icon={<Camera className="size-7" strokeWidth={1.7} aria-hidden />} title="Take photos" text="Lay an item flat and Hemline removes the background." disabled={busy} onClick={() => void finish("/scan")} />
-              <Choice icon={<Shirt className="size-7" strokeWidth={1.7} aria-hidden />} title="Start with basics" text="Tap the clothes you own. No photos needed." disabled={busy} onClick={() => void finish("/scan#basics")} />
-              <Choice icon={<Compass className="size-7" strokeWidth={1.7} aria-hidden />} title="See how it works" text="Take a one-minute tour first." disabled={busy} onClick={() => void finish("/settings/tour")} />
+              <Choice icon={<Camera className="size-7" strokeWidth={1.7} aria-hidden />} title={t("Take photos")} text={t("Lay an item flat and Hemline removes the background.")} disabled={busy} onClick={() => void finish("/scan")} />
+              <Choice icon={<Shirt className="size-7" strokeWidth={1.7} aria-hidden />} title={t("Start with basics")} text={t("Tap the clothes you own. No photos needed.")} disabled={busy} onClick={() => void finish("/scan#basics")} />
+              <Choice icon={<Compass className="size-7" strokeWidth={1.7} aria-hidden />} title={t("See how it works")} text={t("Take a one-minute tour first.")} disabled={busy} onClick={() => void finish("/settings/tour")} />
             </div>
           </Page>
         )}

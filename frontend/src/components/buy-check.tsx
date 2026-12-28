@@ -5,9 +5,11 @@ import { startTransition, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { KINDS } from "@/lib/clothes";
 import { sentenceCase } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { CATEGORY_LABELS } from "@/lib/looks";
 import { useStore } from "@/lib/store";
 import { CATEGORIES, type BuyOpinion, type Draft, type Item, type Wanted } from "@/lib/types";
+import { garment } from "@/lib/words";
 import { useCamera } from "./camera";
 import { cloth, fullName, Garment } from "./garment";
 import { Swatches } from "./swatches";
@@ -15,7 +17,7 @@ import { useToast } from "./toast";
 import { Button, Pill, Sheet } from "./ui";
 
 const NOTHING: Wanted = { category: "top", subCategory: "", primaryColor: "", warmthScore: 3, formality: "casual", printText: "", secondaryColors: [] };
-const VERDICTS = { buy: { icon: ThumbsUp, look: "bg-good-soft text-good" }, maybe: { icon: CircleHelp, look: "bg-tile text-muted" }, skip: { icon: ThumbsDown, look: "bg-warn-soft text-warn" } } as const;
+const VERDICTS = { buy: { icon: ThumbsUp, get look() { return t("bg-good-soft text-good"); } }, maybe: { icon: CircleHelp, get look() { return t("bg-tile text-muted"); } }, skip: { icon: ThumbsDown, get look() { return t("bg-warn-soft text-warn"); } } } as const;
 const EDGE = "-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0";
 
 /** Tells whether something in a store is worth buying, as soon as it knows what it is and its color. */
@@ -55,7 +57,7 @@ export function BuyCheck({ onClose }: { onClose: () => void }) {
       draft = plain;
       if (status?.aiReady) draft = await api.tagDraft(plain.id).catch(() => plain);
       const seen = draft.tags ?? draft.guess;
-      if (!seen) throw new Error("Hemline couldn't tell what this is. Choose it below.");
+      if (!seen) throw new Error(t("Hemline couldn't tell what this is. Choose it below."));
       setWanted({ category: seen.category, subCategory: seen.subCategory.toLowerCase(), primaryColor: seen.primaryColor.toLowerCase(), warmthScore: seen.warmthScore, formality: seen.formality, printText: seen.printText, secondaryColors: draft.tags?.secondaryColors ?? [] }); // without an AI helper they are only a guess
     } catch (error) {
       fail(error);
@@ -67,12 +69,12 @@ export function BuyCheck({ onClose }: { onClose: () => void }) {
   const camera = useCamera({ onPhoto: (photo) => void read(photo) });
 
   return (
-    <Sheet title="Should you buy it?" onClose={onClose}>
-      <p className="text-muted">Take a photo in the store or choose what it is, and see how it works with your clothes.</p>
-      <Button className="mt-4 w-full" busy={reading} icon={<Camera className="size-4" aria-hidden />} onClick={camera.open}>{reading ? "Looking at your photo" : "Use a photo"}</Button>
+    <Sheet title={t("Should you buy it?")} onClose={onClose}>
+      <p className="text-muted">{t("Take a photo in the store or choose what it is, and see how it works with your clothes.")}</p>
+      <Button className="mt-4 w-full" busy={reading} icon={<Camera className="size-4" aria-hidden />} onClick={camera.open}>{reading ? t("Looking at your photo") : t("Use a photo")}</Button>
       {camera.screens}
       <fieldset className="mt-6">
-        <legend className="mb-2 text-sm font-medium">What is it?</legend>
+        <legend className="mb-2 text-sm font-medium">{t("What is it?")}</legend>
         <div className={EDGE}>
           {CATEGORIES.filter((category) => category !== "pajamas").map((category) => (
             <Pill key={category} selected={category === wanted.category} onClick={() => category !== wanted.category && setWanted({ ...NOTHING, category, primaryColor: wanted.primaryColor })}>{CATEGORY_LABELS[category]}</Pill>
@@ -83,18 +85,18 @@ export function BuyCheck({ onClose }: { onClose: () => void }) {
             const on = kind.name === wanted.subCategory;
             return (
               <button key={kind.name} type="button" aria-pressed={on} onClick={() => setWanted({ ...wanted, subCategory: kind.name, warmthScore: kind.warmth, formality: kind.formality, printText: "", secondaryColors: [] })} className={`min-h-11 rounded-full border px-3.5 text-sm font-medium transition active:scale-95 ${on ? "border-accent bg-accent-soft text-accent" : "border-line text-muted hover:text-ink"}`}>
-                {sentenceCase(kind.name)}
+                {sentenceCase(garment(kind.name))}
               </button>
             );
           })}
         </div>
       </fieldset>
       <div className="mt-5">
-        <p className="mb-2 text-sm font-medium">What color?</p>
-        <Swatches label="Color" value={wanted.primaryColor} onChange={(primaryColor) => setWanted({ ...wanted, primaryColor, secondaryColors: [] })} />
+        <p className="mb-2 text-sm font-medium">{t("What color?")}</p>
+        <Swatches label={t("Color")} value={wanted.primaryColor} onChange={(primaryColor) => setWanted({ ...wanted, primaryColor, secondaryColors: [] })} />
       </div>
       <div ref={answer} role="status" className="mt-5 min-h-24 scroll-mb-6">
-        {opinion ? <Answer opinion={opinion} /> : <p className="text-muted">{ready ? "" : `Choose ${wanted.subCategory ? "its color" : wanted.primaryColor ? "what it is" : "what it is and its color"} to see the answer.`}</p>}
+        {opinion ? <Answer opinion={opinion} /> : <p className="text-muted">{ready ? "" : wanted.subCategory ? t("Choose its color to see the answer.") : wanted.primaryColor ? t("Choose what it is to see the answer.") : t("Choose what it is and its color to see the answer.")}</p>}
       </div>
     </Sheet>
   );
@@ -111,8 +113,8 @@ function Answer({ opinion: { verdict, title, text, alike, goesWith } }: { opinio
           <p className="mt-1 text-sm text-muted">{text}</p>
         </div>
       </div>
-      {alike.length > 0 && <Thumbs title="You already own" items={alike} />}
-      {goesWith.length > 0 && <Thumbs title="Goes well with" items={goesWith} />}
+      {alike.length > 0 && <Thumbs title={t("You already own")} items={alike} />}
+      {goesWith.length > 0 && <Thumbs title={t("Goes well with")} items={goesWith} />}
     </div>
   );
 }

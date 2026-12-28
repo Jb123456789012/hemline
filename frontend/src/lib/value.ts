@@ -1,6 +1,7 @@
 import { currencyCode, money } from "./looks";
 import { materialOf, type Material } from "./material";
 import type { Item } from "./types";
+import { t } from "./i18n";
 
 export interface Value {
   low: number;
@@ -76,7 +77,7 @@ export const hasAiEstimate = (item: Item) => item.estimateHigh > 0 && item.estim
 export const middle = (value: Value | null) => (value ? (value.low + value.high) / 2 : 0);
 
 /** "$20 to $35", or one amount when both ends are the same. */
-export const range = ({ low, high }: Pick<Value, "low" | "high">) => (low === high ? money(low) : `${money(low)} to ${money(high)}`);
+export const range = ({ low, high }: Pick<Value, "low" | "high">) => (low === high ? money(low) : t("{low} to {high}", { low: money(low), high: money(high) }));
 
 /** Everything together. The ends of a sum are nearer to its middle than those of one item, but this stays on the safe side. */
 export function total(items: Item[]): { low: number; high: number; count: number } {

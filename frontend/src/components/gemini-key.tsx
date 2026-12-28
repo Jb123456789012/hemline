@@ -3,6 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { api, errorText } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import type { Settings } from "@/lib/types";
 import { Button, buttonClass, inputClass, Notice } from "./ui";
 
@@ -39,19 +40,19 @@ export function GeminiKey({ onConnected }: { onConnected: (settings: Settings) =
   return (
     <form onSubmit={(event) => void connect(event)}>
       <ol className="space-y-6">
-        <Step n={1} title="Open Google AI Studio">
-          <p className="text-muted">Sign in with any Google account. It&apos;s free, and you don&apos;t need a credit card.</p>
+        <Step n={1} title={t("Open Google AI Studio")}>
+          <p className="text-muted">{t("Sign in with any Google account. It's free, and you don't need a credit card.")}</p>
           <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer" className={buttonClass("secondary", "mt-3")}>
-            Open AI Studio <ExternalLink className="size-4" aria-hidden />
+            {t("Open AI Studio")} <ExternalLink className="size-4" aria-hidden />
           </a>
         </Step>
-        <Step n={2} title="Create a key and copy it">
-          <p className="text-muted">Press Create API key. A key is a long code that lets Hemline use Google&apos;s AI.</p>
+        <Step n={2} title={t("Create a key and copy it")}>
+          <p className="text-muted">{t("Press Create API key. A key is a long code that lets Hemline use Google's AI.")}</p>
         </Step>
-        <Step n={3} title="Paste it here">
+        <Step n={3} title={t("Paste it here")}>
           <div className="mt-2 flex flex-col gap-2.5 sm:flex-row">
-            <input type="password" aria-label="Gemini API key" autoComplete="off" spellCheck={false} className={inputClass} value={key} placeholder="Paste the key" onChange={(e) => setKey(e.target.value)} />
-            <Button type="submit" variant="primary" busy={busy} disabled={!key.trim()}>{busy ? "Checking" : "Connect"}</Button>
+            <input type="password" aria-label={t("Gemini API key")} autoComplete="off" spellCheck={false} className={inputClass} value={key} placeholder={t("Paste the key")} onChange={(e) => setKey(e.target.value)} />
+            <Button type="submit" variant="primary" busy={busy} disabled={!key.trim()}>{busy ? t("Checking") : t("Connect")}</Button>
           </div>
         </Step>
       </ol>
@@ -63,7 +64,7 @@ export function GeminiKey({ onConnected }: { onConnected: (settings: Settings) =
 export function AiPrivacy() {
   return (
     <p className="mt-7 max-w-prose text-sm text-muted">
-      Hemline sends pictures of your clothes, your list of clothes, your style and any plans you type to the AI you connect. On a free plan, that company may use them to improve its products. Photos of you are never sent to it.
+      {t("Hemline sends pictures of your clothes, your list of clothes, your style and any plans you type to the AI you connect. On a free plan, that company may use them to improve its products. Photos of you are never sent to it.")}
     </p>
   );
 }

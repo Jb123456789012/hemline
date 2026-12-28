@@ -2,6 +2,7 @@
 
 import { FileSpreadsheet } from "lucide-react";
 import { useState } from "react";
+import { t } from "@/lib/i18n";
 import { saveFile, shareFile } from "@/lib/share";
 import { closetSpreadsheet } from "@/lib/spreadsheet";
 import { useStore } from "@/lib/store";
@@ -21,8 +22,8 @@ function useSpreadsheet() {
     setBusy(true);
     try {
       const file = closetSpreadsheet(items, session && session.people.length > 1 ? session.person?.name : "");
-      const result = window.matchMedia("(pointer: coarse)").matches ? await shareFile(file, "My closet") : saveFile(file);
-      if (result === "saved") notify("Spreadsheet saved to your downloads");
+      const result = window.matchMedia("(pointer: coarse)").matches ? await shareFile(file, t("My closet")) : saveFile(file);
+      if (result === "saved") notify(t("Spreadsheet saved to your downloads"));
     } catch (error) {
       fail(error);
     } finally {
@@ -35,11 +36,11 @@ function useSpreadsheet() {
 export function SpreadsheetRow() {
   const { ready, busy, save } = useSpreadsheet();
   if (!ready) return null;
-  return <Row icon={FileSpreadsheet} title="Closet spreadsheet" detail="A list of your clothes for Excel, Numbers or Google Sheets" busy={busy} onClick={() => void save()} />;
+  return <Row icon={FileSpreadsheet} title={t("Closet spreadsheet")} detail={t("A list of your clothes for Excel, Numbers or Google Sheets")} busy={busy} onClick={() => void save()} />;
 }
 
 export function SpreadsheetButton({ className = "" }: { className?: string }) {
   const { ready, busy, save } = useSpreadsheet();
   if (!ready) return null;
-  return <Button className={className} busy={busy} icon={<FileSpreadsheet className="size-4" aria-hidden />} onClick={() => void save()}>Get a spreadsheet</Button>;
+  return <Button className={className} busy={busy} icon={<FileSpreadsheet className="size-4" aria-hidden />} onClick={() => void save()}>{t("Get a spreadsheet")}</Button>;
 }

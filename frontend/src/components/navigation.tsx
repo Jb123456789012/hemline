@@ -7,13 +7,14 @@ import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { Logo } from "@/components/brand";
 import { PersonButton } from "@/components/wardrobe-gate";
 import { visit } from "@/lib/came-from";
+import { t } from "@/lib/i18n";
 
 const LINKS = [
-  { href: "/", label: "Today", icon: Sparkles },
-  { href: "/plan", label: "Plan", icon: CalendarDays },
-  { href: "/scan", label: "Add", icon: CirclePlus },
-  { href: "/closet", label: "Closet", icon: Shirt },
-  { href: "/settings", label: "You", icon: CircleUserRound },
+  { href: "/", get label() { return t("Today"); }, icon: Sparkles },
+  { href: "/plan", get label() { return t("Plan"); }, icon: CalendarDays },
+  { href: "/scan", get label() { return t("Add"); }, icon: CirclePlus },
+  { href: "/closet", get label() { return t("Closet"); }, icon: Shirt },
+  { href: "/settings", get label() { return t("You"); }, icon: CircleUserRound },
 ] as const;
 
 /** The tab a page belongs to, or -1. A page inside one, such as /settings/weather, keeps its tab lit. */
@@ -67,7 +68,7 @@ export function Navigation() {
           <Logo />
         </Link>
         <div className="pointer-events-auto mx-auto flex w-full max-w-md items-center md:mx-0 md:w-auto md:max-w-none md:gap-3">
-          <nav aria-label="Main" className="relative grid w-full grid-cols-5 rounded-full bg-bar p-1.5 shadow-[0_0.75rem_2rem_rgb(38_13_19/0.3)] md:w-[34rem] md:shadow-none">
+          <nav aria-label={t("Main")} className="relative grid w-full grid-cols-5 rounded-full bg-bar p-1.5 shadow-[0_0.75rem_2rem_rgb(38_13_19/0.3)] md:w-[34rem] md:shadow-none">
             {here >= 0 && (
               <span
                 aria-hidden

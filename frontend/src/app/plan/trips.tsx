@@ -11,6 +11,7 @@ import { Button, buttonClass, Field, IconButton, inputClass, Loading, Notice, Sh
 import { WeatherIcon } from "@/components/weather-icon";
 import { api, errorText } from "@/lib/api";
 import { addDays, dateRange, dayKey, daysUntil, fromKey, shortDate } from "@/lib/format";
+import { locale, t } from "@/lib/i18n";
 import { stillNeeded } from "@/lib/looks";
 import { put, reload, useStore } from "@/lib/store";
 import type { DayWeather, Extra, Item, Place, Trip } from "@/lib/types";
@@ -19,9 +20,9 @@ const city = (trip: Trip) => trip.place.split(",")[0] ?? trip.place;
 
 function countdown(trip: Trip): string {
   const days = daysUntil(trip.startDay);
-  if (daysUntil(trip.endDay) < 0) return "Past trip";
-  if (days <= 0) return "Happening now";
-  return days === 1 ? "Tomorrow" : `In ${days} days`;
+  if (daysUntil(trip.endDay) < 0) return t("Past trip");
+  if (days <= 0) return t("Happening now");
+  return days === 1 ? t("Tomorrow") : t("In {days} days", { days });
 }
 
 export function Trips() {
@@ -33,17 +34,17 @@ export function Trips() {
   const opened = trips.find((trip) => trip.id === openId);
   const ready = stillNeeded(items).length === 0;
   const add = ready ? (
-    <Button variant="primary" icon={<Plus className="size-4" aria-hidden />} onClick={() => startTransition(() => setAdding(true))}>Plan a trip</Button>
+    <Button variant="primary" icon={<Plus className="size-4" aria-hidden />} onClick={() => startTransition(() => setAdding(true))}>{t("Plan a trip")}</Button>
   ) : (
-    <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>Add clothes first</Link>
+    <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>{t("Add clothes first")}</Link>
   );
 
   return (
     <>
       {trips.length === 0 ? (
         <div className="stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("tan")}>
-          <h2 className="text-3xl font-medium">Going somewhere?</h2>
-          <p className="mx-auto mt-2 mb-6 max-w-sm text-pretty">Enter where you&apos;re going and when. You&apos;ll get an outfit for each day, using as few clothes as possible, and a packing list.</p>
+          <h2 className="text-3xl font-medium">{t("Going somewhere?")}</h2>
+          <p className="mx-auto mt-2 mb-6 max-w-sm text-pretty">{t("Enter where you're going and when. You'll get an outfit for each day, using as few clothes as possible, and a packing list.")}</p>
           {add}
         </div>
       ) : (
@@ -60,11 +61,11 @@ export function Trips() {
                       <span className="-my-1 truncate py-1 font-display text-3xl font-medium">{city(trip)}</span>
                       <span className="shrink-0 text-sm font-semibold">{countdown(trip)}</span>
                     </span>
-                    <span className="mt-1 block text-sm">{dateRange(trip.startDay, trip.endDay)}, {trip.items.length} items</span>
+                    <span className="mt-1 block text-sm">{t("{dates}, {n} items", { dates: dateRange(trip.startDay, trip.endDay), n: trip.items.length })}</span>
                     <span className="mt-4 flex h-24 gap-2">
                       {trip.items.slice(0, 5).map((item) => <span key={item.id} className="min-w-0 flex-1"><Garment item={item} /></span>)}
                     </span>
-                    {daysUntil(trip.endDay) >= 0 && <span className="mt-4 block text-sm font-semibold tabular-nums">{packed === total ? "All packed" : `${packed} of ${total} packed`}</span>}
+                    {daysUntil(trip.endDay) >= 0 && <span className="mt-4 block text-sm font-semibold tabular-nums">{packed === total ? t("All packed") : t("{packed} of {total} packed", { packed, total })}</span>}
                   </button>
                 </li>
               );
@@ -117,33 +118,33 @@ function NewTrip({ onClose, onAdded }: { onClose: () => void; onAdded: (trip: Tr
   }
 
   return (
-    <Sheet title="Plan a trip" onClose={onClose}>
+    <Sheet title={t("Plan a trip")} onClose={onClose}>
       <form onSubmit={(event) => void submit(event)} className="space-y-5">
         {place ? (
           <div>
-            <p className="mb-1.5 text-sm font-medium">Where to?</p>
+            <p className="mb-1.5 text-sm font-medium">{t("Where to?")}</p>
             <p className="flex min-h-12 items-center gap-2.5 rounded-2xl bg-tile pl-4 font-medium">
               <MapPin className="size-4 shrink-0 text-accent" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{place.name}</span>
-              <IconButton label="Choose another place" onClick={() => setPlace(null)}><X className="size-4" aria-hidden /></IconButton>
+              <IconButton label={t("Choose another place")} onClick={() => setPlace(null)}><X className="size-4" aria-hidden /></IconButton>
             </p>
           </div>
         ) : (
-          <PlaceSearch label="Where to?" onChoose={(found) => { setPlace(found); return true; }} />
+          <PlaceSearch label={t("Where to?")} onChoose={(found) => { setPlace(found); return true; }} />
         )}
         <div className="grid grid-cols-2 gap-3">
-          <Field label="First day">
+          <Field label={t("First day")}>
             <input type="date" required min={today} value={start} onChange={(e) => { setStart(e.target.value); if (end && end < e.target.value) setEnd(e.target.value); }} className={DATE} />
           </Field>
-          <Field label="Last day">
+          <Field label={t("Last day")}>
             <input type="date" required min={start || today} max={start ? dayKey(addDays(fromKey(start), 20)) : undefined} value={end} onChange={(e) => setEnd(e.target.value)} className={DATE} />
           </Field>
         </div>
-        <Field label="What will you be doing?" hint="You can leave this blank.">
-          <input value={note} maxLength={200} placeholder="Beach days, one nice dinner" onChange={(e) => setNote(e.target.value)} className={inputClass} />
+        <Field label={t("What will you be doing?")} hint={t("You can leave this blank.")}>
+          <input value={note} maxLength={200} placeholder={t("Beach days, one nice dinner")} onChange={(e) => setNote(e.target.value)} className={inputClass} />
         </Field>
         {error && <Notice tone="bad">{error}</Notice>}
-        <Button type="submit" variant="primary" className="w-full" busy={busy} disabled={!place || !start || !end}>{busy ? "Checking the weather and packing" : "Plan my trip"}</Button>
+        <Button type="submit" variant="primary" className="w-full" busy={busy} disabled={!place || !start || !end}>{busy ? t("Checking the weather and packing") : t("Plan my trip")}</Button>
       </form>
     </Sheet>
   );
@@ -204,7 +205,7 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
       onClose();
       put("trips", (trips) => trips.filter((t) => t.id !== trip.id));
       void reload("plan");
-      notify("Trip deleted");
+      notify(t("Trip deleted"));
     } catch (error) {
       fail(error);
       setBusy(false);
@@ -220,22 +221,22 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
           <li key={entry.day} className="w-36 shrink-0 snap-start sm:w-40">
             <button type="button" disabled={!entry.look} onClick={() => startTransition(() => setOpenDay(entry.day))} className="group block w-full text-left">
               <span className="mb-1.5 flex items-center justify-between gap-1 px-1 text-sm">
-                <span className="font-semibold">{fromKey(entry.day).toLocaleDateString(undefined, { weekday: "short" })} <span className="font-normal text-muted">{fromKey(entry.day).getDate()}</span></span>
+                <span className="font-semibold">{fromKey(entry.day).toLocaleDateString(locale(), { weekday: "short" })} <span className="font-normal text-muted">{fromKey(entry.day).getDate()}</span></span>
                 {entry.weather && <span className="inline-flex items-center gap-1 text-muted tabular-nums"><WeatherIcon name={entry.weather.icon} />{degrees(entry.weather)}</span>}
               </span>
               <span className="stage relative block aspect-[4/5] overflow-hidden rounded-3xl transition-transform duration-300 group-active:scale-[0.97]" style={cloth(entry.look ? lookColor(entry.look) : "")}>
                 {entry.look && <FlatLay key={entry.look.id} outfit={entry.look} still />}
               </span>
-              <span className="mt-1.5 block truncate px-1 text-sm text-muted">{entry.look?.name ?? "No outfit"}</span>
+              <span className="mt-1.5 block truncate px-1 text-sm text-muted">{entry.look?.name ?? t("No outfit")}</span>
             </button>
           </li>
         ))}
       </ul>
-      {guessed && !over && <p className="mt-3 text-sm text-muted">&ldquo;About&rdquo; means it&apos;s based on last year&apos;s weather. You&apos;ll see the real forecast closer to your trip.</p>}
+      {guessed && !over && <p className="mt-3 text-sm text-muted">{t("&ldquo;About&rdquo; means it's based on last year's weather. You'll see the real forecast closer to your trip.")}</p>}
 
       <div className="mt-8 flex items-baseline justify-between gap-3">
-        <h3 className="text-2xl font-medium">Packing list</h3>
-        <span className="text-sm text-muted tabular-nums" role="status">{packed === total ? "All packed" : `${packed} of ${total}`}</span>
+        <h3 className="text-2xl font-medium">{t("Packing list")}</h3>
+        <span className="text-sm text-muted tabular-nums" role="status">{packed === total ? t("All packed") : t("{packed} of {total}", { packed, total })}</span>
       </div>
       <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-tile" aria-hidden><div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${total ? (packed / total) * 100 : 0}%` }} /></div>
       <div className="mt-4 grid gap-x-8 gap-y-6 *:min-w-0 md:grid-cols-2">
@@ -247,14 +248,14 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
                 <span className="stage block size-14 shrink-0 rounded-2xl p-1.5" style={cloth(item.primaryColor)}><Garment item={item} /></span>
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{fullName(item)}</span>
-                  <span className="block text-sm text-muted">{trip.pajamaIds.includes(item.id) ? "To sleep in" : daysWorn(item.id) === 1 ? "For 1 day" : `For ${daysWorn(item.id)} days`}</span>
+                  <span className="block text-sm text-muted">{trip.pajamaIds.includes(item.id) ? t("To sleep in") : daysWorn(item.id) === 1 ? t("For 1 day") : t("For {days} days", { days: daysWorn(item.id) })}</span>
                 </span>
               </Tick>
             </li>
           ))}
         </ul>
         {!over && trip.days.length > 1 && pajamas.length > 0 && (
-          <Button variant="quiet" className="mt-1 -ml-3" icon={<Moon className="size-4" aria-hidden />} onClick={() => startTransition(() => setChoosing(true))}>{trip.pajamaIds.length > 0 ? "Change pajamas" : "Add pajamas"}</Button>
+          <Button variant="quiet" className="mt-1 -ml-3" icon={<Moon className="size-4" aria-hidden />} onClick={() => startTransition(() => setChoosing(true))}>{trip.pajamaIds.length > 0 ? t("Change pajamas") : t("Add pajamas")}</Button>
         )}
         </div>
         <div>
@@ -262,13 +263,13 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
             {trip.extras.map((entry, index) => (
               <li key={`${entry.name}-${index}`} className="flex items-center">
                 <div className="min-w-0 flex-1"><Tick checked={entry.packed} onChange={() => tickExtra(index)}><span className="font-medium">{entry.name}</span></Tick></div>
-                <IconButton label={`Remove ${entry.name}`} onClick={() => change({ extras: trip.extras.filter((_, n) => n !== index) })}><X className="size-4" aria-hidden /></IconButton>
+                <IconButton label={t("Remove {name}", { name: entry.name })} onClick={() => change({ extras: trip.extras.filter((_, n) => n !== index) })}><X className="size-4" aria-hidden /></IconButton>
               </li>
             ))}
           </ul>
           <form onSubmit={addExtra} className="mt-3 flex gap-2">
-            <input aria-label="Something else to pack" value={extra} maxLength={60} placeholder="Passport, book" onChange={(e) => setExtra(e.target.value)} className={inputClass} />
-            <Button type="submit" disabled={!extra.trim()}>Add</Button>
+            <input aria-label={t("Something else to pack")} value={extra} maxLength={60} placeholder={t("Passport, book")} onChange={(e) => setExtra(e.target.value)} className={inputClass} />
+            <Button type="submit" disabled={!extra.trim()}>{t("Add")}</Button>
           </form>
         </div>
       </div>
@@ -276,12 +277,12 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
       <div className="mt-8 border-t border-line pt-4">
         {removing ? (
           <div className="flex flex-wrap items-center gap-2">
-            <p className="mr-auto font-medium">Delete this trip and its outfits?</p>
-            <Button variant="danger" busy={busy} onClick={() => void remove()}>Delete</Button>
-            <Button onClick={() => setRemoving(false)}>Keep it</Button>
+            <p className="mr-auto font-medium">{t("Delete this trip and its outfits?")}</p>
+            <Button variant="danger" busy={busy} onClick={() => void remove()}>{t("Delete")}</Button>
+            <Button onClick={() => setRemoving(false)}>{t("Keep it")}</Button>
           </div>
         ) : (
-          <Button variant="quiet" className="-ml-3" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setRemoving(true)}>Delete trip</Button>
+          <Button variant="quiet" className="-ml-3" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setRemoving(true)}>{t("Delete trip")}</Button>
         )}
       </div>
       {choosing && <Pajamas items={pajamas} packed={trip.pajamaIds} onSave={choosePajamas} onClose={() => startTransition(() => setChoosing(false))} />}
@@ -316,8 +317,8 @@ function Pajamas({ items, packed, onSave, onClose }: { items: Item[]; packed: nu
   }
 
   return (
-    <Sheet title="Pajamas for this trip" onClose={onClose}>
-      <p className="mb-4 text-muted">Tap the ones you want to pack.</p>
+    <Sheet title={t("Pajamas for this trip")} onClose={onClose}>
+      <p className="mb-4 text-muted">{t("Tap the ones you want to pack.")}</p>
       <ul className="grid grid-cols-3 gap-x-2.5 gap-y-4 sm:grid-cols-4">
         {items.map((item) => (
           <li key={item.id}>
@@ -327,13 +328,13 @@ function Pajamas({ items, packed, onSave, onClose }: { items: Item[]; packed: nu
                 {chosen.has(item.id) && <span className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-accent text-accent-ink"><Check className="size-3.5" strokeWidth={3} aria-hidden /></span>}
               </span>
               <span className="mt-1.5 block px-1 text-sm leading-tight font-medium">{fullName(item)}</span>
-              {item.inWash && <span className="block px-1 text-sm text-muted">In the wash</span>}
+              {item.inWash && <span className="block px-1 text-sm text-muted">{t("In the wash")}</span>}
             </button>
           </li>
         ))}
       </ul>
       <SheetFoot>
-        <Button variant="primary" className="w-full" busy={busy} onClick={() => void save()}>Save</Button>
+        <Button variant="primary" className="w-full" busy={busy} onClick={() => void save()}>{t("Save")}</Button>
       </SheetFoot>
     </Sheet>
   );

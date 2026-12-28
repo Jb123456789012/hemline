@@ -1,8 +1,10 @@
 import type { CSSProperties } from "react";
-import { backdrop, titleCase } from "@/lib/format";
+import { backdrop, sentenceCase, titleCase } from "@/lib/format";
+import { languageCode } from "@/lib/i18n";
 import { pieces } from "@/lib/looks";
 import { plain } from "@/lib/search";
 import type { ClothingTags, Item, Outfit } from "@/lib/types";
+import { garment } from "@/lib/words";
 import { Picture } from "./picture";
 
 type Named = Pick<ClothingTags, "category" | "subCategory" | "brand" | "printText">;
@@ -14,30 +16,23 @@ function printed({ printText, brand }: Named): string {
   return `${printText.slice(0, 25).replace(/\s+\S*$/, "")}…`;
 }
 
-function named(item: Named, kind: string): string {
-  const words = printed(item);
-  return words ? `“${words}” ${kind.replace(/^graphic /i, "")}` : kind;
-}
+const kind = (item: Named) => item.subCategory || item.category;
+
+/** For the start of a line: "Oxford Shirt" in English, where names have capitals, and "Camisa Oxford" elsewhere. */
+const headed = (item: Named, color = "") =>
+  languageCode() === "en" ? garment(titleCase(kind(item)), titleCase(color.trim()), printed(item)) : sentenceCase(garment(kind(item), color, printed(item)));
 
 /** "Oxford Shirt", or "“Dr Pepper” T-Shirt" for something with words on it. */
-export const itemName = (item: Named) => named(item, titleCase(item.subCategory || item.category));
+export const itemName = (item: Named) => headed(item);
 
 /** The same inside a sentence: "“Dr Pepper” t-shirt". */
-export const nameInText = (item: Named) => named(item, (item.subCategory || item.category).toLowerCase());
+export const nameInText = (item: Named) => garment(kind(item).toLowerCase(), "", printed(item));
 
 /** "White T-Shirt", for where two of a kind stand in one list. */
-export function fullName(item: Item): string {
-  const color = titleCase(item.primaryColor.trim());
-  const name = itemName(item);
-  return !color || name.toLowerCase().includes(color.toLowerCase()) ? name : `${color} ${name}`;
-}
+export const fullName = (item: Item) => headed(item, item.primaryColor);
 
 /** Inside a sentence: "green puffer jacket". */
-export function colorName(item: Item): string {
-  const color = item.primaryColor.trim().toLowerCase();
-  const name = nameInText(item);
-  return !color || name.includes(color) ? name : `${color} ${name}`;
-}
+export const colorName = (item: Item) => garment(kind(item).toLowerCase(), item.primaryColor.toLowerCase(), printed(item));
 
 /** Sets the color of a .stage. */
 export const cloth = (color: string) => ({ "--cloth": backdrop(color) }) as CSSProperties;

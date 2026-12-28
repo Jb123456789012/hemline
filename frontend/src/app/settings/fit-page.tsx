@@ -7,21 +7,22 @@ import { useItems } from "@/components/item-provider";
 import { useToast } from "@/components/toast";
 import { Button, inputClass, Loading, Pill, Segmented } from "@/components/ui";
 import { api } from "@/lib/api";
+import { plural, t } from "@/lib/i18n";
 import { put, refreshAll, useStore } from "@/lib/store";
 import type { FitProfile, Item, LeaveOut, Part, Who } from "@/lib/types";
 import { Section } from "./section";
 
 const PARTS: { part: Part; label: string; how: string }[] = [
-  { part: "chest", label: "Chest or bust", how: "Around the fullest part, under your arms" },
-  { part: "waist", label: "Waist", how: "Where your pants sit" },
-  { part: "hips", label: "Hips", how: "Around the widest part" },
-  { part: "inseam", label: "Inseam", how: "From the crotch down to the ankle" },
+  { part: "chest", get label() { return t("Chest or bust"); }, get how() { return t("Around the fullest part, under your arms"); } },
+  { part: "waist", get label() { return t("Waist"); }, get how() { return t("Where your pants sit"); } },
+  { part: "hips", get label() { return t("Hips"); }, get how() { return t("Around the widest part"); } },
+  { part: "inseam", get label() { return t("Inseam"); }, get how() { return t("From the crotch down to the ankle"); } },
 ];
 
 const LEAVE_OUT: { value: LeaveOut; label: string; detail: string }[] = [
-  { value: "none", label: "Nothing", detail: "Everything is included. You'll still see a note when a size looks wrong." },
-  { value: "sure", label: "What doesn't fit", detail: "Clothes that are clearly the wrong size, or that you said don't fit." },
-  { value: "doubtful", label: "Anything that might not fit", detail: "This includes clothes that could be a little tight or loose." },
+  { value: "none", get label() { return t("Nothing"); }, get detail() { return t("Everything is included. You'll still see a note when a size looks wrong."); } },
+  { value: "sure", get label() { return t("What doesn't fit"); }, get detail() { return t("Clothes that are clearly the wrong size, or that you said don't fit."); } },
+  { value: "doubtful", get label() { return t("Anything that might not fit"); }, get detail() { return t("This includes clothes that could be a little tight or loose."); } },
 ];
 
 type Typed = Record<Part, string>;
@@ -37,7 +38,7 @@ const inches = (typed: string, unit: FitProfile["unit"]) => {
 export function FitPage() {
   const { data: fit, error } = useStore("fit");
   return (
-    <Section title="My measurements" intro="Fill in what you know. Clothes that don't fit right now won't show up in searches, new outfits, plans or trips. They stay in your closet and come back when your measurements change.">
+    <Section title={t("My measurements")} intro={t("Fill in what you know. Clothes that don't fit right now won't show up in searches, new outfits, plans or trips. They stay in your closet and come back when your measurements change.")}>
       {fit ? <><Form saved={fit} /><Result fit={fit} /></> : <Loading error={error} />}
     </Section>
   );
@@ -71,7 +72,7 @@ function Form({ saved }: { saved: FitProfile }) {
       setFit(next);
       setTyped(typedFrom(next));
       refreshAll(); // what fits shows on every screen
-      notify("Measurements saved");
+      notify(t("Measurements saved"));
     } catch (error) {
       fail(error);
     } finally {
@@ -82,7 +83,7 @@ function Form({ saved }: { saved: FitProfile }) {
   return (
     <form onSubmit={(event) => void save(event)} className="space-y-8">
       <div className="rounded-[1.75rem] bg-panel p-4 sm:p-6">
-        <Segmented label="Unit" className="max-w-xs" value={fit.unit} onChange={switchUnit} options={[{ value: "in", label: "Inches" }, { value: "cm", label: "Centimeters" }]} />
+        <Segmented label={t("Unit")} className="max-w-xs" value={fit.unit} onChange={switchUnit} options={[{ value: "in", label: t("Inches") }, { value: "cm", label: t("Centimeters") }]} />
         <div className="mt-5 grid grid-cols-[minmax(0,1fr)_7rem] gap-4 sm:grid-cols-[minmax(0,1fr)_11rem] sm:gap-8">
           <div className="space-y-4">
             {PARTS.map(({ part, label, how }) => (
@@ -91,7 +92,7 @@ function Form({ saved }: { saved: FitProfile }) {
                 <span className="mb-1.5 block text-sm leading-snug text-muted">{how}</span>
                 <span className="relative block">
                   <input
-                    className={`${inputClass} pr-11`} value={typed[part]} inputMode="decimal" maxLength={6} placeholder="Optional" autoComplete="off"
+                    className={`${inputClass} pr-11`} value={typed[part]} inputMode="decimal" maxLength={6} placeholder={t("Optional")} autoComplete="off"
                     onFocus={() => setNear(part)} onBlur={() => setNear(null)}
                     onChange={(e) => setTyped({ ...typed, [part]: e.target.value.replace(/[^\d.,]/g, "") })}
                   />
@@ -100,9 +101,9 @@ function Form({ saved }: { saved: FitProfile }) {
               </label>
             ))}
             <label className="block">
-              <span className="block font-medium">Shoe size</span>
-              <span className="mb-1.5 block text-sm leading-snug text-muted">For example, 9.5 or EU 42</span>
-              <input className={inputClass} value={fit.shoe} maxLength={20} placeholder="Optional" autoComplete="off" onChange={(e) => setFit({ ...fit, shoe: e.target.value })} />
+              <span className="block font-medium">{t("Shoe size")}</span>
+              <span className="mb-1.5 block text-sm leading-snug text-muted">{t("For example, 9.5 or EU 42")}</span>
+              <input className={inputClass} value={fit.shoe} maxLength={20} placeholder={t("Optional")} autoComplete="off" onChange={(e) => setFit({ ...fit, shoe: e.target.value })} />
             </label>
           </div>
           <Figure near={near} />
@@ -110,13 +111,13 @@ function Form({ saved }: { saved: FitProfile }) {
       </div>
 
       <div>
-        <p className="mb-1 font-medium">Whose sizes do you wear?</p>
-        <p className="mb-3 text-sm text-muted">A women&apos;s M and a men&apos;s M are cut differently.</p>
-        <Segmented<Who> label="Whose sizes do you wear?" className="max-w-md" value={fit.sizes || "mix"} onChange={(sizes) => setFit({ ...fit, sizes })} options={[{ value: "women", label: "Women's" }, { value: "men", label: "Men's" }, { value: "mix", label: "Both" }]} />
+        <p className="mb-1 font-medium">{t("Whose sizes do you wear?")}</p>
+        <p className="mb-3 text-sm text-muted">{t("A women's M and a men's M are cut differently.")}</p>
+        <Segmented<Who> label={t("Whose sizes do you wear?")} className="max-w-md" value={fit.sizes || "mix"} onChange={(sizes) => setFit({ ...fit, sizes })} options={[{ value: "women", label: t("Women's") }, { value: "men", label: t("Men's") }, { value: "mix", label: t("Both") }]} />
       </div>
 
       <fieldset>
-        <legend className="mb-3 font-medium">What do you want to leave out?</legend>
+        <legend className="mb-3 font-medium">{t("What do you want to leave out?")}</legend>
         <div className="flex flex-wrap gap-2">
           {LEAVE_OUT.map(({ value: option, label }) => <Pill key={option} selected={fit.leaveOut === option} onClick={() => setFit({ ...fit, leaveOut: option })}>{label}</Pill>)}
         </div>
@@ -124,8 +125,8 @@ function Form({ saved }: { saved: FitProfile }) {
       </fieldset>
 
       <div>
-        <Button type="submit" variant="primary" className="w-full sm:w-auto" busy={busy} disabled={!changed}>Save</Button>
-        <p className="mt-4 flex items-start gap-2.5 text-sm text-muted"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />Your measurements stay on your computer. They&apos;re never sent to the AI helper, and they don&apos;t show up in anyone else&apos;s closet here.</p>
+        <Button type="submit" variant="primary" className="w-full sm:w-auto" busy={busy} disabled={!changed}>{t("Save")}</Button>
+        <p className="mt-4 flex items-start gap-2.5 text-sm text-muted"><Lock className="mt-0.5 size-4 shrink-0" aria-hidden />{t("Your measurements stay on your computer. They're never sent to the AI helper, and they don't show up in anyone else's closet here.")}</p>
       </div>
     </form>
   );
@@ -141,7 +142,7 @@ const LINES: Record<Part, string> = {
 /** Where each measurement is taken. The one being filled in stands out. */
 function Figure({ near }: { near: Part | null }) {
   return (
-    <svg viewBox="28 0 144 366" className="sticky top-6 mx-auto w-full self-start" role="img" aria-label="Where to measure: around the chest, waist and hips, and down the inside of the leg">
+    <svg viewBox="28 0 144 366" className="sticky top-6 mx-auto w-full self-start" role="img" aria-label={t("Where to measure: around the chest, waist and hips, and down the inside of the leg")}>
       <g className="fill-tile stroke-line" strokeWidth="1.5" strokeLinejoin="round">
         <path d="M57 42 C44 46 42 62 42 82 C41 112 38 140 35 172 C34 186 37 194 41 194 C46 194 47 186 48 174 C52 146 57 118 60 88 Z" />
         <path d="M143 42 C156 46 158 62 158 82 C159 112 162 140 165 172 C166 186 163 194 159 194 C154 194 153 186 152 174 C148 146 143 118 140 88 Z" />
@@ -154,7 +155,7 @@ function Figure({ near }: { near: Part | null }) {
   );
 }
 
-const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
+const count = (n: number) => plural(n, "{n} item", "{n} items");
 
 /** What it comes down to, so that nobody has to wonder where a shirt went. */
 function Result({ fit }: { fit: FitProfile }) {
@@ -184,18 +185,18 @@ function Result({ fit }: { fit: FitProfile }) {
 
   return (
     <section className="mt-12">
-      <h2 className="text-2xl font-medium">How your closet fits</h2>
-      <p className="mt-1 mb-4 text-muted">{good > 0 ? `${count(good)} should fit. ` : ""}Brands vary, so if one is wrong, tap it to change it.</p>
+      <h2 className="text-2xl font-medium">{t("How your closet fits")}</h2>
+      <p className="mt-1 mb-4 text-muted">{good > 0 && `${plural(good, "{n} item should fit.", "{n} items should fit.")} `}{t("Brands vary, so if one is wrong, tap it to change it.")}</p>
       <div className="space-y-2">
-        <Group title="Doesn't fit right now" items={off} out={fit.leaveOut !== "none"} />
-        <Group title="Might not fit well" items={doubtful} out={fit.leaveOut === "doubtful"} />
-        <Group title="No size added" items={unsized}>Tap one to add its size or say whether it fits. Until then, they&apos;re included as usual.</Group>
-        <Group title="Can't tell from the size" items={unclear}>Either you haven&apos;t added the measurement for these, or the size isn&apos;t clear enough. They&apos;re included as usual.</Group>
+        <Group title={t("Doesn't fit right now")} items={off} out={fit.leaveOut !== "none"} />
+        <Group title={t("Might not fit well")} items={doubtful} out={fit.leaveOut === "doubtful"} />
+        <Group title={t("No size added")} items={unsized}>{t("Tap one to add its size or say whether it fits. Until then, they're included as usual.")}</Group>
+        <Group title={t("Can't tell from the size")} items={unclear}>{t("Either you haven't added the measurement for these, or the size isn't clear enough. They're included as usual.")}</Group>
       </div>
       {marked > 0 && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <p className="min-w-48 flex-1 text-sm text-muted">You told Hemline how {count(marked)} {marked === 1 ? "fits" : "fit"}. Has anything changed?</p>
-          <Button busy={busy} onClick={() => void forget()}>Use the sizes instead</Button>
+          <p className="min-w-48 flex-1 text-sm text-muted">{plural(marked, "You told Hemline how {n} item fits. Has anything changed?", "You told Hemline how {n} items fit. Has anything changed?")}</p>
+          <Button busy={busy} onClick={() => void forget()}>{t("Use the sizes instead")}</Button>
         </div>
       )}
     </section>
@@ -210,7 +211,7 @@ function Group({ title, items, out = false, children }: { title: string; items: 
       <summary className="flex min-h-16 cursor-pointer list-none items-center gap-3 rounded-3xl px-5 py-2.5 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0 flex-1">
           <span className="block font-semibold">{title}</span>
-          <span className="block text-sm text-muted">{count(items.length)}{out ? ", left out for now" : ""}</span>
+          <span className="block text-sm text-muted">{count(items.length)}{out ? t(", left out for now") : ""}</span>
         </span>
         <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
       </summary>
@@ -225,7 +226,7 @@ function Group({ title, items, out = false, children }: { title: string; items: 
                   <span className="stage block size-16 shrink-0 rounded-2xl p-2" style={cloth(item.primaryColor)}>{openFrom !== from && <Garment item={item} />}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{itemName(item)}</span>
-                    {(item.fitWhy || item.size) && <span className="block text-sm text-muted">{item.fitWhy || `Size ${item.size}`}</span>}
+                    {(item.fitWhy || item.size) && <span className="block text-sm text-muted">{item.fitWhy || t("Size {size}", { size: item.size })}</span>}
                   </span>
                 </button>
               </li>

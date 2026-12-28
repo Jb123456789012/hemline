@@ -1,4 +1,5 @@
 import { swatch } from "./format";
+import { later } from "./i18n";
 import { isOnePiece, wornAs } from "./looks";
 import type { Item } from "./types";
 
@@ -12,33 +13,33 @@ export const stands = (item: Named) => item.category === "shoes" || item.categor
 
 /** What the closet is sorted by, in this order. The first one that matches an item is its kind. */
 const KINDS: [name: string, where: ReturnType<typeof wornAs>[], words: RegExp][] = [
-  ["Sweaters", ["top", "outerwear"], /sweater|cardigan|pullover|jumper|knit/],
-  ["Hoodies", ["top"], /hoodie|sweatshirt|fleece/],
-  ["Tank tops", ["top"], /\btank|cami/],
-  ["Polos", ["top"], /\bpolo\b/],
-  ["Long sleeves", ["top"], /long[ -]sleeve/],
-  ["T-shirts", ["top"], /t-shirt|\btee\b/],
-  ["Shirts", ["top"], /shirt|blouse|henley|flannel|button/],
-  ["Coats", ["outerwear"], /coat|parka/],
-  ["Shorts", ["bottom"], /shorts/],
-  ["Skirts", ["bottom"], /skirt/],
-  ["Jeans", ["bottom"], /jean/],
-  ["Sweatpants", ["bottom"], /sweatpant|jogger|track/],
-  ["Leggings", ["bottom"], /legging/],
+  [later("Sweaters"), ["top", "outerwear"], /sweater|cardigan|pullover|jumper|knit/],
+  [later("Hoodies"), ["top"], /hoodie|sweatshirt|fleece/],
+  [later("Tank tops"), ["top"], /\btank|cami/],
+  [later("Polos"), ["top"], /\bpolo\b/],
+  [later("Long sleeves"), ["top"], /long[ -]sleeve/],
+  [later("T-shirts"), ["top"], /t-shirt|\btee\b/],
+  [later("Shirts"), ["top"], /shirt|blouse|henley|flannel|button/],
+  [later("Coats"), ["outerwear"], /coat|parka/],
+  [later("Shorts"), ["bottom"], /shorts/],
+  [later("Skirts"), ["bottom"], /skirt/],
+  [later("Jeans"), ["bottom"], /jean/],
+  [later("Sweatpants"), ["bottom"], /sweatpant|jogger|track/],
+  [later("Leggings"), ["bottom"], /legging/],
 ];
 
 /** From left to right on the rail. */
-const ORDER = [
-  "Dresses", "Tank tops", "T-shirts", "Polos", "Shirts", "Long sleeves", "Other tops", "Hoodies", "Sweaters", "Jackets", "Coats",
-  "Shorts", "Skirts", "Jeans", "Pants", "Leggings", "Sweatpants", "Pajamas", "Hats", "Accessories", "Shoes",
+const ORDER: string[] = [
+  later("Dresses"), later("Tank tops"), later("T-shirts"), later("Polos"), later("Shirts"), later("Long sleeves"), later("Other tops"), later("Hoodies"), later("Sweaters"), later("Jackets"), later("Coats"),
+  later("Shorts"), later("Skirts"), later("Jeans"), later("Pants"), later("Leggings"), later("Sweatpants"), later("Pajamas"), later("Hats"), later("Accessories"), later("Shoes"),
 ];
-const REST = { top: "Other tops", outerwear: "Jackets", bottom: "Pants", shoes: "Shoes", accessory: "Accessories" };
+const REST = { top: later("Other tops"), outerwear: later("Jackets"), bottom: later("Pants"), shoes: later("Shoes"), accessory: later("Accessories") };
 
-/** The kind of clothes an item hangs with, such as "T-shirts". */
+/** The kind of clothes an item hangs with, such as "T-shirts". Say it with t(). */
 export function kindOf(item: Named): string {
-  if (item.category === "pajamas") return "Pajamas";
-  if (isOnePiece(item)) return "Dresses";
-  if (isHat(item)) return "Hats";
+  if (item.category === "pajamas") return later("Pajamas");
+  if (isOnePiece(item)) return later("Dresses");
+  if (isHat(item)) return later("Hats");
   const name = item.subCategory.toLowerCase();
   const where = wornAs(item);
   return KINDS.find(([, places, words]) => places.includes(where) && words.test(name))?.[0] ?? REST[where];

@@ -9,6 +9,7 @@ import { Button, buttonClass, IconButton, Row } from "@/components/ui";
 import { useWardrobe } from "@/components/wardrobe-gate";
 import { api } from "@/lib/api";
 import { NAME } from "@/lib/brand";
+import { t } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 
 /** Enough for the stylist to have a choice. */
@@ -32,11 +33,11 @@ function useFirstSteps(): Step[] | undefined {
   const { data: photos } = useStore("avatars");
   if (!person || !status || !items || !saved || !photos) return undefined;
   return [
-    { id: "city", icon: MapPin, title: "Set your city", detail: "To match the weather", href: "/settings/weather", done: status.locationSet },
-    { id: "clothes", icon: Shirt, title: `Add ${ENOUGH} items`, detail: items.length ? `${items.length} of ${ENOUGH} so far` : "With photos, or from the basics", href: "/scan", done: items.length >= ENOUGH },
-    { id: "style", icon: Heart, title: "Pick outfits you like", detail: "To learn your style", href: "/settings/style#pick", done: person.style !== null },
-    { id: "look", icon: Sparkles, title: "Wear or save an outfit", detail: "Once you've added clothes", href: "/", done: saved.length > 0 || items.some((item) => item.lastWornAt !== null) },
-    { id: "photo", icon: UserRound, title: "Add a photo of yourself", detail: "To see outfits on you", href: "/settings/photos", done: photos.length > 0 },
+    { id: "city", icon: MapPin, title: t("Set your city"), detail: t("To match the weather"), href: "/settings/weather", done: status.locationSet },
+    { id: "clothes", icon: Shirt, title: t("Add {ENOUGH} items", { ENOUGH }), detail: items.length ? t("{n} of {ENOUGH} so far", { n: items.length, ENOUGH }) : t("With photos, or from the basics"), href: "/scan", done: items.length >= ENOUGH },
+    { id: "style", icon: Heart, title: t("Pick outfits you like"), detail: t("To learn your style"), href: "/settings/style#pick", done: person.style !== null },
+    { id: "look", icon: Sparkles, title: t("Wear or save an outfit"), detail: t("Once you've added clothes"), href: "/", done: saved.length > 0 || items.some((item) => item.lastWornAt !== null) },
+    { id: "photo", icon: UserRound, title: t("Add a photo of yourself"), detail: t("To see outfits on you"), href: "/settings/photos", done: photos.length > 0 },
   ];
 }
 
@@ -56,7 +57,7 @@ export function StepList() {
   if (!steps) return <div className="min-h-80" aria-busy />;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <p className="mb-2 text-muted max-md:short:hidden">{doneOf(steps)} of {steps.length} done</p>
+      <p className="mb-2 text-muted max-md:short:hidden">{t("{steps} of {n} done", { steps: doneOf(steps), n: steps.length })}</p>
       <Progress steps={steps} />
       {/* The rows share the height there is. */}
       <ul className="mt-3 flex min-h-0 flex-col rounded-[1.75rem] bg-panel p-2 max-md:max-h-[25rem] max-md:flex-1">
@@ -65,7 +66,7 @@ export function StepList() {
             {step.done ? (
               <p className="flex items-center gap-4 px-3 text-muted">
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-accent text-accent-ink"><Check className="size-5" aria-hidden /></span>
-                <span><span className="sr-only">Done: </span>{step.title}</span>
+                <span><span className="sr-only">{t("Done:")} </span>{step.title}</span>
               </p>
             ) : (
               <Row href={step.href} icon={step.id === "clothes" ? Camera : step.icon} title={step.title} detail={step.detail} />
@@ -106,14 +107,14 @@ export function FirstSteps({ className = "" }: { className?: string }) {
   }
 
   return (
-    <section aria-label="First steps" className={`rise rounded-[1.75rem] bg-panel p-5 ${className}`}>
+    <section aria-label={t("First steps")} className={`rise rounded-[1.75rem] bg-panel p-5 ${className}`}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-accent"><Sparkles className="size-4" aria-hidden /> Today</p>
-          <h2 className="text-2xl leading-tight font-medium">{next ? "Your first steps" : "You're all set"}</h2>
-          <p className="mt-0.5 text-sm text-muted">{next ? `${doneOf(steps)} of ${steps.length} done` : `You can take the tour again anytime. It's under You.`}</p>
+          <p className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-accent"><Sparkles className="size-4" aria-hidden /> {t("Today")}</p>
+          <h2 className="text-2xl leading-tight font-medium">{next ? t("Your first steps") : t("You're all set")}</h2>
+          <p className="mt-0.5 text-sm text-muted">{next ? t("{steps} of {n} done", { steps: doneOf(steps), n: steps.length }) : t("You can take the tour again anytime. It's under You.")}</p>
         </div>
-        {next && <IconButton label="Hide first steps" className="-mt-2 -mr-2" disabled={busy} onClick={() => void putAway()}><X className="size-5" aria-hidden /></IconButton>}
+        {next && <IconButton label={t("Hide first steps")} className="-mt-2 -mr-2" disabled={busy} onClick={() => void putAway()}><X className="size-5" aria-hidden /></IconButton>}
       </div>
       <div className="mt-3"><Progress steps={steps} /></div>
       {next ? (
@@ -123,9 +124,9 @@ export function FirstSteps({ className = "" }: { className?: string }) {
             : <Row href={next.href} icon={next.icon} title={next.title} detail={next.detail} />}
         </div>
       ) : (
-        <Button variant="primary" className="mt-4" busy={busy} onClick={() => void putAway()}>Done</Button>
+        <Button variant="primary" className="mt-4" busy={busy} onClick={() => void putAway()}>{t("Done")}</Button>
       )}
-      {next && <Link href="/settings/tour" transitionTypes={["forward"]} className={buttonClass("secondary", "mt-2 w-full sm:w-auto")}><Compass className="size-4" aria-hidden /> See how {NAME} works</Link>}
+      {next && <Link href="/settings/tour" transitionTypes={["forward"]} className={buttonClass("secondary", "mt-2 w-full sm:w-auto")}><Compass className="size-4" aria-hidden /> {t("See how {NAME} works", { NAME })}</Link>}
     </section>
   );
 }

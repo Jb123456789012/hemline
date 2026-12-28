@@ -1,8 +1,10 @@
 import { fullName } from "@/components/garment";
 import { CONDITIONS, flawText, openFlaws } from "./condition";
 import { sentenceCase } from "./format";
+import { languageCode, t } from "./i18n";
 import type { Item } from "./types";
 import { middle, valueOf } from "./value";
+import { word } from "./words";
 
 /** Where people sell clothes, with the page that starts a listing. */
 export const MARKETS = [
@@ -19,8 +21,8 @@ const REPAIRS = ["hole", "tear", "seam", "fastener", "sole"];
 export function listingTitle(item: Item): string {
   const name = fullName(item);
   const brand = item.brand && !name.toLowerCase().includes(item.brand.toLowerCase()) ? `${item.brand} ` : "";
-  const title = `${brand}${name}`;
-  const size = item.size ? `, Size ${item.size}` : "";
+  const title = languageCode() === "en" || !brand ? `${brand}${name}` : `${name} ${brand.trim()}`;
+  const size = item.size ? t(", Size {size}", { size: item.size }) : "";
   return title.length + size.length <= TITLE_MAX ? title + size : title.slice(0, TITLE_MAX - size.length).trim() + size;
 }
 
@@ -29,15 +31,15 @@ export function listingText(item: Item): string {
   const flaws = openFlaws(item);
   const repaired = item.flaws.filter((flaw) => flaw.state === "fixed" && REPAIRS.includes(flaw.kind));
   const state = [
-    item.condition && `Condition: ${CONDITIONS[item.condition].toLowerCase()}.`,
+    item.condition && t("Condition: {condition}.", { condition: CONDITIONS[item.condition].toLowerCase() }),
     ...flaws.map((flaw) => `${flawText(flaw)}.`),
-    ...repaired.map((flaw) => `Repaired: ${flawText(flaw).toLowerCase()}.`),
-    item.checkedOn && flaws.length === 0 && "No stains or damage that I could find.",
+    ...repaired.map((flaw) => t("Repaired: {flaw}.", { flaw: flawText(flaw).toLowerCase() })),
+    item.checkedOn && flaws.length === 0 && t("No stains or damage that I could find."),
   ].filter(Boolean).join(" ");
   return [
     `${listingTitle(item)}.`,
-    item.material && `Material: ${item.material}.`,
-    item.printAbout && `On it: ${item.printAbout}.`,
+    item.material && t("Material: {material}.", { material: word(item.material) }),
+    item.printAbout && t("On it: {picture}.", { picture: item.printAbout }),
     state && sentenceCase(state),
   ].filter(Boolean).join("\n");
 }

@@ -1,4 +1,5 @@
 import { RotateCcw, RotateCw } from "lucide-react";
+import { t } from "@/lib/i18n";
 import type { Turn } from "@/lib/types";
 
 const STYLE =
@@ -8,10 +9,10 @@ const STYLE =
 export function RotateButtons({ disabled, onRotate }: { disabled: boolean; onRotate: (degrees: Turn) => void }) {
   return (
     <>
-      <button type="button" aria-label="Rotate left" title="Rotate left" disabled={disabled} onClick={() => onRotate(270)} className={`absolute bottom-3 left-3 ${STYLE}`}>
+      <button type="button" aria-label={t("Rotate left")} title={t("Rotate left")} disabled={disabled} onClick={() => onRotate(270)} className={`absolute bottom-3 left-3 ${STYLE}`}>
         <RotateCcw className="size-5" aria-hidden />
       </button>
-      <button type="button" aria-label="Rotate right" title="Rotate right" disabled={disabled} onClick={() => onRotate(90)} className={`absolute right-3 bottom-3 ${STYLE}`}>
+      <button type="button" aria-label={t("Rotate right")} title={t("Rotate right")} disabled={disabled} onClick={() => onRotate(90)} className={`absolute right-3 bottom-3 ${STYLE}`}>
         <RotateCw className="size-5" aria-hidden />
       </button>
     </>

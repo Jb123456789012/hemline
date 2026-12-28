@@ -12,8 +12,11 @@ import { useWardrobe } from "@/components/wardrobe-gate";
 import { WeatherIcon } from "@/components/weather-icon";
 import { basicUrl, BASICS } from "@/lib/basics";
 import { NAME } from "@/lib/brand";
+import { sentenceCase } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { WeatherIcon as Weather } from "@/lib/types";
+import { colorWord, garment } from "@/lib/words";
 import { WayBack } from "./section";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -55,16 +58,16 @@ function ScanScene({ on }: { on: boolean }) {
       </span>
       {turn === 1 && <span className="sweep absolute inset-0" />}
       <span className={`absolute inset-x-4 bottom-3.5 flex flex-wrap justify-center gap-2 transition duration-500 ${cut ? "" : "translate-y-3 opacity-0"}`}>
-        {["Sweater", "Green"].map((tag) => <span key={tag} className={TAG}>{tag}</span>)}
+        {[sentenceCase(garment("sweater")), sentenceCase(colorWord("green"))].map((tag) => <span key={tag} className={TAG}>{tag}</span>)}
       </span>
     </div>
   );
 }
 
 const DAYS: { icon: Weather; weather: string; top: [string, string]; bottom: [string, string]; shoes: [string, string] }[] = [
-  { icon: "snow", weather: "30° and snow", top: ["puffer jacket", "navy"], bottom: ["jeans", "blue"], shoes: ["boots", "brown"] },
-  { icon: "sun", weather: "84° and sunny", top: ["t-shirt", "coral"], bottom: ["shorts", "khaki"], shoes: ["sandals", "brown"] },
-  { icon: "rain", weather: "55° and rain", top: ["rain jacket", "yellow"], bottom: ["chinos", "navy"], shoes: ["boots", "black"] },
+  { icon: "snow", get weather() { return t("30° and snow"); }, top: ["puffer jacket", "navy"], bottom: ["jeans", "blue"], shoes: ["boots", "brown"] },
+  { icon: "sun", get weather() { return t("84° and sunny"); }, top: ["t-shirt", "coral"], bottom: ["shorts", "khaki"], shoes: ["sandals", "brown"] },
+  { icon: "rain", get weather() { return t("55° and rain"); }, top: ["rain jacket", "yellow"], bottom: ["chinos", "navy"], shoes: ["boots", "black"] },
 ];
 
 /** Beside each other where the stage is wide and low. A higher one has the shoes under the rest. */
@@ -101,12 +104,12 @@ function WearScene() {
   return (
     <div className={STAGE} style={cloth("pink")}>
       <span aria-hidden><Laid look={{ top: ["blouse", "pink"], bottom: ["skirt", "burgundy"], shoes: ["heels", "black"] }} /></span>
-      <button type="button" aria-label="Try the heart" aria-pressed={saved} onClick={() => setSaved(!saved)} className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-full bg-white/85 text-[#5c1226] transition active:scale-85">
+      <button type="button" aria-label={t("Try the heart")} aria-pressed={saved} onClick={() => setSaved(!saved)} className="absolute top-3 right-3 flex size-11 items-center justify-center rounded-full bg-white/85 text-[#5c1226] transition active:scale-85">
         <Heart key={String(saved)} className={`appear size-5 ${saved ? "fill-current" : ""}`} aria-hidden />
       </button>
       <div className="absolute inset-x-4 bottom-3 flex items-center justify-between gap-3 pl-1 md:bottom-4">
-        <p role="status" className="text-sm font-semibold text-[#5c1226]">{saved && worn ? "That's it" : saved || worn ? "Now try the other one" : "Try both buttons"}</p>
-        <Button variant="primary" aria-pressed={worn} className="min-w-38 bg-[#5c1226]! text-white!" icon={worn ? <Check className="size-4" aria-hidden /> : undefined} onClick={() => setWorn(!worn)}>{worn ? "Worn today" : "Wear today"}</Button>
+        <p role="status" className="text-sm font-semibold text-[#5c1226]">{saved && worn ? t("That's it") : saved || worn ? t("Now try the other one") : t("Try both buttons")}</p>
+        <Button variant="primary" aria-pressed={worn} className="min-w-38 bg-[#5c1226]! text-white!" icon={worn ? <Check className="size-4" aria-hidden /> : undefined} onClick={() => setWorn(!worn)}>{worn ? t("Worn today") : t("Wear today")}</Button>
       </div>
     </div>
   );
@@ -121,7 +124,7 @@ function TryOnScene({ on, men }: { on: boolean; men: boolean }) {
     <div className={STAGE} style={cloth("yellow")}>
       <span aria-hidden className={`absolute inset-0 transition-opacity duration-500 ${side === "clothes" ? "" : "opacity-0"}`}><Laid look={{ top: ["sweater", "yellow"], bottom: ["jeans", "light blue"], shoes: ["sneakers", "red"] }} /></span>
       <Picture src={men ? "/looks/s07m.webp" : "/looks/s07.webp"} alt="" className={`absolute top-3 left-1/2 h-[calc(100%-5rem)] w-auto max-w-none -translate-x-1/2 rounded-2xl md:top-4 md:h-[calc(100%-5.75rem)] transition-opacity duration-500 ${side === "you" ? "" : "opacity-0"}`} />
-      <Segmented label="Show" value={side} onChange={setChosen} options={[{ value: "you", label: "On you" }, { value: "clothes", label: "Clothes" }]} className="absolute! bottom-3 left-1/2 -translate-x-1/2 shadow-lg md:bottom-4" />
+      <Segmented label={t("Show")} value={side} onChange={setChosen} options={[{ value: "you", label: t("On you") }, { value: "clothes", label: t("Clothes") }]} className="absolute! bottom-3 left-1/2 -translate-x-1/2 shadow-lg md:bottom-4" />
     </div>
   );
 }
@@ -151,7 +154,7 @@ interface Chapter {
 
 /** The tab a page is about, with the same icon as in the bar. */
 function Where({ icon: Icon, label }: Chapter["where"]) {
-  return <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-accent md:mb-2 max-md:short:hidden"><Icon className="size-4" aria-hidden /> Under {label}</p>;
+  return <p className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-accent md:mb-2 max-md:short:hidden"><Icon className="size-4" aria-hidden /> {t("Under {label}", { label })}</p>;
 }
 
 /** The line under the logo, one page at a time, and then what to do first. Every page moves by itself, and some answer to a tap. */
@@ -164,38 +167,38 @@ export function TourPage() {
 
   const chapters: Chapter[] = [
     {
-      title: "Scan it.",
-      text: "Lay an item flat and take a photo. Hemline removes the background for you.",
-      tip: "The free AI helper fills in the type, color and brand. No time for photos? Start with basics.",
-      where: { icon: CirclePlus, label: "Add" },
+      title: t("Scan it."),
+      text: t("Lay an item flat and take a photo. Hemline removes the background for you."),
+      tip: t("The free AI helper fills in the type, color and brand. No time for photos? Start with basics."),
+      where: { icon: CirclePlus, label: t("Add") },
       scene: (on) => <ScanScene on={on} />,
     },
     {
-      title: "Plan it.",
-      text: "Get outfits from your own clothes, based on the weather and your mood.",
-      tip: <>Open <CalendarDays className="mb-0.5 inline size-4" aria-hidden /> Plan to do your whole week, or to pack for a trip.</>,
-      where: { icon: Sparkles, label: "Today" },
+      title: t("Plan it."),
+      text: t("Get outfits from your own clothes, based on the weather and your mood."),
+      tip: <>{t("Open")} <CalendarDays className="mb-0.5 inline size-4" aria-hidden /> {t("Plan to do your whole week, or to pack for a trip.")}</>,
+      where: { icon: Sparkles, label: t("Today") },
       scene: (on) => <PlanScene on={on} />,
     },
     {
-      title: "Wear it.",
-      text: "Tap Wear today and you'll see those clothes less for a while. Tap the heart to save an outfit.",
-      tip: `Want to change something? Tap the three dots. ${NAME} learns what you like.`,
-      where: { icon: Sparkles, label: "Today" },
+      title: t("Wear it."),
+      text: t("Tap Wear today and you'll see those clothes less for a while. Tap the heart to save an outfit."),
+      tip: t("Want to change something? Tap the three dots. {NAME} learns what you like.", { NAME }),
+      where: { icon: Sparkles, label: t("Today") },
       scene: () => <WearScene />,
     },
     {
-      title: "See it on you.",
-      text: "Add a photo of yourself, then tap Try it on under any outfit.",
-      tip: status && (status.vtonMode === "mock" ? "You'll see a collage. For a realistic picture, open Try-on and smoothing under You." : "It takes a few minutes. You'll get a message when it's ready."),
-      where: { icon: CircleUserRound, label: "You" },
+      title: t("See it on you."),
+      text: t("Add a photo of yourself, then tap Try it on under any outfit."),
+      tip: status && (status.vtonMode === "mock" ? t("You'll see a collage. For a realistic picture, open Try-on and smoothing under You.") : t("It takes a few minutes. You'll get a message when it's ready.")),
+      where: { icon: CircleUserRound, label: t("You") },
       scene: (on) => <TryOnScene on={on} men={men} />,
     },
     {
-      title: "Take it with you.",
-      text: phone ? (hasIcon() ? `${NAME} is on your Home Screen, so you're all set.` : isAndroid() ? "In Chrome, tap the three dots, then Add to Home screen." : "In Safari, tap Share, then View More, then Add to Home Screen.") : "Point your phone's camera at the code to open Hemline there.",
-      tip: `${phone && !hasIcon() && !isAndroid() ? "Don't see Share? Tap the three dots first. " : ""}Your clothes stay on ${phone ? "the" : "this"} computer, so keep it on while you use ${NAME}.`,
-      where: { icon: CircleUserRound, label: "You" },
+      title: t("Take it with you."),
+      text: phone ? (hasIcon() ? t("{NAME} is on your Home Screen, so you're all set.", { NAME }) : isAndroid() ? t("In Chrome, tap the three dots, then Add to Home screen.") : t("In Safari, tap Share, then View More, then Add to Home Screen.")) : t("Point your phone's camera at the code to open Hemline there."),
+      tip: `${phone && !hasIcon() && !isAndroid() ? `${t("Don't see Share? Tap the three dots first.")} ` : ""}${phone ? t("Your clothes stay on the computer, so keep it on while you use {NAME}.", { NAME }) : t("Your clothes stay on this computer, so keep it on while you use {NAME}.", { NAME })}`,
+      where: { icon: CircleUserRound, label: t("You") },
       scene: () => <PhoneScene />,
     },
   ];
@@ -209,7 +212,7 @@ export function TourPage() {
     // As high as the room between the top and the tab bar, so nothing needs scrolling.
     <div className="mx-auto max-w-5xl max-md:flex max-md:h-[max(100svh-2.75rem-env(safe-area-inset-top)-var(--bar-top),26rem)] max-md:flex-col">
       <WayBack className="self-start" />
-      <h1 className="sr-only">How {NAME} works</h1>
+      <h1 className="sr-only">{t("How {NAME} works", { NAME })}</h1>
       <div
         // Relative, or hidden text on a page further on would make the whole screen wide.
         ref={row}
@@ -224,25 +227,25 @@ export function TourPage() {
               <h2 className="text-[2.75rem] leading-none font-medium md:text-7xl max-md:short:text-4xl">{title}</h2>
               <p className="mt-2.5 text-lg leading-snug text-pretty md:mt-5 max-md:short:text-base">{text}</p>
               <p className="mt-2 min-h-[2lh] leading-snug text-pretty text-muted md:mt-3 md:leading-normal">{tip}</p>
-              {n === last - 1 && !phone && <Link href="/settings/phone" transitionTypes={["forward"]} className={buttonClass("secondary", "mt-4")}><Smartphone className="size-4" aria-hidden /> Show the code</Link>}
+              {n === last - 1 && !phone && <Link href="/settings/phone" transitionTypes={["forward"]} className={buttonClass("secondary", "mt-4")}><Smartphone className="size-4" aria-hidden /> {t("Show the code")}</Link>}
             </div>
           </section>
         ))}
-        <section aria-label="Your turn" inert={at !== last} className="flex w-full shrink-0 snap-center flex-col px-5 max-md:row-span-2 sm:px-8 md:grid md:grid-cols-2 md:items-center md:gap-x-12">
+        <section aria-label={t("Your turn")} inert={at !== last} className="flex w-full shrink-0 snap-center flex-col px-5 max-md:row-span-2 sm:px-8 md:grid md:grid-cols-2 md:items-center md:gap-x-12">
           <div className="md:order-1">
-            <Where icon={Sparkles} label="Today" />
-            <h2 className="mb-2.5 text-[2.75rem] leading-none font-medium md:text-7xl max-md:short:text-4xl">Your turn.</h2>
+            <Where icon={Sparkles} label={t("Today")} />
+            <h2 className="mb-2.5 text-[2.75rem] leading-none font-medium md:text-7xl max-md:short:text-4xl">{t("Your turn.")}</h2>
           </div>
           <StepList />
         </section>
       </div>
-      <p role="status" className="sr-only">Page {at + 1} of {last + 1}: {chapters[at]?.title ?? "Your turn."}</p>
+      <p role="status" className="sr-only">{t("Page {page} of {pages}: {title}", { page: at + 1, pages: last + 1, title: chapters[at]?.title ?? t("Your turn.") })}</p>
       <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:mt-6 short:mt-3">
-        <Button variant="quiet" className={`-ml-5 justify-self-start ${at === 0 ? "invisible" : ""}`} onClick={() => show(at - 1)}>Back</Button>
+        <Button variant="quiet" className={`-ml-5 justify-self-start ${at === 0 ? "invisible" : ""}`} onClick={() => show(at - 1)}>{t("Back")}</Button>
         <span className="flex gap-2" aria-hidden>
           {[...chapters, null].map((_, n) => <span key={n} className={`h-2 rounded-full transition-all duration-300 ${n === at ? "w-6 bg-accent" : "w-2 bg-line"}`} />)}
         </span>
-        {at === last ? <Link href="/" transitionTypes={["back"]} className={buttonClass("primary", "justify-self-end")}>Go to Today</Link> : <Button variant="primary" className="min-w-24 justify-self-end" onClick={() => show(at + 1)}>Next</Button>}
+        {at === last ? <Link href="/" transitionTypes={["back"]} className={buttonClass("primary", "justify-self-end")}>{t("Go to Today")}</Link> : <Button variant="primary" className="min-w-24 justify-self-end" onClick={() => show(at + 1)}>{t("Next")}</Button>}
       </div>
     </div>
   );

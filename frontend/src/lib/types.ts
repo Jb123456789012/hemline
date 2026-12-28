@@ -1,8 +1,10 @@
+import { later, t } from "./i18n";
+
 export const CATEGORIES = ["top", "bottom", "outerwear", "shoes", "accessory", "pajamas"] as const;
 export const SEASONS = ["spring", "summer", "fall", "winter"] as const;
 export const FORMALITIES = ["casual", "smart-casual", "formal", "athletic"] as const;
 
-export const WARMTH = ["Very light", "Light", "Medium", "Warm", "Heavy"] as const;
+export const WARMTH = [later("Very light"), later("Light"), later("Medium"), later("Warm"), later("Heavy")] as const;
 
 export type Category = (typeof CATEGORIES)[number];
 export type Season = (typeof SEASONS)[number];
@@ -417,6 +419,8 @@ export interface Person {
   setUp: boolean;
   /** True once they are done with the first steps on Today. */
   guided: boolean;
+  /** Such as "es", or empty for the language of the device. */
+  language: string;
   taste: Taste;
   /** Null until they have picked outfits. */
   style: PersonStyle | null;
@@ -514,7 +518,7 @@ export interface TryOnJob {
 }
 
 export const PROVIDER_LABELS: Record<Provider, string> = {
-  gemini: "Google Gemini",
-  openrouter: "OpenRouter",
-  lmstudio: "Local AI",
+  get gemini() { return t("Google Gemini"); },
+  get openrouter() { return t("OpenRouter"); },
+  get lmstudio() { return t("Local AI"); },
 };

@@ -11,6 +11,7 @@ import { BackButton, Button, buttonClass, Loading, Pill, Row, Sheet, SheetFoot }
 import { WeatherIcon } from "@/components/weather-icon";
 import { api } from "@/lib/api";
 import { dayName, daysUntil, fromKey, onDay, sentenceCase, shortDate } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { MOODS, stillNeeded } from "@/lib/looks";
 import { reload, useKept, useStore } from "@/lib/store";
 import type { DayWeather, Outfit, PlanDay } from "@/lib/types";
@@ -28,9 +29,9 @@ export function ComingUp() {
   if (stillNeeded(items).length > 0) {
     return (
       <div className="stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("light blue")}>
-        <h2 className="text-3xl font-medium">Plan your week</h2>
-        <p className="mx-auto mt-2 mb-6 max-w-sm">Add at least a top and a bottom, or a dress. Then you can plan your outfits around the forecast.</p>
-        <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>Add clothes</Link>
+        <h2 className="text-3xl font-medium">{t("Plan your week")}</h2>
+        <p className="mx-auto mt-2 mb-6 max-w-sm">{t("Add at least a top and a bottom, or a dress. Then you can plan your outfits around the forecast.")}</p>
+        <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>{t("Add clothes")}</Link>
       </div>
     );
   }
@@ -42,10 +43,10 @@ export function ComingUp() {
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-muted">{free.length === 0 ? `Your ${far ? "two weeks are" : "week is"} planned.` : free.length === days.length ? "Plan your outfits ahead of time." : `${days.length - free.length} of ${days.length} days planned.`}</p>
+        <p className="text-muted">{free.length === 0 ? (far ? t("Your two weeks are planned.") : t("Your week is planned.")) : free.length === days.length ? t("Plan your outfits ahead of time.") : t("{planned} of {n} days planned.", { planned: days.length - free.length, n: days.length })}</p>
         {free.length > 0 && (
           <Button variant="primary" className="w-full sm:w-auto" icon={<WandSparkles className="size-4" aria-hidden />} onClick={() => startTransition(() => setAsking(true))}>
-            {free.length === days.length ? (far ? "Plan two weeks" : "Plan my week") : free.length === 1 ? "Plan the last day" : `Plan the other ${free.length} days`}
+            {free.length === days.length ? (far ? t("Plan two weeks") : t("Plan my week")) : free.length === 1 ? t("Plan the last day") : t("Plan the other {n} days", { n: free.length })}
           </Button>
         )}
       </div>
@@ -53,7 +54,7 @@ export function ComingUp() {
         {/* Seven days in pairs would leave one alone, so on a phone today gets the whole width. */}
         {days.map((day, n) => <li key={day.day} className={n === 0 && !far ? "max-sm:col-span-2" : ""}><DayTile day={day} wide={n === 0 && !far} onOpen={() => startTransition(() => setOpenDay(day.day))} /></li>)}
       </ul>
-      <Button variant="quiet" className="mt-5 w-full sm:w-auto" onClick={() => setFar(!far)}>{far ? "Show one week" : "Show the week after"}</Button>
+      <Button variant="quiet" className="mt-5 w-full sm:w-auto" onClick={() => setFar(!far)}>{far ? t("Show one week") : t("Show the week after")}</Button>
       {asking && <PlanWeek days={free} onClose={() => startTransition(() => setAsking(false))} />}
       {opened && <DaySheet day={opened} onClose={() => startTransition(() => setOpenDay(null))} />}
     </>
@@ -78,7 +79,7 @@ function DayTile({ day, wide, onOpen }: { day: PlanDay; wide: boolean; onOpen: (
           <Plus className="size-7" strokeWidth={1.6} aria-hidden />
         </span>
       )}
-      <span className="mt-2 block truncate px-1 text-sm text-muted">{day.trip ? `In ${day.trip}` : look?.name ?? "Nothing planned"}</span>
+      <span className="mt-2 block truncate px-1 text-sm text-muted">{day.trip ? t("In {trip}", { trip: day.trip }) : look?.name ?? t("Nothing planned")}</span>
     </button>
   );
 }
@@ -101,8 +102,8 @@ function PlanWeek({ days, onClose }: { days: PlanDay[]; onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => setMoods(usualMoods()), []);
   const groups = [
-    { key: "week" as const, label: "On weekdays", days: days.filter((day) => !isWeekend(day.day)).map((day) => day.day) },
-    { key: "weekend" as const, label: "On the weekend", days: days.filter((day) => isWeekend(day.day)).map((day) => day.day) },
+    { key: "week" as const, label: t("On weekdays"), days: days.filter((day) => !isWeekend(day.day)).map((day) => day.day) },
+    { key: "weekend" as const, label: t("On the weekend"), days: days.filter((day) => isWeekend(day.day)).map((day) => day.day) },
   ].filter((group) => group.days.length > 0);
 
   async function plan() {
@@ -115,7 +116,7 @@ function PlanWeek({ days, onClose }: { days: PlanDay[]; onClose: () => void }) {
     try {
       let notice: string | null = null;
       for (const group of groups) notice = (await api.fillPlan(group.days, moods[group.key])).notice ?? notice;
-      notify(notice ?? (days.length === 1 ? `Planned for ${onDay(days[0]?.day ?? "")}` : `${days.length} days planned`));
+      notify(notice ?? (days.length === 1 ? t("Planned for {day}", { day: onDay(days[0]?.day ?? "") }) : t("{n} days planned", { n: days.length })));
       onClose();
     } catch (error) {
       fail(error);
@@ -126,18 +127,18 @@ function PlanWeek({ days, onClose }: { days: PlanDay[]; onClose: () => void }) {
   }
 
   return (
-    <Sheet title={days.length === 1 ? "Plan this day" : `Plan ${days.length} days`} onClose={onClose}>
+    <Sheet title={days.length === 1 ? t("Plan this day") : t("Plan {n} days", { n: days.length })} onClose={onClose}>
       <div className="space-y-5">
-        <p className="text-muted">You&apos;ll get an outfit for each day&apos;s weather, without too many repeats. You can change any of them.</p>
+        <p className="text-muted">{t("You'll get an outfit for each day's weather, without too many repeats. You can change any of them.")}</p>
         {groups.map(({ key, label }) => (
           <fieldset key={key}>
             <legend className="mb-2 font-medium">{label}</legend>
             <div className="flex flex-wrap gap-2">
-              {MOODS.map((mood) => <Pill key={mood} selected={moods[key] === mood} onClick={() => setMoods({ ...moods, [key]: mood })}>{mood}</Pill>)}
+              {MOODS.map((mood) => <Pill key={mood} selected={moods[key] === mood} onClick={() => setMoods({ ...moods, [key]: mood })}>{t(mood)}</Pill>)}
             </div>
           </fieldset>
         ))}
-        <SheetFoot><Button variant="primary" className="w-full" busy={busy} onClick={() => void plan()}>{busy ? "Choosing" : "Pick my outfits"}</Button></SheetFoot>
+        <SheetFoot><Button variant="primary" className="w-full" busy={busy} onClick={() => void plan()}>{busy ? t("Choosing") : t("Pick my outfits")}</Button></SheetFoot>
       </div>
     </Sheet>
   );
@@ -145,8 +146,9 @@ function PlanWeek({ days, onClose }: { days: PlanDay[]; onClose: () => void }) {
 
 function forecast(weather: DayWeather, trip: string | null): string {
   const chance = weather.precipitationChance;
-  const rain = chance !== null && chance >= 20 ? ` ${chance}% chance of rain or snow.` : "";
-  return `${trip ? `In ${trip}: ` : ""}${trip ? weather.condition.toLowerCase() : sentenceCase(weather.condition.toLowerCase())}, high ${weather.high}°, low ${weather.low}°.${rain}`;
+  const rain = chance !== null && chance >= 20 ? t(" {chance}% chance of rain or snow.", { chance }) : "";
+  const condition = weather.condition.toLowerCase();
+  return `${trip ? t("In {trip}: ", { trip }) : ""}${t("{condition}, high {high}°, low {low}°.", { condition: trip ? condition : sentenceCase(condition), high: weather.high, low: weather.low })}${rain}`;
 }
 
 function DaySheet({ day, onClose }: { day: PlanDay; onClose: () => void }) {
@@ -174,7 +176,7 @@ function DaySheet({ day, onClose }: { day: PlanDay; onClose: () => void }) {
               } : undefined}
             />
           ))}
-          <Button variant="quiet" className="w-full" icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>Add another outfit for {onDay(day.day)}</Button>
+          <Button variant="quiet" className="w-full" icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>{t("Add another outfit for {day}", { day: onDay(day.day) })}</Button>
         </div>
       )}
     </Sheet>
@@ -222,9 +224,9 @@ function AddLook({ day, empty, onBack, onDone, onLeave }: AddLookProps) {
     <>
       {onBack && <BackButton className="-mt-1 mb-2" onClick={onBack} />}
       <div className="-mx-3 space-y-1">
-        {empty && <Row icon={WandSparkles} title="Choose for me" detail="An outfit for the forecast" busy={busy} onClick={() => void run(async () => (await api.fillPlan([day], isWeekend(day) ? usualMoods().weekend : usualMoods().week)).notice)} />}
-        <Row icon={CalendarHeart} title="Use a saved outfit" opens detail={saved.length === 0 ? "To save an outfit, tap its heart" : `${saved.length} to choose from`} disabled={busy || saved.length === 0} onClick={() => setChoosing(true)} />
-        <Row icon={Shirt} title="Make my own" opens detail="Mix and match your clothes" disabled={busy} onClick={() => startTransition(() => {
+        {empty && <Row icon={WandSparkles} title={t("Choose for me")} detail={t("An outfit for the forecast")} busy={busy} onClick={() => void run(async () => (await api.fillPlan([day], isWeekend(day) ? usualMoods().weekend : usualMoods().week)).notice)} />}
+        <Row icon={CalendarHeart} title={t("Use a saved outfit")} opens detail={saved.length === 0 ? t("To save an outfit, tap its heart") : t("{n} to choose from", { n: saved.length })} disabled={busy || saved.length === 0} onClick={() => setChoosing(true)} />
+        <Row icon={Shirt} title={t("Make my own")} opens detail={t("Mix and match your clothes")} disabled={busy} onClick={() => startTransition(() => {
           addTransitionType("back");
           onLeave();
           router.push(`/create?day=${day}`);
