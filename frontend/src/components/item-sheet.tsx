@@ -12,7 +12,7 @@ import { SEASONS, WARMTH, type ClothingTags, type FitSays, type Item, type Turn 
 import { range, valueOf } from "@/lib/value";
 import { colorWord, word } from "@/lib/words";
 import { useCamera } from "./camera";
-import { ItemCondition } from "./item-condition";
+import { ItemCondition, ItemLeaving } from "./item-condition";
 import { cloth, colorName, itemName } from "./garment";
 import { useItems } from "./item-provider";
 import { Picture } from "./picture";
@@ -20,7 +20,7 @@ import { RotateButtons } from "./rotate-buttons";
 import { CARRY } from "./screen";
 import { TagForm } from "./tag-form";
 import { useToast } from "./toast";
-import { Button, Segmented, Sheet } from "./ui";
+import { Button, Fold, Segmented, Sheet } from "./ui";
 
 type Action = "save" | "wear" | "delete" | "recut" | "label" | "rotate" | "picture" | "flatten" | "wash" | "fit" | "photo" | "back";
 
@@ -126,10 +126,11 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
 
   return (
     <Sheet title={itemName(item)} onClose={() => (edited ? setAsking("leave") : onClose())} wide>
-      {/* On a phone everything is in one column, with what you do most right under the picture. */}
+      {/* On a phone everything is in one column. What you do most comes first, and what you rarely need is folded up. */}
       <div className="grid gap-5 *:min-w-0 sm:grid-cols-[1.1fr_1fr] sm:gap-8">
-        <div className="max-sm:contents">
-          <div className={`stage relative min-w-0 rounded-3xl max-sm:order-1 sm:aspect-[4/5] ${editing ? "max-sm:h-36" : "max-sm:h-[clamp(11rem,38svh,22rem)]"}`} style={cloth(item.primaryColor)}>
+        {/* On a computer the picture stays in view while the rest scrolls, so it's never higher than the screen has room for. */}
+        <div className="max-sm:contents sm:sticky sm:top-16 sm:self-start">
+          <div className={`stage relative min-w-0 rounded-3xl max-sm:order-1 sm:h-[clamp(14rem,94svh-17rem,33rem)] ${editing ? "max-sm:h-36" : "max-sm:h-[clamp(11rem,34svh,20rem)]"}`} style={cloth(item.primaryColor)}>
             <ViewTransition name={from} share={CARRY} default="none">
               {/* The small picture is already loaded, so it stands in until the sharp one is. */}
               <div className="absolute inset-6 bg-contain bg-center bg-no-repeat" style={back ? undefined : { backgroundImage: `url("${item.thumbUrl}")` }}>
@@ -221,8 +222,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
           </div>
         ) : (
           <div className="flex flex-col max-sm:contents">
-            <div className="min-w-0 max-sm:order-4"><Details item={item} onFit={(says) => void sayFit(says)} /></div>
-            <div className="min-w-0 mt-auto flex flex-wrap gap-2 max-sm:order-3 sm:pt-6">
+            <div className="min-w-0 flex flex-wrap gap-2 max-sm:order-3">
               {!forNight && <Button variant="primary" className="w-full" icon={<WandSparkles className="size-4" aria-hidden />} onClick={() => onStyle(item)}>{t("Get outfits with this")}</Button>}
               <Button className="flex-1 px-3 whitespace-nowrap" busy={busy === "wear"} aria-pressed={wornToday} title={wornToday ? t("Tap to undo") : undefined} icon={wornToday ? <Check className="size-4" aria-hidden /> : undefined} onClick={() => void wear()}>
                 {wornToday ? t("Worn today") : t("Wear today")}
@@ -235,6 +235,7 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
                 <Button variant="quiet" className="flex-1 px-3 whitespace-nowrap" icon={<Pencil className="size-4" aria-hidden />} onClick={() => setEditing(true)}>{t("Edit details")}</Button>
               </span>
             </div>
+            <div className="min-w-0 max-sm:order-4 sm:mt-5"><Details item={item} onFit={(says) => void sayFit(says)} /></div>
           </div>
         )}
       </div>
@@ -274,33 +275,33 @@ function Details({ item, onFit }: { item: Item; onFit: (says: FitSays) => void }
           {sentenceCase(listed(colors.map(colorWord)))}
         </p>
       )}
-      {item.notes && <p className="mt-4 leading-relaxed text-muted">{item.notes}</p>}
-      <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-4">
+      {item.notes && <p className="mt-2.5 leading-normal text-muted">{item.notes}</p>}
+      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5">
         {facts.map(([name, value]) => value && (
           <div key={name}>
             <dt className="text-sm text-muted">{name}</dt>
-            <dd className="mt-0.5 font-medium">{value}</dd>
+            <dd className="leading-snug font-medium">{value}</dd>
           </div>
         ))}
       </dl>
-      {value && value.by !== "you" && (
-        <p className="mt-4 text-sm text-muted">{value.by === "ai" ? t("The AI helper's guess at what it would sell for used.") : t("A rough guess at what it would sell for used.")} {t("Have a better number? Add it under Edit details.")}</p>
-      )}
-      {item.category !== "accessory" && <HowItFits item={item} onFit={onFit} />}
-      <ItemCondition item={item} />
-      <CareTips item={item} />
+      <div className="mt-5 divide-y divide-line rounded-3xl bg-panel">
+        {item.category !== "accessory" && <HowItFits item={item} onFit={onFit} />}
+        <ItemCondition item={item} />
+        <CareTips item={item} />
+        <ItemLeaving item={item} />
+      </div>
     </>
   );
 }
 
 function HowItFits({ item, onFit }: { item: Item; onFit: (says: FitSays) => void }) {
   const why = item.fitSays ? t("Your answer counts more than the size on the label.") : item.fitWhy || (item.size ? t("Add your measurements under You to check the size, or answer here.") : t("There's no size on this one, so it's treated as if it fits."));
+  const fits = item.fitSays === "yes" ? t("Yes") : item.fitSays === "no" ? t("No") : { yes: t("Yes, going by the size"), maybe: t("Maybe not, going by the size"), no: t("No, going by the size"), unknown: t("Not sure yet") }[item.fit];
   return (
-    <section aria-label={t("Fit")} className="mt-6 rounded-3xl bg-panel p-5">
-      <h3 className="mb-3 text-xl font-medium">{t("Does it fit right now?")}</h3>
+    <Fold group="item" title={t("Does it fit right now?")} detail={fits}>
       <Segmented<FitSays | "size"> label={t("Does it fit right now?")} value={item.fitSays || "size"} onChange={(says) => onFit(says === "size" ? "" : says)} options={[{ value: "size", label: t("By size") }, { value: "yes", label: t("Yes") }, { value: "no", label: t("No") }]} />
       <p className="mt-3 text-sm text-muted">{why}</p>
-    </section>
+    </Fold>
   );
 }
 
@@ -309,9 +310,8 @@ function CareTips({ item }: { item: Item }) {
   if (!care) return null;
   const tips: [LucideIcon, string, string | undefined][] = [[Droplets, t("Wash"), care.wash], [Wind, t("Dry"), care.dry], [Archive, t("Store"), care.keep], [Lightbulb, t("Good to know"), care.tip]];
   return (
-    <section aria-label={t("Care")} className="mt-6 rounded-3xl bg-panel p-5">
-      <h3 className="text-xl font-medium">{t("Care tips for {title}", { title: care.title.toLowerCase() })}</h3>
-      <dl className="mt-3 space-y-3">
+    <Fold group="item" title={t("Care tips")} detail={care.title}>
+      <dl className="space-y-3">
         {tips.map(([Icon, name, text]) => text && (
           <div key={name} className="flex gap-3">
             <Icon className="mt-0.5 size-5 shrink-0 text-accent" aria-hidden />
@@ -320,7 +320,7 @@ function CareTips({ item }: { item: Item }) {
         ))}
       </dl>
       <p className="mt-3.5 text-sm text-muted">{t("If the care label says something else, follow the label.")}</p>
-    </section>
+    </Fold>
   );
 }
 

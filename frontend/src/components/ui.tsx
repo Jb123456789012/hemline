@@ -200,6 +200,31 @@ export function Segmented<T extends string>({ label, value, options, onChange, c
   );
 }
 
+/** Says how things stand while it's closed, and opens to the rest. Of those with the same `group`, only one is open at a time. */
+export function Fold({ title, detail, group, children }: { title: string; detail?: ReactNode; group?: string; children: ReactNode }) {
+  return (
+    <details
+      name={group}
+      className="group"
+      onToggle={(event) => {
+        const fold = event.currentTarget;
+        if (!fold.open) return;
+        // What just opened can be below the edge of the screen. When it's too long to fit, it starts at its title.
+        fold.scrollIntoView({ block: fold.offsetHeight > innerHeight * 0.7 ? "start" : "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }}
+    >
+      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-3xl px-5 py-2 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">{title}</span>
+          {detail && <span className="block truncate text-sm text-muted group-open:hidden">{detail}</span>}
+        </span>
+        <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="px-5 pt-1 pb-5">{children}</div>
+    </details>
+  );
+}
+
 /** A page that isn't loaded yet keeps its place, so nothing jumps. */
 export function Loading({ error }: { error: string | null }) {
   return error ? <Notice tone="bad">{error}</Notice> : <div className="h-96" aria-busy />;

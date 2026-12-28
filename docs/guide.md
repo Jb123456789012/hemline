@@ -63,12 +63,13 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 - **Pajamas** are only for trips. Hemline puts them on your packing list and leaves them out of outfits. If you use something for both, file it under tops or bottoms instead.
 - **In the wash** keeps an item out of new outfits. **Mark all clean** under the Wash filter brings everything back.
 - **Insights** shows what you wear most, what you haven't worn in a while, what to buy and what to skip, your colors, what your closet is worth and, if you enter prices, what each wear has cost you.
+- **An item's page** has its picture, the buttons you use most and its details. Fit, condition, care tips and what to do when you're done with it are folded up below that. Each line says how things stand, and you tap it to open it.
 - **Edit details** on an item is where you add its material, what you paid, what it's worth today, and whether it was a gift and who gave it to you. **Find** can search by material and by who gave it to you.
 - **What it's worth** is your own number if you enter one under **Worth today**. Otherwise it's a rough range for what the item would sell for used, worked out on your computer from its type, brand, material and price. With an AI helper connected, a button under **Insights** asks it for better estimates. None of these are official appraisals, so ask an appraiser about anything valuable or for insurance.
 - **Get a spreadsheet** under **Insights**, or **Closet spreadsheet** under **You**, gives you an Excel file with one row for each item: brand, size, color, material, what you paid, what it's worth, gifts, how often you wore it and your notes. It opens in Excel, Numbers and Google Sheets. It has only your own closet in it, without photos.
 - **Care tips** on an item tell you how to wash, dry and store it, based on its material and type. If the care label says something else, follow the label.
 - **Condition** on an item is where stains and damage go. **Check the photo** has the AI helper look for them, **Photo of a spot** has it look at a close-up, and **Add a flaw** lets you write one down yourself. For each flaw, Hemline tells you how to fix it, and whether the item is worth fixing or better sold, donated or recycled. The AI can miss small or faint spots, and it only sees what's in the photo. If it's wrong, press **Not a flaw** and it won't bring that up again until you change the photo.
-- **Sell it**, **Donate it** and **Recycle it** on an item put it on a list under **You > Clear out**. It stays in your closet but is left out of new outfits.
+- **Sell it**, **Donate it** and **Recycle it**, under **Done with it?** on an item, put it on a list under **You > Clear out**. It stays in your closet but is left out of new outfits.
 - **Get outfits with this** on any item picks outfits that include it.
 
 **You** has your style, your photos and the settings.

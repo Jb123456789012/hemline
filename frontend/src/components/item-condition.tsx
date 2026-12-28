@@ -1,33 +1,27 @@
 "use client";
 
-import { Camera, Check, HandHeart, Plus, Recycle, ScanSearch, Tag, X, type LucideIcon } from "lucide-react";
+import { Camera, Check, Plus, ScanSearch, Tag, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { adviceFor, CONDITIONS, fixFor, FLAWS, flawText, LEAVING, openFlaws, warningFor } from "@/lib/condition";
+import { type Advice, adviceFor, CONDITIONS, fixFor, FLAWS, flawText, LEAVING, openFlaws, warningFor } from "@/lib/condition";
 import { onDay } from "@/lib/format";
-import { t } from "@/lib/i18n";
+import { plural, t } from "@/lib/i18n";
 import { putItem, useStore } from "@/lib/store";
 import type { Flaw, FlawKind, Item, Leaving } from "@/lib/types";
 import { ListingSheet } from "./listing-sheet";
 import { useToast } from "./toast";
-import { Button, inputClass, Pill, Segmented } from "./ui";
+import { Button, Fold, inputClass, Pill, Segmented } from "./ui";
 
-const WAYS: { value: Exclude<Leaving, "">; icon: LucideIcon }[] = [{ value: "sell", icon: Tag }, { value: "donate", icon: HandHeart }, { value: "recycle", icon: Recycle }];
+const WAYS = ["sell", "donate", "recycle"] as const;
 
-/** Stains and damage on an item, what to do about them, and the way out of the closet. */
-export function ItemCondition({ item }: { item: Item }) {
-  const { fail, notify } = useToast();
-  const { data: status } = useStore("status");
-  const [busy, setBusy] = useState<"check" | "spot" | "flaws" | "leave" | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [listing, setListing] = useState(false);
-  const spot = useRef<HTMLInputElement>(null);
-  const flaws = openFlaws(item);
-  const { data: buying } = useStore("buying");
-  const advice = item.leaving ? null : adviceFor(item, buying?.plenty);
-  const warning = warningFor(item);
+/** Whether the advice is to let it go, which belongs with the buttons for that. */
+const isLeaving = (advice: Advice) => advice.action !== "fix" && advice.action !== "wear";
 
-  async function run(kind: NonNullable<typeof busy>, action: () => Promise<Item>): Promise<Item | null> {
+/** Changes the item, and keeps track of which change is on its way. */
+function useChange<Kind extends string>() {
+  const { fail } = useToast();
+  const [busy, setBusy] = useState<Kind | null>(null);
+  async function run(kind: Kind, action: () => Promise<Item>): Promise<Item | null> {
     setBusy(kind);
     try {
       const next = await action();
@@ -40,6 +34,33 @@ export function ItemCondition({ item }: { item: Item }) {
       setBusy(null);
     }
   }
+  return { busy, run };
+}
+
+function useAdvice(item: Item) {
+  const { data: buying } = useStore("buying");
+  return item.leaving ? null : adviceFor(item, buying?.plenty);
+}
+
+function AdviceBox({ advice }: { advice: Advice }) {
+  return (
+    <div className="rounded-2xl bg-accent-soft px-4 py-3">
+      <p className="font-semibold">{advice.title}</p>
+      <p className="mt-0.5 text-sm">{advice.why}</p>
+    </div>
+  );
+}
+
+/** Stains and damage on an item, and what to do about them. */
+export function ItemCondition({ item }: { item: Item }) {
+  const { notify } = useToast();
+  const { data: status } = useStore("status");
+  const { busy, run } = useChange<"check" | "spot" | "flaws">();
+  const [adding, setAdding] = useState(false);
+  const spot = useRef<HTMLInputElement>(null);
+  const flaws = openFlaws(item);
+  const advice = useAdvice(item);
+  const found = flaws.length > 1 ? plural(flaws.length, "{n} flaw", "{n} flaws") : flaws[0] ? flawText(flaws[0]) : item.checkedOn ? t("No stains or damage found") : item.condition ? "" : t("Not checked yet");
 
   async function look(photo?: File) {
     const next = await run(photo ? "spot" : "check", () => api.checkCondition(item.id, photo));
@@ -49,19 +70,14 @@ export function ItemCondition({ item }: { item: Item }) {
     else if (openFlaws(next).length === 0) notify(t("No stains or damage found in this photo"));
   }
   const settle = (flaw: Flaw, state: Flaw["state"]) => void run("flaws", () => api.writeFlaws(item.id, item.flaws.map((f) => (f === flaw ? { ...f, state } : f))));
-  const leave = async (leaving: Leaving) => {
-    const next = await run("leave", () => api.planToLeave(item.id, leaving));
-    if (next?.leaving === "sell") setListing(true);
-  };
 
   return (
-    <section aria-label={t("Condition")} className="mt-6 rounded-3xl bg-panel p-5">
-      <h3 className="text-xl font-medium">{item.condition ? t("Condition: {condition}", { condition: CONDITIONS[item.condition].toLowerCase() }) : t("Condition")}</h3>
+    <Fold group="item" title={item.condition ? t("Condition: {condition}", { condition: CONDITIONS[item.condition].toLowerCase() }) : t("Condition")} detail={found}>
       {flaws.length === 0 && (
-        <p className="mt-1.5 text-sm text-muted">{item.checkedOn ? t("No stains or damage found in the photo {checkedOn}. Small spots can be hard to see, so have a look yourself too.", { checkedOn: onDay(item.checkedOn) }) : t("Not checked for stains and damage yet.")}</p>
+        <p className="text-sm text-muted">{item.checkedOn ? t("No stains or damage found in the photo {checkedOn}. Small spots can be hard to see, so have a look yourself too.", { checkedOn: onDay(item.checkedOn) }) : t("Not checked for stains and damage yet.")}</p>
       )}
       {flaws.length > 0 && (
-        <ul className="mt-3 space-y-4">
+        <ul className="space-y-4">
           {flaws.map((flaw, n) => (
             <li key={`${flaw.kind}-${flaw.where}-${n}`}>
               <p className="font-semibold">{flawText(flaw)}</p>
@@ -74,12 +90,7 @@ export function ItemCondition({ item }: { item: Item }) {
           ))}
         </ul>
       )}
-      {advice && (
-        <div className="mt-3 rounded-2xl bg-accent-soft px-4 py-3">
-          <p className="font-semibold">{advice.title}</p>
-          <p className="mt-0.5 text-sm">{advice.why}</p>
-        </div>
-      )}
+      {advice && !isLeaving(advice) && <div className="mt-3"><AdviceBox advice={advice} /></div>}
 
       {adding ? (
         <AddFlaw busy={busy === "flaws"} onCancel={() => setAdding(false)} onAdd={async (flaw) => { if (await run("flaws", () => api.writeFlaws(item.id, [...item.flaws, flaw]))) setAdding(false); }} />
@@ -91,28 +102,42 @@ export function ItemCondition({ item }: { item: Item }) {
         </div>
       )}
       <input ref={spot} type="file" accept="image/*" hidden onChange={(event) => { const photo = event.target.files?.[0]; event.target.value = ""; if (photo) void look(photo); }} />
+    </Fold>
+  );
+}
 
-      <div className="mt-5 border-t border-line pt-4">
-        {item.leaving ? (
-          <>
-            <p className="font-semibold">{LEAVING[item.leaving].list}</p>
-            <p className="mt-0.5 text-sm text-muted">{t("It's left out of new outfits. You can find it under You > Clear out.")} {warning}</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {item.leaving === "sell" && <Button variant="primary" className="px-4" icon={<Tag className="size-4" aria-hidden />} onClick={() => setListing(true)}>{t("Listing")}</Button>}
-              <Button className="px-4" busy={busy === "leave"} onClick={() => void leave("")}>{t("Keep it after all")}</Button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="font-semibold">{t("Done with it?")}</p>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {WAYS.map(({ value, icon: Icon }) => <Button key={value} variant={advice?.action === value ? "primary" : "secondary"} className="px-4" disabled={busy !== null} icon={<Icon className="size-4" aria-hidden />} onClick={() => void leave(value)}>{LEAVING[value].button}</Button>)}
-            </div>
-          </>
-        )}
-      </div>
+/** The way out of the closet: a list of what to sell, donate or recycle. */
+export function ItemLeaving({ item }: { item: Item }) {
+  const { busy, run } = useChange<"leave">();
+  const [listing, setListing] = useState(false);
+  const advice = useAdvice(item);
+  const letGo = advice && isLeaving(advice) ? advice : null;
+  const warning = warningFor(item);
+  const leave = async (leaving: Leaving) => {
+    const next = await run("leave", () => api.planToLeave(item.id, leaving));
+    if (next?.leaving === "sell") setListing(true);
+  };
+  return (
+    <Fold group="item" title={t("Done with it?")} detail={item.leaving ? LEAVING[item.leaving].list : letGo?.title ?? t("Sell, donate or recycle it")}>
+      {item.leaving ? (
+        <>
+          <p className="font-semibold">{LEAVING[item.leaving].list}</p>
+          <p className="mt-0.5 text-sm text-muted">{t("It's left out of new outfits. You can find it under You > Clear out.")} {warning}</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {item.leaving === "sell" && <Button variant="primary" className="px-4" icon={<Tag className="size-4" aria-hidden />} onClick={() => setListing(true)}>{t("Listing")}</Button>}
+            <Button className="px-4" busy={busy === "leave"} onClick={() => void leave("")}>{t("Keep it after all")}</Button>
+          </div>
+        </>
+      ) : (
+        <>
+          {letGo && <div className="mb-3"><AdviceBox advice={letGo} /></div>}
+          <div className="flex flex-wrap gap-2">
+            {WAYS.map((value) => <Button key={value} variant={letGo?.action === value ? "primary" : "secondary"} className="flex-1 px-3" disabled={busy !== null} onClick={() => void leave(value)}>{LEAVING[value].button}</Button>)}
+          </div>
+        </>
+      )}
       {listing && <ListingSheet item={item} onClose={() => setListing(false)} />}
-    </section>
+    </Fold>
   );
 }
 
