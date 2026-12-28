@@ -1,38 +1,19 @@
 [
   {
-    "version": "1.26",
-    "date": "2026-12-28",
-    "changes": [
-      "Smoothing out a photo keeps the thin straps of camis and dresses. If an item already lost its straps, open it and tap Smooth again"
-    ]
-  },
-  {
-    "version": "1.25",
+    "version": "1.27",
     "date": "2026-12-28",
     "changes": [
       "Hemline speaks Spanish. Choose it under You > Language, just for your own closet. Until you choose, Hemline follows the language of your device",
-      "You can add a photo of an item's back, in the camera, on the Add screen or later in your closet. It's optional, and adding clothes is as quick as before",
-      "Dresses, jumpsuits and bodysuits have their own group when you add clothes, so they no longer come up as tops",
-      "Camis and dresses hang by their straps on a hanger you can see, and strapless ones hang from clips",
-      "Photos you take with your phone's own camera only get a warning when they're very dark or blurry"
-    ]
-  },
-  {
-    "version": "1.24",
-    "date": "2026-12-28",
-    "changes": [
       "The camera takes photos by itself much more easily. You don't have to hold perfectly still, and your feet, a shadow or the edge of the surface no longer make it think an item is cut off",
-      "If ComfyUI closes while Hemline smooths out a photo or shows an outfit on you, Hemline opens it again and carries on, so you don't have to go to your computer"
-    ]
-  },
-  {
-    "version": "1.23",
-    "date": "2026-12-28",
-    "changes": [
+      "Photos you take with your phone's own camera only get a warning when they're very dark or blurry",
+      "You can add a photo of an item's back, in the camera, on the Add screen or later in your closet. It's optional, and adding clothes is as quick as before",
+      "Dresses, jumpsuits and bodysuits are their own group everywhere: when you add clothes, in the closet's filters, in Closet > Insights and in the spreadsheet. They no longer count as tops",
+      "Camis and dresses hang by their straps on a hanger you can see, and strapless ones hang from clips",
+      "Smoothing out a photo keeps the thin straps of camis and dresses. If an item already lost its straps, open it and tap Smooth again",
+      "If ComfyUI closes while Hemline smooths out a photo or shows an outfit on you, Hemline opens it again and carries on, so you don't have to go to your computer",
       "The Closet fits your screen now, so you can see the whole rack without scrolling. On a phone, Find is next to the title",
       "Closet > Insights and Clear out only say you have enough of something when the clothes are plain and really alike. Striped, flowered and dotted shirts no longer count as more of the same black t-shirt",
-      "What to buy and what to skip looks better on a computer, without the empty space",
-      "What your clothes hang on is now called a rack"
+      "What to buy and what to skip looks better on a computer, without the empty space"
     ]
   },
   {
