@@ -452,8 +452,8 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
               {aim !== "item" ? <Chip onClick={() => setAim("item")}>{aim === "label" ? t("Skip the label") : last?.hasBack ? t("Keep the photo I have") : t("Skip the back")}</Chip> : last && (
                 <>
                   <Chip onClick={takeBack}><RotateCcw className="size-4" aria-hidden />{t("Retake")}</Chip>
-                  {last.hasBack ? <Added>{t("Back|of an item")}</Added> : <Chip onClick={turnOver}><Repeat2 className="size-4" aria-hidden />{t("Add back")}</Chip>}
-                  {series.onLabel && (last.hasLabel ? <Added>{t("Label")}</Added> : <Chip onClick={() => setAim("label")}><Tag className="size-4" aria-hidden />{t("Add label")}</Chip>)}
+                  {last.hasBack ? <Added said={t("Back added")}>{t("Back|of an item")}</Added> : <Chip onClick={turnOver}><Repeat2 className="size-4" aria-hidden />{t("Add back")}</Chip>}
+                  {series.onLabel && (last.hasLabel ? <Added said={t("Label added")}>{t("Label")}</Added> : <Chip onClick={() => setAim("label")}><Tag className="size-4" aria-hidden />{t("Add label")}</Chip>)}
                 </>
               )}
             </div>
@@ -566,8 +566,8 @@ function Round({ label, on = false, onClick, children }: { label: string; on?: b
   );
 }
 
-function Added({ children }: { children: ReactNode }) {
-  return <span className="flex items-center gap-1.5 px-2 text-sm font-semibold text-bar-on"><Check className="size-4" aria-hidden />{children}<span className="sr-only"> added</span></span>;
+function Added({ said, children }: { said: string; children: ReactNode }) {
+  return <span className="flex items-center gap-1.5 px-2 text-sm font-semibold text-bar-on"><Check className="size-4" aria-hidden /><span aria-hidden>{children}</span><span className="sr-only">{said}</span></span>;
 }
 
 function Chip({ onClick, children }: { onClick: () => void; children: ReactNode }) {

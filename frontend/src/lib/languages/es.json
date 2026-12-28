@@ -1484,7 +1484,9 @@
     "Remove photo": "Quitar foto",
     "New photo of the back": "Nueva foto de la parte de atrás",
     "Remove the back": "Quitar la parte de atrás",
-    "If ComfyUI isn't open yet, Hemline opens it. That can take a minute.": "Si ComfyUI todavía no está abierto, Hemline lo abre. Puede tardar un minuto."
+    "If ComfyUI isn't open yet, Hemline opens it. That can take a minute.": "Si ComfyUI todavía no está abierto, Hemline lo abre. Puede tardar un minuto.",
+    "Label added": "Etiqueta agregada",
+    "The photo of the back couldn't be added. {error}": "No se pudo agregar la foto de la parte de atrás. {error}"
   },
   "names": {
     "and": "y",

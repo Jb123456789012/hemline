@@ -136,7 +136,7 @@ export function Scanner() {
       sent.catch((error: unknown) => {
         if (sending.get(key) !== sent) return;
         patch(key, { back: null });
-        fail(new Error(`The photo of the back couldn't be added. ${errorText(error)}`));
+        fail(new Error(t("The photo of the back couldn't be added. {error}", { error: errorText(error) })));
       }).finally(() => {
         if (sending.get(key) === sent) sending.delete(key);
       });
