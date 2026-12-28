@@ -275,6 +275,23 @@ def vision_data_url(cutout: Path, max_size: int) -> str:
         return _data_url(on_white(image), max_size)
 
 
+def photo_data_url(photo: Image.Image, max_size: int) -> str:
+    return _data_url(photo.convert("RGB"), max_size)
+
+
+def square_jpeg(cutout: Path, side: int = 1600) -> bytes:
+    """The item in the middle of a white square, the way shops and marketplaces show clothes."""
+    with Image.open(cutout) as image:
+        rgba = image.convert("RGBA")
+    box = rgba.getchannel("A").point(lambda a: 255 if a > 16 else 0).getbbox()
+    item = ImageOps.contain(rgba.crop(box) if box else rgba, (round(side * 0.9), round(side * 0.9)), Image.Resampling.LANCZOS)
+    canvas = Image.new("RGBA", (side, side), "white")
+    canvas.alpha_composite(item, ((side - item.width) // 2, (side - item.height) // 2))
+    buffer = io.BytesIO()
+    canvas.convert("RGB").save(buffer, "JPEG", quality=90)
+    return buffer.getvalue()
+
+
 def closeup_data_urls(cutout: Path) -> list[str]:
     """Four overlapping close-ups, so small label text survives the shrinking AI models do."""
     with Image.open(cutout) as image:

@@ -14,6 +14,9 @@ Season = Literal["spring", "summer", "fall", "winter"]
 ProviderName = Literal["gemini", "openrouter", "lmstudio"]
 CloudProviderName = Literal["gemini", "openrouter"]
 FitSays = Literal["", "yes", "no"]
+FlawKind = Literal["stain", "yellowing", "hole", "tear", "seam", "fastener", "pilling", "fading", "stretched", "scuff", "sole", "other"]
+Condition = Literal["", "excellent", "good", "fair"]
+Leaving = Literal["", "sell", "donate", "recycle"]
 VtonMode = Literal["mock", "catvton", "leffa", "custom_workflow", "cloudflare"]
 
 CATEGORIES: tuple[str, ...] = ("top", "bottom", "outerwear", "shoes", "accessory", "pajamas")
@@ -64,6 +67,22 @@ class ClothingTags(ApiModel):
         return sorted(set(value), key=SEASONS.index)
 
 
+class Flaw(ApiModel):
+    """One thing that is wrong with an item."""
+
+    kind: FlawKind
+    where: str = Field(default="", max_length=80)
+    size: Literal["small", "large"] = "small"
+    by: Literal["ai", "you"] = "you"
+    # What was repaired, or was never there, is remembered so the same photo doesn't bring it up again.
+    state: Literal["open", "fixed", "wrong"] = "open"
+
+    @field_validator("where")
+    @classmethod
+    def _tidy_where(cls, value: str) -> str:
+        return " ".join(value.split())
+
+
 class ItemOut(ClothingTags):
     id: int
     image_url: str
@@ -85,6 +104,13 @@ class ItemOut(ClothingTags):
     estimate_low: float
     estimate_high: float
     estimate_currency: str
+    flaws: list[Flaw]
+    condition: Condition
+    checked_on: str
+    leaving: Leaving
+    asking: float
+    gone_on: str
+    sold_for: float
     wear_count: int
     last_worn_at: datetime | None
     created_at: datetime

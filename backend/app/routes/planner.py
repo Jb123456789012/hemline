@@ -217,7 +217,7 @@ def read_diary(session: Db, person_id: PersonId, start: date, end: date) -> list
         .all()
     )
     outfits = session.query(Outfit).filter(Outfit.id.in_({r.outfit_id for r in rows if r.outfit_id})).all()
-    looks = {o.id: o for o in outfits_out(session, outfits)}
+    looks = {o.id: o for o in outfits_out(session, outfits, with_gone=True)}
     items = {i.id: i for i in session.query(ClothingItem).filter(ClothingItem.id.in_({r.item_id for r in rows}))}
     days: dict[str, WornOut] = {}
     for row in rows:
@@ -324,7 +324,7 @@ async def _trip_out(request: Request, session: Session, trip: Trip, notice: str 
     outfits = session.query(Outfit).filter(Outfit.id.in_([d["outfitId"] for d in days if d["outfitId"]])).all()
     looks = {o.id: o for o in outfits_out(session, outfits)}
     needed = {i.id: i for look in looks.values() for i in look.items}
-    sleeping = {i.id: item_out(i) for i in session.query(ClothingItem).filter(ClothingItem.id.in_(trip.pajama_ids))}
+    sleeping = {i.id: item_out(i) for i in session.query(ClothingItem).filter(ClothingItem.id.in_(trip.pajama_ids), ClothingItem.gone_on == "")}
     needed = {**sleeping, **needed}
     order = {i.id: n for n, i in enumerate(wear_order(session.query(ClothingItem).filter(ClothingItem.id.in_(needed)).all()))}
     return TripOut(
@@ -435,7 +435,7 @@ async def update_trip(trip_id: int, body: TripUpdate, request: Request, session:
         trip.extras = [e.model_dump() for e in body.extras]
     if body.pajama_ids is not None:
         mine = session.query(ClothingItem.id).filter(
-            ClothingItem.person_id == person_id, ClothingItem.category == pajamas.PAJAMAS, ClothingItem.id.in_(body.pajama_ids)
+            ClothingItem.person_id == person_id, ClothingItem.category == pajamas.PAJAMAS, ClothingItem.id.in_(body.pajama_ids), ClothingItem.gone_on == "",
         )
         trip.pajama_ids = [row.id for row in mine.order_by(ClothingItem.id)]
         others = [e for e in trip.extras if e["name"] not in _REMINDERS]

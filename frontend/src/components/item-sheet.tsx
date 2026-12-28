@@ -10,6 +10,7 @@ import { dropItem, putItem, refresh, useStore } from "@/lib/store";
 import { SEASONS, WARMTH, type ClothingTags, type FitSays, type Item, type Turn } from "@/lib/types";
 import { range, valueOf } from "@/lib/value";
 import { useCamera } from "./camera";
+import { ItemCondition } from "./item-condition";
 import { cloth, itemName } from "./garment";
 import { useItems } from "./item-provider";
 import { Picture } from "./picture";
@@ -229,6 +230,7 @@ function Details({ item, onFit }: { item: Item; onFit: (says: FitSays) => void }
         <p className="mt-4 text-sm text-muted">{value.by === "ai" ? "The AI helper's guess at" : "A rough guess at"} what it would sell for used. Have a better number? Add it under Edit details.</p>
       )}
       {item.category !== "accessory" && <HowItFits item={item} onFit={onFit} />}
+      <ItemCondition item={item} />
       <CareTips item={item} />
     </>
   );

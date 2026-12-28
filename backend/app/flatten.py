@@ -121,7 +121,7 @@ def _waiting_items() -> dict[int, list[int]]:
     found: dict[int, list[int]] = {}
     with session_scope() as session:
         rows = session.query(ClothingItem).filter(
-            ClothingItem.category.in_(CAN_FLATTEN), or_(state == "waiting", and_(state == "old", never_done))
+            ClothingItem.category.in_(CAN_FLATTEN), ClothingItem.gone_on == "", or_(state == "waiting", and_(state == "old", never_done))
         )
         for item in rows.order_by(ClothingItem.id):
             if can_flatten(item):

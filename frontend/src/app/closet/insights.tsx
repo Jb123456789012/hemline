@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Tag } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { cloth, fullName, Garment, itemName } from "@/components/garment";
 import { useItems } from "@/components/item-provider";
@@ -54,7 +54,7 @@ export function Insights({ onShow }: { onShow: () => void }) {
   const most = items.filter((item) => item.wearCount > 0).sort((a, b) => b.wearCount - a.wearCount).slice(0, 5);
   const favorites = new Set(most.slice(0, 3).map((item) => item.id));
   const waiting = items
-    .filter((item) => !item.inWash && !item.leftOut && item.category !== "pajamas" && !favorites.has(item.id) && (!item.lastWornAt || daysSince(item.lastWornAt) > 21))
+    .filter((item) => !item.inWash && !item.leftOut && !item.leaving && item.category !== "pajamas" && !favorites.has(item.id) && (!item.lastWornAt || daysSince(item.lastWornAt) > 21))
     .sort((a, b) => (a.lastWornAt ?? "").localeCompare(b.lastWornAt ?? "") || a.id - b.id)
     .slice(0, 5);
   const fitting = items.filter((item) => !item.leftOut);
@@ -209,6 +209,7 @@ function Worth({ items }: { items: Item[] }) {
       {status?.aiReady && open.length > 0 && (
         <Button busy={asking} icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void ask()}>{asking ? "Estimating" : `Ask the AI helper about ${open.length}`}</Button>
       )}
+      <Link href="/settings/clearout" transitionTypes={["forward"]} className={buttonClass()}><Tag className="size-4" aria-hidden /> Sell or donate clothes</Link>
       <SpreadsheetButton />
       </div>
       <div className="mt-6"><Shelf title="Worth the most" items={top} empty="" note={(item) => { const value = valueOf(item); return value ? range(value) : ""; }} /></div>

@@ -12,6 +12,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from ..condition import FLAW_KINDS, GRADES, Found, read_flaws
 from ..imaging import closeup_data_urls, vision_data_url
 from ..models import ClothingItem, utcnow
 from ..pajamas import NAMED, PAJAMAS
@@ -301,6 +302,68 @@ def agreed_print(first: str, second: str) -> str:
         return letters in others or (len(letters) > 4 and bool(get_close_matches(letters, others, 1, 0.8)))
 
     return " ".join(word for word in first.split() if _letters(word) and confirmed(word))
+
+
+# --- Condition ----------------------------------------------------------------
+
+CONDITION_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "additionalProperties": False,
+    "properties": {
+        "flaws": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "kind": {"type": "string", "enum": list(FLAW_KINDS)},
+                    "where": {"type": "string"},
+                    "size": {"type": "string", "enum": ["small", "large"]},
+                },
+                "required": ["kind", "where", "size"],
+            },
+        },
+        "condition": {"type": "string", "enum": list(GRADES)},
+    },
+    "required": ["flaws", "condition"],
+}
+
+CONDITION_PROMPT = """You check used clothes for damage before they are worn, repaired, sold or donated. Look at the item in the photo and return only a JSON object with these keys:
+- flaws: a list of the damage you can clearly see, or [] if there is none. Most clothes have none. Each entry has:
+  - kind: stain (a spot or mark that isn't part of the fabric), yellowing (sweat marks at the underarms or collar), hole, tear (a rip or fraying that wasn't made on purpose), seam (stitching that has come loose), fastener (a missing or broken button, zipper or snap), pilling (small balls of fluff), fading (color that has worn away unevenly), stretched (a collar, cuff or hem that has lost its shape), scuff (scratches or scrapes on leather or shoes), sole (a worn or loose shoe sole), other.
+  - where: the place on the item in at most 6 plain words, such as "left cuff" or "front, near the hem". Left and right are as seen in the photo.
+  - size: small, or large if you would notice it across a room.
+- condition: excellent (looks new or nearly new), good (light signs of wear), fair (clear wear or damage).
+These are not flaws: wrinkles, creases, shadows, folds, labels, lint, a hanger, prints, patterns, embroidery, and a design made to look worn, such as ripped or faded jeans, distressed graphics or raw hems. The background was removed by a computer, so rough or missing edges around the outline and white patches where the background shows are not damage either.
+Only list what you can really see. If you are not sure, leave it out."""
+
+
+def parse_condition(raw: Any) -> Found:
+    if isinstance(raw, list):
+        raw = {"flaws": raw}
+    if not isinstance(raw, dict) or not isinstance(raw.get("flaws"), list):
+        raise ValueError("expected a list of flaws")
+    return Found(read_flaws(raw["flaws"]), str(raw.get("condition") or "").strip().lower())
+
+
+def condition_task(item: ClothingItem, cutout: Path, spot: str | None = None, second_look: bool = False) -> AiTask[Found]:
+    """`spot` is a close-up someone took of one place. It counts for more than the photo of the whole item."""
+    known = {"type": item.sub_category or item.category, "color": item.primary_color, "material": item.material, "print": " ".join(filter(None, (item.print_text, item.print_about)))}
+    about = json.dumps({name: value for name, value in known.items() if value}, separators=(",", ":"))
+    hint = "The first picture shows the whole item. The second is a close-up of the spot they are asking about. List only what is wrong in the close-up." if spot else CLOSEUP_HINT.split(" Labels")[0]
+
+    def messages(local: bool) -> Messages:
+        if spot:
+            urls = [vision_data_url(cutout, 768), spot]
+        else:
+            urls = [vision_data_url(cutout, 1344 if local else 1024)]
+            if not local:
+                closeups = closeup_data_urls(cutout)
+                urls += reversed(closeups) if second_look else closeups
+        pictures = [{"type": "image_url", "image_url": {"url": url}} for url in urls]
+        return [{"role": "user", "content": [{"type": "text", "text": f"{CONDITION_PROMPT}\n{hint}\nThe item: {about}"}, *pictures]}]
+
+    return AiTask("clothing_condition", messages, CONDITION_SCHEMA, parse_condition, needs_vision=True)
 
 
 # --- Value --------------------------------------------------------------------

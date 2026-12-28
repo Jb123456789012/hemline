@@ -1,5 +1,14 @@
 [
   {
+    "version": "1.21",
+    "date": "2026-12-27",
+    "changes": [
+      "Hemline can look for stains, rips and other damage in your photos, and tells you how to fix them or when it's time to let something go. Open an item and look under Condition, or check everything under You > Clear out",
+      "Selling clothes is easier. Hemline writes the listing, suggests a price and gives you a photo on a white background, ready to copy to eBay, Facebook, Poshmark or Vinted",
+      "Keep lists of what to sell, donate and recycle. Clothes that are gone leave your closet, and you can bring them back"
+    ]
+  },
+  {
     "version": "1.20",
     "date": "2026-12-27",
     "changes": [

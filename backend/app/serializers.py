@@ -44,6 +44,13 @@ def item_out(item: ClothingItem) -> ItemOut:
             "estimateLow": item.estimate_low,
             "estimateHigh": item.estimate_high,
             "estimateCurrency": item.estimate_currency,
+            "flaws": item.flaws,
+            "condition": item.condition,
+            "checkedOn": item.checked_on,
+            "leaving": item.leaving,
+            "asking": item.asking,
+            "goneOn": item.gone_on,
+            "soldFor": item.sold_for,
             "imageUrl": storage_url(item.image_path),
             "cutoutUrl": storage_url(item.picture_path),
             "thumbUrl": storage_url(item.picture_path.removesuffix(".png") + "_thumb.webp"),
@@ -76,9 +83,11 @@ def avatar_out(avatar: UserAvatar) -> AvatarOut:
     )
 
 
-def outfits_out(session: Session, outfits: Sequence[Outfit]) -> list[OutfitOut]:
+def outfits_out(session: Session, outfits: Sequence[Outfit], with_gone: bool = False) -> list[OutfitOut]:
+    """`with_gone` keeps clothes that have been sold or given away, for looking back."""
     wanted = {item_id for outfit in outfits for item_id in outfit.item_ids}
     rows = session.query(ClothingItem).filter(ClothingItem.id.in_(wanted)).all() if wanted else []
+    rows = [row for row in rows if with_gone or not row.gone_on]
     items = {row.id: item_out(row) for row in rows}
     return [
         OutfitOut(

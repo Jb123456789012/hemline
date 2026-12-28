@@ -1,5 +1,5 @@
 import type {
-  Avatar, ClothingTags, CloudProvider, ComfySetup, ComfyTest, DiaryDay, Draft, Extra, FitProfile, FitSays, FlattenStatus, GenerateResult, Item, LookReview, NewTrip,
+  Avatar, ClothingTags, CloudProvider, ComfySetup, ComfyTest, DiaryDay, Draft, Extra, FitProfile, FitSays, FlattenStatus, Flaw, GenerateResult, Item, Leaving, LookReview, NewTrip,
   Outfit, OutfitPatch, Person, PersonPatch, PhoneAddress, Pick, Place, PlanDay, PlannedLook, Provider, ProviderTest, SecureAnswer, Session, Settings, SettingsPatch,
   Status, StyleRound, Trip, TryOnJob, Turn, Update, Weather, Who,
 } from "./types";
@@ -113,6 +113,13 @@ export const api = {
   recutItem: (id: number) => send<Item>("POST", `/items/${id}/recut`),
   /** Asks the AI helper what these would sell for, 40 at most. */
   estimateItems: (itemIds: number[], currency: string) => send<Item[]>("POST", "/items/estimate", { itemIds, currency }),
+  /** Has the AI helper look for stains and damage, in the item's photo or in a close-up of one spot. */
+  checkCondition: (id: number, spot?: File) => (spot ? upload<Item>(`/items/${id}/condition`, spot) : send<Item>("POST", `/items/${id}/condition`)),
+  writeFlaws: (id: number, flaws: Flaw[]) => send<Item>("PUT", `/items/${id}/flaws`, { flaws }),
+  planToLeave: (id: number, leaving: Leaving, asking?: number) => send<Item>("POST", `/items/${id}/leaving`, { leaving, asking }),
+  gone: () => request<Item[]>("/gone"),
+  markGone: (itemIds: number[], soldFor = 0) => send<Item[]>("POST", "/gone", { itemIds, soldFor }),
+  bringBack: (id: number) => send<Item>("DELETE", `/gone/${id}`),
   readPrint: (id: number) => send<Item>("POST", `/items/${id}/print`),
   readLabel: (id: number) => send<Item>("POST", `/items/${id}/label`),
   rotateItem: (id: number, degrees: Turn) => send<Item>("POST", `/items/${id}/rotate`, { degrees }),

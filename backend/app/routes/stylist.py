@@ -53,14 +53,14 @@ async def read_weather(request: Request) -> dict[str, Any] | None:
 
 def clothes_to_choose_from(session: Session, person_id: int) -> list[ClothingItem]:
     items = styling.wearable(session, person_id)
-    problem = styling.missing(items, session.query(ClothingItem).filter(ClothingItem.person_id == person_id).all())
+    problem = styling.missing(items, session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.gone_on == "").all())
     if problem:
         raise HTTPException(409, problem)
     return items
 
 
 def owned_items(session: Session, person_id: int, item_ids: list[int]) -> list[ClothingItem]:
-    mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id)
+    mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.gone_on == "")
     rows = mine.filter(ClothingItem.id.in_(item_ids)).all()
     if len(rows) != len(set(item_ids)):
         raise HTTPException(404, "One of those items is no longer in your closet.")
@@ -75,7 +75,7 @@ async def generate(
     chosen = None
     if body.around_item_id is not None:
         chosen = session.get(ClothingItem, body.around_item_id)
-        if chosen is None or chosen.person_id != person_id:
+        if chosen is None or chosen.person_id != person_id or chosen.gone_on:
             raise HTTPException(404, "That item is no longer in your closet.")
         if chosen.category == PAJAMAS:
             raise HTTPException(409, "Pajamas aren't used in outfits. If you wear this during the day, change what it is under Edit details.")
@@ -237,7 +237,7 @@ async def update_outfit(
 @router.post("/outfits/{outfit_id}/wear")
 def wear_outfit(outfit_id: int, session: Db, person_id: PersonId, day: date | None = None) -> OutfitOut:
     outfit = find_outfit(session, outfit_id, person_id)
-    for item in session.query(ClothingItem).filter(ClothingItem.id.in_(outfit.item_ids)):
+    for item in session.query(ClothingItem).filter(ClothingItem.id.in_(outfit.item_ids), ClothingItem.gone_on == ""):
         mark_worn(session, item, past_or_today(day), outfit.id)
     session.commit()
     return outfits_out(session, [outfit])[0]
@@ -261,7 +261,7 @@ async def start_tryon(
     outfit_id: int, body: TryOnRequest, session: Db, tryon: TryOn, person_id: PersonId
 ) -> dict[str, Any]:
     outfit = find_outfit(session, outfit_id, person_id)
-    rows = {i.id: i for i in session.query(ClothingItem).filter(ClothingItem.id.in_(outfit.item_ids))}
+    rows = {i.id: i for i in session.query(ClothingItem).filter(ClothingItem.id.in_(outfit.item_ids), ClothingItem.gone_on == "")}
     garments = [describe(rows[i]) for i in outfit.item_ids if i in rows]
     if not garments:
         raise HTTPException(409, "Every item in this outfit has been deleted.")
