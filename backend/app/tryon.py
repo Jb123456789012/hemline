@@ -244,14 +244,16 @@ class TryOnManager:
             dress.Piece(g.category, g.name or g.description, g.cutout, g.cloth_type == "overall", g.warmth) for g in garments
         ]
         steps, hidden = dress.plan(pieces)  # `hidden` says what can't be seen
-        total, step = len(steps), 0
+        total, step, doing = len(steps), 0, job.message
 
         def begin(number: int, message: str) -> None:
-            nonlocal step
-            step, job.message, job.progress = number, message, number / total
+            nonlocal step, doing
+            step, doing, job.progress = number, message, number / total
+            job.message = doing
 
         def progress(fraction: float) -> None:
             job.progress = max(job.progress, (step + max(0.0, fraction)) / total)  # shoes take two edits
+            job.message = doing  # ComfyUI may have had to start again
 
         with Image.open(avatar) as photo:
             picture = photo.convert("RGB")

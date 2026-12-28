@@ -87,21 +87,17 @@ def _usual_places() -> Iterable[Path]:
 
 def _running_install(port: int) -> Install | None:
     """The ComfyUI that is listening on this port right now."""
-    try:
-        pids = {
-            c.pid for c in psutil.net_connections("tcp")
-            if c.status == psutil.CONN_LISTEN and c.laddr and c.laddr.port == port and c.pid
-        }
-    except (psutil.Error, OSError):
-        return None
-    for pid in pids:
-        try:
-            process = psutil.Process(pid)
-            command, folder, executable = process.cmdline(), Path(process.cwd()), Path(process.exe())
-        except (psutil.Error, OSError):
-            continue
+    # A Mac only tells who listens on a port one program at a time, so this looks at each main.py.
+    for process in psutil.process_iter(["cmdline"]):
+        command = process.info["cmdline"] or []
         script = next((arg for arg in command if Path(arg).name == "main.py"), None)
         if script is None:
+            continue
+        try:
+            if not any(c.status == psutil.CONN_LISTEN and c.laddr.port == port for c in process.net_connections("tcp")):
+                continue
+            folder, executable = Path(process.cwd()), Path(process.exe())
+        except (psutil.Error, OSError):
             continue
         main = (folder / script).resolve()
         base = main.parent
@@ -160,12 +156,25 @@ class ComfyProcess:
 
     async def ensure(self, settings: Settings, report: Callable[[str], None] = lambda _message: None) -> ComfyClient:
         """Return a client for a ComfyUI that answers, starting it first if needed."""
-        comfy = ComfyClient(self._client, settings.comfyUiUrl)
+
+        async def restart() -> None:
+            await self.ensure(settings, report)
+
+        comfy = ComfyClient(self._client, settings.comfyUiUrl, restart)
         async with self._lock:
             if await self.answers(settings):
+                if not self.started_here and not settings_store.load().comfyUiMain:
+                    # Someone opened it by hand. Knowing where it is, this app can open it itself next time.
+                    install = await asyncio.to_thread(find_install, settings)
+                    if install:
+                        remember(install)
                 return comfy
             if not is_local(settings.comfyUiUrl):
                 await comfy.ping()  # raises with the address that didn't answer
+            if self.started_here:  # the job that started it was stopped before it was ready
+                report("Starting ComfyUI")
+                await self._until_ready(settings)
+                return comfy
             install = await asyncio.to_thread(find_install, settings)
             if install is None:
                 raise ComfyError(NOT_SET_UP)
@@ -182,6 +191,10 @@ class ComfyProcess:
         # Reachable from this PC only: ComfyUI has no login and can run any workflow.
         command += ["--disable-auto-launch", "--listen", "127.0.0.1", "--port", str(_port(settings.comfyUiUrl))]
         environment = {k: v for k, v in os.environ.items() if k not in ("PYTHONHOME", "PYTHONPATH", "VIRTUAL_ENV")}
+        try:
+            config.COMFYUI_LOG.replace(config.COMFYUI_LOG.with_suffix(".old.log"))  # if it crashed, this says why
+        except OSError:
+            pass  # there is none yet, or something is reading it
         with config.COMFYUI_LOG.open("wb") as output:
             self._process = subprocess.Popen(
                 command,
@@ -191,8 +204,11 @@ class ComfyProcess:
                 stdout=output,
                 stderr=subprocess.STDOUT,
             )
+        await self._until_ready(settings)
+
+    async def _until_ready(self, settings: Settings) -> None:
         for _ in range(START_TIMEOUT):
-            if self._process.poll() is not None:
+            if not self.started_here:
                 raise ComfyError(f"ComfyUI stopped while starting. The reason is at the end of {config.COMFYUI_LOG}.")
             if await self.answers(settings):
                 return

@@ -145,6 +145,7 @@ function TryOn({ settings, onSettings, save }: CardProps) {
                 </div>
               )}
             </div>
+            {pinging && <p className="text-sm text-muted">If ComfyUI isn&rsquo;t open yet, Hemline opens it. That can take a minute.</p>}
             {result && !result.ok && <p className="text-sm text-muted">{result.message}</p>}
           </div>
         </details>

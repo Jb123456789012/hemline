@@ -41,6 +41,8 @@ const BLURRED = 0.44;
 const SMALL = 0.45;
 const NEAR = 10; // colors closer than this look alike
 const STEP = 3; // colors this close, side by side, belong to one surface
+const MIDDLE = 0.02; // a color on less of the middle than this isn't the item's
+const ALIKE = 1.5; // shades of one fabric
 const RIM = 5; // pixels along the edge that are taken to be mostly background
 
 // ---- Light, focus and movement ----
@@ -185,6 +187,25 @@ function backgroundOf(patches: Patch[], width: number, height: number): Patch[] 
   return chosen.length > 0 ? chosen : likeliest;
 }
 
+/**
+ * Other things that reach the rim, like feet, the end of a blanket or a shadow: their colors are at the rim and hardly
+ * in the middle. The color of an item that runs out of the picture is in both.
+ */
+function clutterOf(patches: Patch[], background: Patch[], colors: Float32Array, width: number, height: number): Patch[] {
+  const rim = patches.reduce((sum, patch) => sum + patch.count, 0);
+  const others = patches.filter((patch) => patch.count > 4 && !background.includes(patch));
+  const inside = new Map(others.map((patch) => [patch, 0]));
+  let total = 0;
+  for (let y = Math.floor(height * 0.25); y < height * 0.75; y++) {
+    for (let x = Math.floor(width * 0.25); x < width * 0.75; x++, total++) {
+      const i = (y * width + x) * 3;
+      for (const patch of others) if (apart(colors, i, patch.color) < NEAR * NEAR) inside.set(patch, inside.get(patch)! + 1);
+    }
+  }
+  const own = others.filter((patch) => inside.get(patch)! / total >= Math.max(MIDDLE, patch.count / rim / 2));
+  return others.filter((patch) => !own.some((other) => Math.hypot(...patch.color.map((value, c) => value - other.color[c]!)) < NEAR * ALIKE));
+}
+
 /** The pixel left of this one (0), right (1), above (2) or below (3). It's -1 outside the picture. */
 function beside(i: number, side: number, width: number, length: number): number {
   if (side === 0) return i % width > 0 ? i - 1 : -1;
@@ -282,8 +303,10 @@ export function findItem(pixels: Pixels): Pick<Shot, "item" | "color" | "cut"> {
   const { width, height } = pixels;
   const nothing = { item: null, color: null, cut: [] };
   const colors = colorsOf(pixels);
-  const background = backgroundOf(rimColors(colors, width, height), width, height);
+  const patches = rimColors(colors, width, height);
+  const background = backgroundOf(patches, width, height);
   if (background.length === 0) return nothing;
+  background.push(...clutterOf(patches, background, colors, width, height));
 
   const mask = new Uint8Array(width * height);
   const shades = Float32Array.from(background.flatMap(({ color }) => color));
@@ -320,12 +343,15 @@ export function judge(shape: Pixels, focus: Pixels): Shot {
   return { ...found, light: brightest(luma), blur: blurOf(luma, focus.width, focus.height, found.item) };
 }
 
+export function sameColor(a: Shot, b: Shot): boolean {
+  return a.color !== null && b.color !== null && Math.hypot(a.color[0] - b.color[0], a.color[1] - b.color[1], a.color[2] - b.color[2]) < 24;
+}
+
 /** Whether two pictures seem to show the same item, so it isn't added twice. */
 export function sameItem(a: Shot, b: Shot): boolean {
-  if (!a.item || !b.item || !a.color || !b.color) return false;
+  if (!a.item || !b.item) return false;
   const shape = (box: Box) => box.width / box.height;
-  const distance = Math.hypot(a.color[0] - b.color[0], a.color[1] - b.color[1], a.color[2] - b.color[2]);
-  return distance < 24 && Math.abs(Math.log(shape(a.item) / shape(b.item))) < 0.18;
+  return sameColor(a, b) && Math.abs(Math.log(shape(a.item) / shape(b.item))) < 0.18;
 }
 
 export type Flaw = "dark" | "missing" | "cut" | "small" | "blurred";
@@ -362,4 +388,65 @@ export function advise({ light, item, cut, blur }: Shot): Advice | null {
   if (Math.max(item.width, item.height) < SMALL) return { flaw: "small", tip: "Move closer so the item fills the frame", problem: "The item looks small, so details like the label may be hard to read." };
   if (isBlurred(blur)) return { flaw: "blurred", tip: "Hold still while it focuses", problem: "This photo is blurry." };
   return null;
+}
+
+// ---- When to take the photo by itself ----
+
+const HOLD_MS = 600; // of good moments, which needn't be in a row
+const WAIT_MS = 500; // at most this much longer, for a moment when the hand is calmer
+const MOVING = 12; // more change than this from one look to the next is walking or aiming, not a hand that sways a little
+const STEEP = 20; // degrees
+const PATIENCE_MS = 2500; // held steady for this long, a small flaw no longer matters
+
+export const isSteep = (lean: number) => lean > STEEP;
+
+export interface Moment {
+  shot: Shot;
+  /** How different the picture is from the last one, see `difference`. Null for the first one. */
+  moved: number | null;
+  /** By how many degrees the phone is held wrong. */
+  lean: number;
+  /** The item that was just taken may still be in view, so only a flawless picture counts. */
+  wary: boolean;
+}
+
+/**
+ * Decides when to take the photo. Nobody holds a phone perfectly still, so good moments add up and a bad one only
+ * takes a little away. Someone who keeps holding the phone there wants this photo, even if it isn't perfect.
+ */
+export class AutoShutter {
+  private ready = 0;
+  private steady = 0;
+  private at = 0;
+  private calmest = Infinity;
+  private sharpest = 1;
+
+  reset() {
+    this.ready = this.steady = 0;
+  }
+
+  look({ shot, moved, lean, wary }: Moment, now: number): { good: boolean; moving: boolean; progress: number; take: boolean } {
+    const passed = this.at ? Math.min(300, now - this.at) : 0;
+    this.at = now;
+    const moving = moved === null || moved > MOVING;
+    this.steady = moving || !shot.item ? Math.max(0, this.steady - passed * 2) : this.steady + passed;
+    const flawed = advise(shot) !== null || isSteep(lean);
+    // When several sides seem cut off, it's more likely that the phone is still too close.
+    const patient = !wary && this.steady > PATIENCE_MS * (shot.cut.length > 1 ? 2 : 1);
+    const fine = !moving && shot.item !== null && (!flawed || patient);
+
+    if (this.ready === 0) [this.calmest, this.sharpest] = [Infinity, 1];
+    this.ready = fine ? this.ready + passed : Math.max(0, this.ready - passed * 1.5);
+    if (fine) {
+      this.calmest = Math.min(this.calmest, moved);
+      this.sharpest = Math.min(this.sharpest, shot.blur);
+    }
+    const calm = fine && moved <= this.calmest * 1.25 + 0.5 && shot.blur <= this.sharpest + 0.03;
+    return {
+      good: fine || this.ready > 0,
+      moving,
+      progress: Math.min(1, this.ready / HOLD_MS),
+      take: fine && this.ready >= HOLD_MS && (calm || this.ready >= HOLD_MS + WAIT_MS),
+    };
+  }
 }

@@ -89,7 +89,7 @@ You can use other screens while Hemline adds clothes or works on a try-on.
 
 ## Photos and labels
 
-- **Taking photos:** the guided camera finds the item, tells you what to fix and takes the photo when everything looks right. You can turn off **Auto** and use the round button instead. **Add the label** takes a close-up, so the AI helper can read the brand and size. Without the secure address, your phone's own camera opens, and the app checks the photo afterwards. All of this checking happens on the phone.
+- **Taking photos:** the guided camera finds the item, tells you what to fix and takes the photo once the item is in view. You don't have to hold perfectly still, and if you keep holding the phone there, it takes the photo even when something small isn't ideal. You can turn off **Auto** and use the round button instead. **Add the label** takes a close-up, so the AI helper can read the brand and size. Without the secure address, your phone's own camera opens, and the app checks the photo afterwards. All of this checking happens on the phone.
 - **A good scan:** lay the item flat on a plain surface in a different color, in good light, with the whole item in the photo. Hangers won't be removed. If you want the brand and size filled in, make sure the label is readable.
 - **Background removal** happens on your computer and takes about 5 seconds per photo on a fast PC. Gaps inside a garment, such as a missing stripe, are filled from the original photo. Nothing is made up, so if a sleeve is outside the photo it stays missing, and Hemline warns you.
 - **Redo background** on an item removes the background again from your original photo, which is always kept.
@@ -124,7 +124,7 @@ To set it up, open **You > Try-on and smoothing** and press **Set up ComfyUI**. 
 - **You need** Windows and an NVIDIA card with at least 8 GB of memory. It was tested on 16 GB, and smaller cards will be slower.
 - **A new install** downloads 25.5 GB and uses about 33 GB of disk space, in the app's `comfyui` folder. **Pause** keeps what has been downloaded, and **Continue setup** picks up from there.
 - **If you already have ComfyUI,** the app finds it and adds only what's missing. It looks at the address in Settings, then in the usual folders. If ComfyUI is open while an add-on is installed, close it once so it can load the add-on.
-- **Afterwards,** Hemline starts ComfyUI when you smooth out a photo or try something on, which adds about 20 seconds the first time. It stops that copy when the app closes, and never closes a ComfyUI that you opened yourself.
+- **Afterwards,** Hemline starts ComfyUI when you smooth out a photo or try something on, which adds about 20 seconds the first time. If ComfyUI closes or crashes halfway, Hemline starts it again and carries on, so you don't have to go to your computer. It stops that copy when the app closes, and never closes a ComfyUI that you opened yourself.
 
 For try-ons, also add a full-body photo of yourself under **You > My photos**. A try-on takes about half a minute per item on a 16 GB card, and a minute for shoes. An outfit with three visible items takes a little over two minutes. The app unloads LM Studio and Ollama models before each render, and never runs a local model and a render at the same time. Close games and other GPU apps too.
 

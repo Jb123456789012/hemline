@@ -28,7 +28,7 @@ enum Removal {
     static func run(clothes: Bool) throws {
         try? SMAppService.mainApp.unregister()
         // The picture model can be downloaded again.
-        var names = ["downloads", "update", "comfyui", "data/models", "hemline.log", "hemline.old.log", "update.txt", "data/comfyui.log", "data/comfyui-setup.log", "data/tailscale.txt"]
+        var names = ["downloads", "update", "comfyui", "data/models", "hemline.log", "hemline.old.log", "update.txt", "data/comfyui.log", "data/comfyui.old.log", "data/comfyui-setup.log", "data/tailscale.txt"]
         if clothes { names += ["data", "storage"] }
         for file in [Places.program] + names.map({ Places.data.appendingPathComponent($0) }) { try patiently { try Files.clear(file) } }
         UserDefaults.standard.removePersistentDomain(forName: Hemline.id)

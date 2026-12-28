@@ -46,7 +46,7 @@ namespace Hemline
             // The try-on program and the picture model can be downloaded again. They're many times larger than the clothes.
             folders.AddRange(new[] { "downloads", "update", "comfyui", @"data\models" }.Select(n => Path.Combine(places.Data, n)));
             var files = new List<string> { Path.Combine(places.Program, "trial.txt") };
-            files.AddRange(new[] { "hemline.log", "hemline.old.log", "windows.txt", "update.txt", @"data\comfyui.log", @"data\comfyui-setup.log", @"data\tailscale.txt" }.Select(n => Path.Combine(places.Data, n)));
+            files.AddRange(new[] { "hemline.log", "hemline.old.log", "windows.txt", "update.txt", @"data\comfyui.log", @"data\comfyui.old.log", @"data\comfyui-setup.log", @"data\tailscale.txt" }.Select(n => Path.Combine(places.Data, n)));
             if (clothes) folders.AddRange(new[] { "data", "storage" }.Select(n => Path.Combine(places.Data, n)));
 
             folders = folders.Where(Directory.Exists).ToList();

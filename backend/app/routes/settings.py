@@ -11,7 +11,7 @@ from .. import config, settings_store, share, updates
 from ..ai import lmstudio
 from ..ai.router import GEMINI_BASE, OPENROUTER_BASE, ProviderError
 from ..cloudflare import Cloudflare, CloudflareError
-from ..comfyui_client import ComfyClient, ComfyError, prepare_custom_workflow
+from ..comfyui_client import ComfyError, prepare_custom_workflow
 from ..models import ClothingItem, UserAvatar
 from ..schemas import (
     AddKeysRequest,
@@ -220,8 +220,8 @@ async def geocode(request: Request, q: str) -> list[dict[str, Any]]:
 @router.post("/comfyui/ping")
 async def ping_comfyui(request: Request) -> dict[str, Any]:
     settings = settings_store.load()
-    comfy = ComfyClient(request.app.state.http, settings.comfyUiUrl)
     try:
+        comfy = await request.app.state.comfy.ensure(settings)  # opens it if it isn't running
         info = await comfy.ping()
         missing: list[str] = []
         if settings.vtonMode not in ("mock", "cloudflare"):

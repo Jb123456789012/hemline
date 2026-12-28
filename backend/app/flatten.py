@@ -318,7 +318,7 @@ class FlattenQueue:
             gpu.comfy_models_loaded = True
             name = await comfy.upload(data, f"flatten-{item_id}.png")
             values = {"garment_image": name, "prompt": prompt, "seed": new_seed()}
-            drawn = await comfy.run(fill(_workflow(), values), lambda _fraction, _message: None)
+            drawn = await comfy.run(fill(_workflow(), values), lambda _fraction, _message: self._report(""))
         return await asyncio.to_thread(imaging.decode_image, drawn)
 
     @staticmethod

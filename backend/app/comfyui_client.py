@@ -9,8 +9,8 @@ import random
 import re
 import time
 import uuid
-from collections.abc import Callable
-from typing import Any
+from collections.abc import Awaitable, Callable
+from typing import Any, TypeVar
 
 import httpx
 import websockets
@@ -21,6 +21,7 @@ log = logging.getLogger(__name__)
 
 Workflow = dict[str, Any]
 Progress = Callable[[float, str], None]  # fraction from 0 to 1, message
+Result = TypeVar("Result")
 
 TOKEN = re.compile(r"\{\{\s*([a-z_]+)\s*\}\}")
 PERSON, GARMENT, OUTFIT = "person_image", "garment_image", "outfit_image"
@@ -32,6 +33,10 @@ _GARMENT_TITLE = re.compile(r"garment|cloth|outfit|dress|refer|apparel", re.I)
 
 class ComfyError(RuntimeError):
     """Any ComfyUI problem, worded for the person using the app."""
+
+
+class ComfyGone(ComfyError):
+    """ComfyUI doesn't answer: it was never started, or it closed or crashed."""
 
 
 # --- Workflow templates -------------------------------------------------------
@@ -110,16 +115,33 @@ def new_seed() -> int:
 
 
 class ComfyClient:
-    def __init__(self, client: httpx.AsyncClient, base_url: str) -> None:
+    def __init__(
+        self, client: httpx.AsyncClient, base_url: str, restart: Callable[[], Awaitable[object]] | None = None
+    ) -> None:
         self._client = client
         self._base = base_url.rstrip("/")
+        self._restart = restart  # opens ComfyUI again if it closes during a job
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         kwargs.setdefault("timeout", 20)
         try:
             return await self._client.request(method, f"{self._base}{path}", **kwargs)
         except httpx.HTTPError as exc:
-            raise ComfyError(f"ComfyUI isn't reachable at {self._base}. Start it, then try again.") from exc
+            raise ComfyGone(f"ComfyUI isn't reachable at {self._base}. Start it, then try again.") from exc
+
+    async def _through_a_crash(self, work: Callable[[], Awaitable[Result]]) -> Result:
+        """Do this once more if ComfyUI closed halfway. What was uploaded is still there, because it's kept on disk."""
+        try:
+            return await work()
+        except ComfyGone:
+            if self._restart is None:
+                raise
+            log.warning("ComfyUI closed during a job, so it is started again")
+            await self._restart()
+        try:
+            return await work()
+        except ComfyGone as exc:
+            raise ComfyError("ComfyUI closed twice while working on this. Try again later. Restarting the computer can help.") from exc
 
     async def ping(self) -> dict[str, Any]:
         started = time.perf_counter()
@@ -149,6 +171,9 @@ class ComfyClient:
         return None if response.is_error else response.json()
 
     async def upload(self, data: bytes, name: str) -> str:
+        return await self._through_a_crash(lambda: self._upload(data, name))
+
+    async def _upload(self, data: bytes, name: str) -> str:
         response = await self._request(
             "POST",
             "/upload/image",
@@ -248,6 +273,9 @@ class ComfyClient:
 
     async def run(self, workflow: Workflow, progress: Progress, timeout: float = 1200) -> bytes:
         """Queue a filled workflow, wait for it and return the image."""
+        return await self._through_a_crash(lambda: self._run(workflow, progress, timeout))
+
+    async def _run(self, workflow: Workflow, progress: Progress, timeout: float) -> bytes:
         client_id = uuid.uuid4().hex
         ws_url = re.sub(r"^http", "ws", self._base) + f"/ws?clientId={client_id}"
         prompt_id: str | None = None
@@ -261,7 +289,7 @@ class ComfyClient:
                         await self._watch(prompt_id, socket, workflow, progress)
                 except (OSError, websockets.WebSocketException) as exc:
                     if prompt_id is None:
-                        raise ComfyError(f"ComfyUI isn't reachable at {self._base}. Start it, then try again.") from exc
+                        raise ComfyGone(f"ComfyUI isn't reachable at {self._base}. Start it, then try again.") from exc
                     log.info("ComfyUI websocket closed (%s); polling instead", exc)
                 history = await self._history(prompt_id)
                 while not history:

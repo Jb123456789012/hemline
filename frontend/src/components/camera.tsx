@@ -5,7 +5,9 @@ import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type Rea
 import {
   askForLevel, checkPhoto, hasLiveCamera, isTouch, middle, mustAskForLevel, photoOf, remembered, sample, tiltOf, type Tilt,
 } from "@/lib/camera";
-import { advise, blurOf, difference, isBlurred, judge, lumaOf, sameItem, type Box, type Shot, type Side } from "@/lib/shot";
+import {
+  advise, AutoShutter, blurOf, difference, isBlurred, isSteep, judge, lumaOf, sameColor, sameItem, type Box, type Shot, type Side,
+} from "@/lib/shot";
 import { Picture } from "./picture";
 import { useToast } from "./toast";
 import { useModal } from "./ui";
@@ -86,11 +88,10 @@ export function useCamera({ onPhoto, series }: CameraOptions): { open: () => voi
   return { open, screens };
 }
 
-const HOLD_MS = 900; // good and still for this long, and it takes the photo
-const STUCK_MS = 7000;
-const STILL = 8;
+const STUCK_MS = 5000;
+const STILL = 8; // for the label, which is small print
+const SAME_MS = 500; // the item that was just taken has to be gone for this long
 const MOVED_ON = 20; // this different from the label's picture, the phone is somewhere else
-const STEEP = 20; // degrees
 const LABEL: Box = { x: 0.08, y: 0.34, width: 0.84, height: 0.32 };
 const WAITING: Box = { x: 0.08, y: 0.07, width: 0.84, height: 0.86 };
 
@@ -153,11 +154,12 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
   // What it remembers from one look to the next.
   const run = useRef({
     before: null as Float32Array | null,
-    goodSince: 0,
+    shutter: new AutoShutter(),
     goodAt: 0,
     tip: "",
     tipAt: 0,
     done: null as Shot | null, // the last item, which isn't taken twice
+    doneAt: 0, // when it was last in view
     label: null as Float32Array | null, // the last label, which isn't an item
     busy: false,
   });
@@ -237,32 +239,38 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
     const frame = middle(element.videoWidth, element.videoHeight);
     const { shape, focus } = sample(element, frame);
     const luma = lumaOf(shape);
-    const still = memory.before?.length === luma.length && difference(luma, memory.before) < STILL;
+    const moved = memory.before?.length === luma.length ? difference(luma, memory.before) : null;
     memory.before = luma;
 
     if (aim === "label") {
       const sharp = !isBlurred(blurOf(lumaOf(focus), focus.width, focus.height, LABEL));
-      return say(sharp ? "Fill the box with the label, then tap" : "Move back a little until it's sharp", { box: LABEL, cut: [], good: sharp && still, progress: 0 });
+      return say(sharp ? "Fill the box with the label, then tap" : "Move back a little until it's sharp", { box: LABEL, cut: [], good: sharp && moved !== null && moved < STILL, progress: 0 });
     }
 
     const shot = judge(shape, focus);
     const box = shot.item ? around(shot.item) : WAITING;
     if (memory.label && difference(luma, memory.label) > MOVED_ON) memory.label = null;
-    const again = memory.label !== null || (memory.done !== null && sameItem(memory.done, shot));
-    const held = tilt.current;
-    const tip = again ? "Got it. Ready for the next one"
-      : advise(shot)?.tip
-      ?? (held && held.degrees > STEEP ? (held.down ? "Hold your phone flat, directly above it" : "Hold your phone upright") : null)
-      ?? (still ? null : "Hold still");
-    if (tip) {
-      memory.goodSince = 0;
-      if (again) memory.goodAt = performance.now();
-      return say(tip, { box, cut: again ? [] : shot.cut, good: false, progress: 0 });
+    const now = performance.now();
+    if (memory.done && sameItem(memory.done, shot)) memory.doneAt = now;
+    const again = memory.label !== null || (memory.done !== null && now - memory.doneAt < SAME_MS);
+    if (again) {
+      memory.shutter.reset();
+      memory.goodAt = now;
+      return say("Got it. Ready for the next one", { box, cut: [], good: false, progress: 0 });
     }
-    memory.goodSince ||= performance.now();
-    const progress = auto ? Math.min(1, (performance.now() - memory.goodSince) / HOLD_MS) : 0;
-    say(auto ? "Good. Hold it there" : "Looks good. Tap to take it", { box, cut: [], good: true, progress });
-    if (progress === 1) void take();
+    const held = tilt.current;
+    const { good, moving, progress, take: ready } = memory.shutter.look(
+      { shot, moved, lean: held?.degrees ?? 0, wary: memory.done !== null && sameColor(memory.done, shot) }, now,
+    );
+    if (good) {
+      say(auto ? "Good. Hold it there" : "Looks good. Tap to take it", { box, cut: [], good: true, progress: auto ? progress : 0 });
+      if (auto && ready) void take();
+      return;
+    }
+    const tip = advise(shot)?.tip
+      ?? (held && isSteep(held.degrees) ? (held.down ? "Hold your phone flat, directly above it" : "Hold your phone upright") : null)
+      ?? (moving ? "Hold it about there" : "Good. Hold it there");
+    say(tip, { box, cut: shot.cut, good: false, progress: 0 });
   });
 
   useEffect(() => {
@@ -297,7 +305,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
       fail(error);
     } finally {
       memory.busy = false;
-      memory.goodSince = 0;
+      memory.shutter.reset();
       memory.before = null;
     }
   }
@@ -319,7 +327,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
     }
     const id = onPhoto(photo);
     if (!series) return onClose();
-    run.current.done = shot;
+    Object.assign(run.current, { done: shot, doneAt: performance.now() });
     if (id) setTaken((all) => [...all, { id, url: link(photo), hasLabel: false }]);
   }
 
@@ -327,7 +335,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
     if (!last) return;
     series?.onTakeBack(last.id);
     setTaken((all) => all.slice(0, -1));
-    Object.assign(run.current, { done: null, goodSince: 0, goodAt: 0 });
+    Object.assign(run.current, { done: null, goodAt: 0 });
   }
 
   async function switchLight() {
@@ -501,7 +509,7 @@ function Level({ tilt }: { tilt: Tilt }) {
   return (
     <div aria-hidden className="absolute top-1/2 left-1/2 size-9 -translate-1/2 rounded-full border-2 border-white/80">
       <span
-        className={`absolute top-1/2 left-1/2 size-5 rounded-full transition-transform duration-150 ${tilt.degrees > STEEP ? "bg-[#efc06a]" : "bg-white/80"}`}
+        className={`absolute top-1/2 left-1/2 size-5 rounded-full transition-transform duration-150 ${isSteep(tilt.degrees) ? "bg-[#efc06a]" : "bg-white/80"}`}
         style={{ transform: `translate(-50%, -50%) translate(${(tilt.x / length) * far}rem, ${(tilt.y / length) * far}rem)` }}
       />
     </div>
