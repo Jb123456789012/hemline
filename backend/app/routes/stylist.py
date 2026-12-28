@@ -8,9 +8,10 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import Field
 from sqlalchemy.orm import Session
 
-from .. import config, settings_store, styling, weather
+from .. import config, language, settings_store, styling, weather, words
 from ..ai.rules import Stylist, review
 from ..fit import body_of
+from ..language import t
 from ..models import ClothingItem, Outfit, Person, PlannedLook, UserAvatar
 from ..pajamas import PAJAMAS
 from ..schemas import ApiModel, GenerateRequest, GenerateResponse, OutfitCreate, OutfitOut, OutfitUpdate
@@ -63,7 +64,7 @@ def owned_items(session: Session, person_id: int, item_ids: list[int]) -> list[C
     mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.gone_on == "")
     rows = mine.filter(ClothingItem.id.in_(item_ids)).all()
     if len(rows) != len(set(item_ids)):
-        raise HTTPException(404, "One of those items is no longer in your closet.")
+        raise HTTPException(404, t("One of those items is no longer in your closet."))
     return wear_order(rows)
 
 
@@ -76,9 +77,9 @@ async def generate(
     if body.around_item_id is not None:
         chosen = session.get(ClothingItem, body.around_item_id)
         if chosen is None or chosen.person_id != person_id or chosen.gone_on:
-            raise HTTPException(404, "That item is no longer in your closet.")
+            raise HTTPException(404, t("That item is no longer in your closet."))
         if chosen.category == PAJAMAS:
-            raise HTTPException(409, "Pajamas aren't used in outfits. If you wear this during the day, change what it is under Edit details.")
+            raise HTTPException(409, t("Pajamas aren't used in outfits. If you wear this during the day, change what it is under Edit details."))
         # Asking for it by name means it's going to be clean in time.
         items = [*(i for i in items if i.id != chosen.id), chosen]
     snapshot = await _weather_if_known(request)
@@ -86,7 +87,7 @@ async def generate(
     taste = styling.taste_of(session, person_id)
     choice = await styling.choose(ai, settings_store.load(), items, snapshot, body.mood, note, taste, chosen)
     if not choice.looks:
-        raise HTTPException(409, "You don't have anything to wear with that yet.")
+        raise HTTPException(409, t("You don't have anything to wear with that yet."))
     outfits = [
         Outfit(
             person_id=person_id,
@@ -131,7 +132,7 @@ def list_outfits(session: Db, person_id: PersonId, favorites: bool = False, limi
 def find_outfit(session: Session, outfit_id: int, person_id: int) -> Outfit:
     outfit = session.get(Outfit, outfit_id)
     if outfit is None or outfit.person_id != person_id:
-        raise HTTPException(404, "That outfit no longer exists.")
+        raise HTTPException(404, t("That outfit no longer exists."))
     return outfit
 
 
@@ -140,8 +141,11 @@ def find_outfit(session: Session, outfit_id: int, person_id: int) -> Outfit:
 
 def _name(items: list[ClothingItem]) -> str:
     core = [i for i in items if i.category in ("top", "bottom")] or items
-    colors = list(dict.fromkeys(i.primary_color.title() for i in core if i.primary_color))
-    return " and ".join(colors[:2]) or "My outfit"
+    colors = list(dict.fromkeys(i.primary_color.lower() for i in core if i.primary_color))[:2]
+    if language.names():
+        name = str(words.listed([words.color_word(color) for color in colors]))
+        return name[:1].upper() + name[1:] or t("My outfit")
+    return " and ".join(color.title() for color in colors) or t("My outfit")
 
 
 @router.post("/outfits", status_code=201)
@@ -174,7 +178,7 @@ async def suggest(body: SuggestRequest, request: Request, session: Db, person_id
     stylist = Stylist(await _weather_if_known(request), "", "", taste)
     looks = stylist.looks(items, 1, locked, used=Counter(body.current_ids))
     if not looks:
-        raise HTTPException(409, "You don't have anything else to go with these yet.")
+        raise HTTPException(409, t("You don't have anything else to go with these yet."))
     return looks[0].ids
 
 
@@ -264,7 +268,7 @@ async def start_tryon(
     rows = {i.id: i for i in session.query(ClothingItem).filter(ClothingItem.id.in_(outfit.item_ids), ClothingItem.gone_on == "")}
     garments = [describe(rows[i]) for i in outfit.item_ids if i in rows]
     if not garments:
-        raise HTTPException(409, "Every item in this outfit has been deleted.")
+        raise HTTPException(409, t("Every item in this outfit has been deleted."))
     photos = session.query(UserAvatar).filter(UserAvatar.person_id == person_id)
     if body.avatar_id is not None:
         avatar = photos.filter(UserAvatar.id == body.avatar_id).first()
@@ -272,7 +276,7 @@ async def start_tryon(
         avatar = photos.order_by(UserAvatar.is_default.desc(), UserAvatar.id.desc()).first()
     settings = settings_store.load()
     if avatar is None and settings.vtonMode != "mock":
-        raise HTTPException(409, "Add a full-body photo of yourself first.")
+        raise HTTPException(409, t("Add a full-body photo of yourself first."))
     path = config.STORAGE_DIR / avatar.image_path if avatar else None
     return tryon.start(settings, outfit.id, garments, path).public()
 
@@ -289,7 +293,7 @@ def running_tryons(session: Db, tryon: TryOn, person_id: PersonId) -> list[dict[
 def tryon_status(job_id: str, tryon: TryOn) -> dict[str, Any]:
     job = tryon.get(job_id)
     if job is None:
-        raise HTTPException(404, "That preview is no longer running. Start it again.")
+        raise HTTPException(404, t("That preview is no longer running. Start it again."))
     return job.public()
 
 

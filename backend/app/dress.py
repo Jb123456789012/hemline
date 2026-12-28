@@ -19,6 +19,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from .language import t
+from .words import garment, said_of
 from . import config, imaging
 from .comfyui_client import ComfyClient, ComfyError, Workflow, fill, new_seed
 
@@ -68,6 +70,13 @@ class Piece:
     warmth: int = 3
 
 
+def listed_on(pieces: Sequence[Piece]) -> str:
+    first = said_of("item", pieces[0].name)
+    if len(pieces) == 1:
+        return t("Putting on the {item}", **first)
+    return t("Putting on the {item} and {other}", **first, **said_of("other", pieces[1].name))
+
+
 @dataclass(frozen=True)
 class Step:
     """One edit: an item, or an item with another one showing under it."""
@@ -78,7 +87,7 @@ class Step:
 
     @property
     def message(self) -> str:
-        return "Putting on the " + " and ".join(p.name for p in self.pieces)
+        return listed_on(self.pieces)
 
     @property
     def prompt(self) -> str:
@@ -98,8 +107,8 @@ def plan(pieces: list[Piece]) -> tuple[list[Step], str | None]:
     note = None
     if upper:
         shown = 1 if upper[0].category == "outerwear" and _CLOSED.search(upper[0].name) and not upper[-1].one_piece else 2
-        worn, hidden = tuple(upper[:shown]), ", ".join(p.name for p in upper[shown:])
-        note = f"Hidden under the {worn[0].name}: {hidden}." if hidden else None
+        worn, hidden = tuple(upper[:shown]), ", ".join(garment(p.name) for p in upper[shown:])
+        note = t("Hidden under the {item}: {hidden}.", hidden=hidden, **said_of("item", worn[0].name)) if hidden else None
         steps.append(Step(worn, _EVERYTHING if any(p.one_piece for p in worn) else _UPPER_BODY))
     steps += [Step((p,), "", shoes=True) for p in pieces if p.category == "shoes"]
     steps += [Step((p,), "as well") for p in pieces if p.category == "accessory"]
@@ -453,7 +462,7 @@ async def dress(
     whole = _grow(bounds, 0.08, photo.size)
     result, note = photo, None
     for number, step in enumerate(steps):
-        report(number, "Finding your shoes" if step.shoes else step.message)
+        report(number, t("Finding your shoes") if step.shoes else step.message)
         found = [await asyncio.to_thread(reference, piece.picture, step.shoes) for piece in step.pieces]
         pictures = [picture for picture, _ in found]
         color = found[0][1] if len(found) == 1 else None
@@ -465,14 +474,14 @@ async def dress(
                 if await asyncio.to_thread(_same_scene, before, drawn, around):
                     break
             else:
-                raise ComfyError(f"The AI couldn't put the {step.pieces[0].name} on this photo. Try again.")
+                raise ComfyError(t("The AI couldn't put the {item} on this photo. Try again.", **said_of("item", step.pieces[0].name)))
             clothes = step.pieces[0].category != "accessory"  # it can be a hat or glasses
             result = await asyncio.to_thread(_paste, result, whole, before, drawn, person, color, clothes)
             continue
         marked = await edit(before, [], _MARK_SHOES)
         shoes = await asyncio.to_thread(gray_shoes, before, marked, around)
         if shoes is None:
-            note = "Your shoes couldn't be found in this photo, so they stay as they are."
+            note = t("Your shoes couldn't be found in this photo, so they stay as they are.")
             continue
         report(number, step.message)
         gray, shapes, feet = shoes
@@ -490,7 +499,7 @@ async def dress(
             if shown and not await asyncio.to_thread(_missed, plain, drawn, shapes.crop(close)):
                 break
         else:
-            note = "The new shoes didn't come out right, so yours stay as they are. Try again for another version."
+            note = t("The new shoes didn't come out right, so yours stay as they are. Try again for another version.")
             continue
         result = await asyncio.to_thread(_paste, result, box, near, drawn, person, color, False, shapes.crop(close))
     return result, note

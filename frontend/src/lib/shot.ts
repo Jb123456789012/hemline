@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+
 /** Judges a picture of a piece of clothing, live from the camera or after it was taken. It all runs on the phone. */
 
 export type Side = "top" | "right" | "bottom" | "left";
@@ -362,7 +364,7 @@ export interface Advice {
   tip: string;
 }
 
-const MOVE: Record<Side, string> = { top: "Move up a little", right: "Move right a little", bottom: "Move down a little", left: "Move left a little" };
+const MOVE: Record<Side, string> = { get top() { return t("Move up a little"); }, get right() { return t("Move right a little"); }, get bottom() { return t("Move down a little"); }, get left() { return t("Move left a little"); } };
 
 /** The room between the item and the side across from this one. */
 const roomAcross = ({ x, y, width, height }: Box, side: Side) =>
@@ -373,26 +375,26 @@ const roomAcross = ({ x, y, width, height }: Box, side: Side) =>
  * what is easy to miss on a small screen. Where the item ends is a guess, and too often a wrong one to stop someone for.
  */
 export function problemOf({ light, blur }: Shot): string | null {
-  if (light < DARK) return "This photo is very dark, so the colors may be off.";
-  return isBlurred(blur) ? "This photo is blurry." : null;
+  if (light < DARK) return t("This photo is very dark, so the colors may be off.");
+  return isBlurred(blur) ? t("This photo is blurry.") : null;
 }
 
 /** The one thing that would help this picture most while the camera is open, or null when it's good. */
 export function advise({ light, item, cut, blur }: Shot): Advice | null {
-  if (light < DARK) return { flaw: "dark", tip: "It's too dark here. Turn on a light" };
+  if (light < DARK) return { flaw: "dark", tip: t("It's too dark here. Turn on a light") };
   if (!item) {
-    return { flaw: "missing", tip: "Lay one item flat in the frame" };
+    return { flaw: "missing", tip: t("Lay one item flat in the frame") };
   }
   const [side] = cut;
   if (side) {
     const alone = cut.length === 1;
     return {
       flaw: "cut",
-      tip: alone && roomAcross(item, side) > 0.25 ? MOVE[side] : "Step back to fit all of it",
+      tip: alone && roomAcross(item, side) > 0.25 ? MOVE[side] : t("Step back to fit all of it"),
     };
   }
-  if (Math.max(item.width, item.height) < SMALL) return { flaw: "small", tip: "Move closer so the item fills the frame" };
-  if (isBlurred(blur)) return { flaw: "blurred", tip: "Hold still while it focuses" };
+  if (Math.max(item.width, item.height) < SMALL) return { flaw: "small", tip: t("Move closer so the item fills the frame") };
+  if (isBlurred(blur)) return { flaw: "blurred", tip: t("Hold still while it focuses") };
   return null;
 }
 

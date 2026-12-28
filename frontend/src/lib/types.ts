@@ -1,8 +1,10 @@
+import { later, t } from "./i18n";
+
 export const CATEGORIES = ["top", "bottom", "outerwear", "shoes", "accessory", "pajamas"] as const;
 export const SEASONS = ["spring", "summer", "fall", "winter"] as const;
 export const FORMALITIES = ["casual", "smart-casual", "formal", "athletic"] as const;
 
-export const WARMTH = ["Very light", "Light", "Medium", "Warm", "Heavy"] as const;
+export const WARMTH = [later("Very light"), later("Light"), later("Medium"), later("Warm"), later("Heavy")] as const;
 
 export type Category = (typeof CATEGORIES)[number];
 export type Season = (typeof SEASONS)[number];
@@ -423,6 +425,8 @@ export interface Person {
   setUp: boolean;
   /** True once they are done with the first steps on Today. */
   guided: boolean;
+  /** Such as "es", or empty for the language of the device. */
+  language: string;
   taste: Taste;
   /** Null until they have picked outfits. */
   style: PersonStyle | null;
@@ -481,7 +485,7 @@ export interface ProviderTest {
 }
 
 export interface ComfySetup {
-  job: { running: boolean; message: string; error: string | null; doneBytes: number; totalBytes: number };
+  job: { running: boolean; paused: boolean; message: string; error: string | null; doneBytes: number; totalBytes: number };
   ready: boolean;
   comfyRunning: boolean;
   needsInstall: boolean;
@@ -522,5 +526,5 @@ export interface TryOnJob {
 export const PROVIDER_LABELS: Record<Provider, string> = {
   gemini: "Google Gemini",
   openrouter: "OpenRouter",
-  lmstudio: "Local AI",
+  get lmstudio() { return t("Local AI"); },
 };

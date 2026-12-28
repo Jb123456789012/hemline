@@ -1,3 +1,6 @@
+import { later, locale, t } from "./i18n";
+import { small, word } from "./words";
+
 export function titleCase(text: string): string {
   return text.replace(/(^|[\s-])(\p{L})/gu, (_, gap: string, letter: string) => gap + letter.toUpperCase());
 }
@@ -28,57 +31,63 @@ export function daysUntil(day: string): number {
 /** "Today", "Tomorrow" or "Thursday" */
 export function dayName(day: string, style: "long" | "short" = "long"): string {
   const away = daysUntil(day);
-  if (away === 0) return "Today";
-  if (away === 1) return "Tomorrow";
-  return fromKey(day).toLocaleDateString(undefined, { weekday: style });
+  if (away === 0) return t("Today");
+  if (away === 1) return t("Tomorrow");
+  return sentenceCase(fromKey(day).toLocaleDateString(locale(), { weekday: style }));
 }
 
 /** A day inside a sentence: "today", "tomorrow", "Thursday" or "Thursday, Jan 7". */
 export function onDay(day: string): string {
   const away = daysUntil(day);
-  if (away === 0) return "today";
-  if (away === 1) return "tomorrow";
-  if (away === -1) return "yesterday";
-  const name = fromKey(day).toLocaleDateString(undefined, { weekday: "long" });
-  return away > 0 && away < 7 ? name : `${name}, ${shortDate(day)}`;
+  if (away === 0) return t("today");
+  if (away === 1) return t("tomorrow");
+  if (away === -1) return t("yesterday");
+  const weekday = fromKey(day).toLocaleDateString(locale(), { weekday: "long" });
+  return away > 0 && away < 7 ? t("{weekday}", { weekday }) : t("{weekday}, {date}", { weekday, date: shortDate(day) });
 }
 
 export function shortDate(day: string): string {
-  return fromKey(day).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  return fromKey(day).toLocaleDateString(locale(), { month: "short", day: "numeric" });
 }
 
 /** "Dec 28 to Jan 2" */
 export function dateRange(start: string, end: string): string {
-  return start === end ? shortDate(start) : `${shortDate(start)} to ${shortDate(end)}`;
+  return start === end ? shortDate(start) : t("{start} to {end}", { start: shortDate(start), end: shortDate(end) });
 }
 
 export function isToday(iso: string | null): boolean {
   return iso !== null && dayNumber(new Date(iso)) === dayNumber(new Date());
 }
 
-export function lastWorn(iso: string | null): string {
-  if (!iso) return "Not worn yet";
+/** When that was, for after "worn": "today", "3 days ago" or "Dec 1". */
+export function when(iso: string): string {
   const days = dayNumber(new Date()) - dayNumber(new Date(iso));
-  if (days <= 0) return "Worn today";
-  if (days === 1) return "Worn yesterday";
-  if (days < 30) return `Worn ${days} days ago`;
+  if (days <= 0) return t("today");
+  if (days === 1) return t("yesterday");
+  if (days < 30) return t("{days} days ago", { days });
   const date = new Date(iso);
   const thisYear = date.getFullYear() === new Date().getFullYear();
-  return `Last worn ${date.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(thisYear ? {} : { year: "numeric" }) })}`;
+  return date.toLocaleDateString(locale(), { month: "short", day: "numeric", ...(thisYear ? {} : { year: "numeric" }) });
 }
 
-/** Inside a sentence: "since March", or "since March 2025" when that isn't this year. */
-export function sinceMonth(date: Date): string {
+export function lastWorn(iso: string | null): string {
+  if (!iso) return t("Not worn yet");
+  const days = dayNumber(new Date()) - dayNumber(new Date(iso));
+  return days < 30 ? t("Worn {when}", { when: when(iso) }) : t("Last worn {when}", { when: when(iso) });
+}
+
+/** "March", or "March 2025" when that isn't this year. */
+export function monthName(date: Date): string {
   const thisYear = date.getFullYear() === new Date().getFullYear();
-  return `since ${date.toLocaleDateString(undefined, { month: "long", ...(thisYear ? {} : { year: "numeric" }) })}`;
+  return date.toLocaleDateString(locale(), { month: "long", ...(thisYear ? {} : { year: "numeric" }) });
 }
 
 /** Heading for a set of outfits, such as "Picked yesterday". */
 export function pickedOn(iso: string): string {
   const days = dayNumber(new Date()) - dayNumber(new Date(iso));
-  if (days <= 0) return "Picked today";
-  if (days === 1) return "Picked yesterday";
-  return `Picked ${new Date(iso).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}`;
+  if (days <= 0) return t("Picked today");
+  if (days === 1) return t("Picked yesterday");
+  return t("Picked {date}", { date: new Date(iso).toLocaleDateString(locale(), { weekday: "long", month: "long", day: "numeric" }) });
 }
 
 const SWATCHES: Record<string, string> = {
@@ -119,7 +128,7 @@ export function backdrop(color: string): string {
 
 /** "Navy, black and white" */
 export function listed(parts: string[]): string {
-  return parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+  return parts.length < 2 ? parts.join("") : t("{first} and {last}", { first: parts.slice(0, -1).join(", "), last: parts[parts.length - 1] ?? "" });
 }
 
 export function sentenceCase(text: string): string {
@@ -127,4 +136,14 @@ export function sentenceCase(text: string): string {
 }
 
 /** Jeans and shoes are "them". A dress is "it". */
-export const itOrThem = (item: { subCategory: string }) => (/[^s]s$/i.test(item.subCategory.trim()) ? "them" : "it");
+export const itOrThem = (item: { subCategory: string }) => small(item.subCategory).it;
+
+export const isPlural = (item: { subCategory: string }) => /[^s]s$/i.test(item.subCategory.trim());
+
+/** A season, material or occasion by itself, such as "Summer". */
+export const heading = (text: string) => sentenceCase(word(text));
+
+/** The weather as the backend names it, for in a sentence. */
+const SKIES: string[] = [later("Clear"), later("Partly cloudy"), later("Overcast"), later("Fog"), later("Drizzle"), later("Rain"), later("Snow"), later("Rain showers"), later("Snow showers"), later("Thunderstorm"), later("Mixed")];
+
+export const sky = (condition: string) => (SKIES.includes(condition) ? t(condition) : condition).toLowerCase();

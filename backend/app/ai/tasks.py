@@ -18,6 +18,7 @@ from ..models import ClothingItem, utcnow
 from ..pajamas import NAMED, PAJAMAS
 from ..schemas import CATEGORIES, FORMALITIES, SEASONS, ClothingTags
 from ..wardrobe import is_one_piece, wear_order, worn_recently
+from ..language import IN_ENGLISH, current, english, t
 from .router import AiTask, Messages
 from .lookbook import Learned
 from .rules import Taste
@@ -120,7 +121,7 @@ def parse_tags(raw: Any) -> ClothingTags:
     if isinstance(raw, list) and raw:
         raw = raw[0]
     if not isinstance(raw, dict):
-        raise ValueError("expected a JSON object")
+        raise ValueError(t("expected a JSON object"))
     data = dict(raw)
     category = str(data.get("category", "")).strip().lower()
     data["category"] = _CATEGORY_ALIASES.get(category, category)
@@ -154,7 +155,7 @@ def parse_tags(raw: Any) -> ClothingTags:
     try:
         return ClothingTags.model_validate({k: data[k] for k in TAG_SCHEMA["properties"] if k != "topEdge"})
     except ValidationError as exc:
-        raise ValueError(f"'{category}' is not a known category") from exc
+        raise ValueError(t("'{category}' is not a known category", category=category)) from exc
 
 
 @dataclass
@@ -188,7 +189,7 @@ def tag_task(cutout: Path, label: Path | None = None) -> AiTask[ScannedItem]:
     """`label` is a photo of the label itself, when there is one."""
     return AiTask(
         "clothing_tags",
-        lambda local: _photo_messages(TAG_PROMPT, cutout, local, label=label),
+        lambda local: _photo_messages(TAG_PROMPT + _in_their_language("notes"), cutout, local, label=label),
         TAG_SCHEMA,
         parse_scan,
         needs_vision=True,
@@ -208,7 +209,7 @@ LABEL_PROMPT = f"""Read the labels on the clothing in this photo. Return only a 
 
 def parse_label(raw: Any) -> dict[str, str]:
     if not isinstance(raw, dict):
-        raise ValueError("expected a JSON object")
+        raise ValueError(t("expected a JSON object"))
     return _label_fields(raw)
 
 
@@ -236,7 +237,7 @@ PRINT_PROMPT = f"""Look at what is printed, sewn or knitted on the clothing in t
 
 def parse_print(raw: Any) -> dict[str, str]:
     if not isinstance(raw, dict):
-        raise ValueError("expected a JSON object")
+        raise ValueError(t("expected a JSON object"))
     return _print_fields(raw)
 
 
@@ -346,7 +347,7 @@ def parse_condition(raw: Any) -> Found:
     if isinstance(raw, list):
         raw = {"flaws": raw}
     if not isinstance(raw, dict) or not isinstance(raw.get("flaws"), list):
-        raise ValueError("expected a list of flaws")
+        raise ValueError(t("expected a list of flaws"))
     return Found(read_flaws(raw["flaws"]), str(raw.get("condition") or "").strip().lower())
 
 
@@ -365,7 +366,7 @@ def condition_task(item: ClothingItem, cutout: Path, spot: str | None = None, se
                 closeups = closeup_data_urls(cutout)
                 urls += reversed(closeups) if second_look else closeups
         pictures = [{"type": "image_url", "image_url": {"url": url}} for url in urls]
-        return [{"role": "user", "content": [{"type": "text", "text": f"{CONDITION_PROMPT}\n{hint}\nThe item: {about}"}, *pictures]}]
+        return [{"role": "user", "content": [{"type": "text", "text": f"{CONDITION_PROMPT}\n{hint}\nThe item: {about}{_in_their_language('where')}"}, *pictures]}]
 
     return AiTask("clothing_condition", messages, CONDITION_SCHEMA, parse_condition, needs_vision=True)
 
@@ -394,7 +395,7 @@ def parse_values(raw: Any, asked: set[int]) -> dict[int, tuple[float, float]]:
     """A range for each item. An answer that makes no sense is left out instead of guessed at."""
     entries = raw.get("estimates") if isinstance(raw, dict) else raw
     if not isinstance(entries, list):
-        raise ValueError("expected a list of estimates")
+        raise ValueError(t("expected a list of estimates"))
     found = {}
     for entry in entries:
         try:
@@ -404,7 +405,7 @@ def parse_values(raw: Any, asked: set[int]) -> dict[int, tuple[float, float]]:
         if item in asked and 0 < low <= high <= 1_000_000:
             found[item] = (round(low, 2), round(high, 2))
     if not found:
-        raise ValueError("no item had a usable estimate")
+        raise ValueError(t("no item had a usable estimate"))
     return found
 
 
@@ -516,7 +517,7 @@ def around(items: Sequence[ClothingItem], item: ClothingItem) -> list[ClothingIt
 
 def _look(entry: dict[str, Any], ids: list[int]) -> dict[str, Any]:
     return {
-        "name": str(entry.get("name") or "Outfit").strip()[:120],
+        "name": str(entry.get("name") or t("Outfit")).strip()[:120],
         "itemIds": ids,
         "reasoning": str(entry.get("reasoning") or "").strip()[:1500],
     }
@@ -527,7 +528,7 @@ def parse_outfits(
 ) -> list[dict[str, Any]]:
     entries = raw.get("outfits") if isinstance(raw, dict) else raw
     if not isinstance(entries, list):
-        raise ValueError("expected a list of outfits")
+        raise ValueError(t("expected a list of outfits"))
     outfits: list[dict[str, Any]] = []
     seen: set[frozenset[int]] = set()
     for entry in entries:
@@ -539,7 +540,7 @@ def parse_outfits(
         seen.add(frozenset(ids))
         outfits.append(_look(entry, ids))
     if len(outfits) < minimum:
-        raise ValueError(f"only {len(outfits)} of {minimum} outfits used items you own")
+        raise ValueError(t("only {some} of {all} outfits used items you own", some=len(outfits), all=minimum))
     return outfits[:3]
 
 
@@ -552,6 +553,11 @@ def expected_outfits(items: Sequence[ClothingItem]) -> int:
     for category in ("outerwear", "shoes", "accessory"):
         extras *= 1 + sum(1 for i in items if i.category == category)
     return min(3, base * extras)
+
+
+def _in_their_language(fields: str) -> str:
+    """People read these as they are. Everything else in an answer is matched by its English word."""
+    return "" if current() == "en" else f"\nWrite {fields} in {IN_ENGLISH[current()]}. Keep everything else in English."
 
 
 def _picked(learned: Learned) -> list[str]:
@@ -577,6 +583,11 @@ def _felt(taste: Taste) -> list[str]:
 
 def _client(taste: Taste) -> str:
     """What the stylist knows about the person, for the prompt."""
+    with english():
+        return _about(taste)
+
+
+def _about(taste: Taste) -> str:
     lines = []
     if taste.styles:
         lines.append(f"Their style: {', '.join(taste.styles)}")
@@ -636,6 +647,7 @@ def outfit_task(
             f"{_STYLIST}Return only a JSON object with a key \"outfits\" holding exactly {count} different outfits. "
             f"{_LOOK_FIELDS}{_RULES}- Make the outfits clearly different from each other."
         )
+        system += _in_their_language("each name and reasoning")
         if required:
             system += f"\n- Build every outfit around item {required.id}. It must be in all of them."
         conditions = json.dumps(weather, separators=(",", ":")) if weather else "unknown; choose versatile layers"
@@ -649,13 +661,13 @@ def parse_days(raw: Any, owned: dict[int, ClothingItem], count: int) -> list[dic
     """One look for each day, with None where the answer has nothing wearable."""
     entries = raw.get("outfits") if isinstance(raw, dict) else raw
     if not isinstance(entries, list):
-        raise ValueError("expected a list of outfits")
+        raise ValueError(t("expected a list of outfits"))
     looks: list[dict[str, Any] | None] = []
     for entry in entries[:count]:
         ids = _tidy(list(entry.get("itemIds") or []), owned) if isinstance(entry, dict) else None
         looks.append(_look(entry, ids) if ids else None)
     if 2 * sum(look is not None for look in looks) < count:
-        raise ValueError("most days had no wearable outfit")
+        raise ValueError(t("most days had no wearable outfit"))
     return looks + [None] * (count - len(looks))
 
 
@@ -681,6 +693,7 @@ def days_task(
             f"{_STYLIST}Return only a JSON object with a key \"outfits\" holding exactly {len(days)} outfits, "
             f"one for each day in the order given. {_LOOK_FIELDS}{_RULES}{reuse}- Dress for each day's own weather."
         )
+        system += _in_their_language("each name and reasoning")
         plan = [{"day": name, "weather": weather or "unknown"} for name, weather in days]
         user = f"Days: {json.dumps(plan, separators=(',', ':'))}\nMood: {mood}\nClient's note: {note or 'none'}{_client(taste)}"
         return _outfit_messages(items, local, system, user)

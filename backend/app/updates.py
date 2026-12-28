@@ -20,6 +20,7 @@ from typing import Any
 
 import httpx
 
+from .language import later, t
 from . import config, share
 
 log = logging.getLogger(__name__)
@@ -39,8 +40,13 @@ AFTER_A_FAILURE = 1800
 AT_LEAST = 30  # seconds between two looks, also when someone presses the button
 STARTS_WITHIN = 120
 IS_SILENT_AFTER = 60
-OFFLINE = "Hemline couldn't check for updates. Check that the computer is connected to the internet, then try again."
-STOPPED = "The update didn't finish. Hemline still works as before. Try again."
+OFFLINE = later("Hemline couldn't check for updates. Check that the computer is connected to the internet, then try again.")
+STOPPED = later("The update didn't finish. Hemline still works as before. Try again.")
+# What the Windows and Mac programs write in their note. They only know English, so it is translated when it is read.
+STEPS = tuple(map(later, (
+    "Downloading what the app runs on", "Downloading the part that cuts clothes out of photos", "Unpacking",
+    "Checking that everything works", "Starting the new version", "Setting up the photo tools",
+)))
 
 
 @dataclass(frozen=True)
@@ -123,7 +129,7 @@ class Updates:
                 except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
                     log.info("No answer about new versions: %s", exc)
                     if now:
-                        raise UpdateError(OFFLINE) from exc
+                        raise UpdateError(t(OFFLINE)) from exc
         found = self._found
         return found if found and is_newer(found.version, share.version()) else None
 
@@ -136,30 +142,30 @@ class Updates:
             silent = time.time() - NOTE.stat().st_mtime
         except OSError:
             if self.state.phase == "installing" and time.monotonic() - self._launched > STARTS_WITHIN:
-                self.state = State("failed", message=STOPPED)
+                self.state = State("failed", message=t(STOPPED))
             return self.state
         if first.strip() == "failed":
-            return State("failed", message=message.strip())
+            return State("failed", message=t(message.strip()))
         if silent > IS_SILENT_AFTER:
-            return State("failed", message=STOPPED)
+            return State("failed", message=t(STOPPED))
         try:
-            return State("installing", 0.1 + 0.9 * float(first), message.strip())
+            return State("installing", 0.1 + 0.9 * float(first), t(message.strip()))
         except ValueError:  # caught while it was being written
             return State("installing", self.state.progress, self.state.message)
 
     async def start(self) -> None:
         installed = program()
         if installed is None:
-            raise UpdateError("This copy of Hemline runs from its source, so it can't update itself.")
+            raise UpdateError(t("This copy of Hemline runs from its source, so it can't update itself."))
         if self.current().phase in ("downloading", "installing"):
             return
         release = await self.newest(now=True)
         if release is None:
-            raise UpdateError("You already have the newest version.")
+            raise UpdateError(t("You already have the newest version."))
         if not release.url:
-            raise UpdateError("This version needs the setup file. Download it on the computer, open it and drag Hemline to Applications." if config.MAC else "This version needs the setup file. Download it on the computer and open it.")
+            raise UpdateError(t("This version needs the setup file. Download it on the computer, open it and drag Hemline to Applications.") if config.MAC else t("This version needs the setup file. Download it on the computer and open it."))
         NOTE.unlink(missing_ok=True)
-        self.state = State("downloading", message="Downloading the new version")
+        self.state = State("downloading", message=t("Downloading the new version"))
         self._task = asyncio.create_task(self._run(release, installed))
 
     async def stop(self) -> None:
@@ -169,7 +175,7 @@ class Updates:
     async def _run(self, release: Release, installed: Path) -> None:
         try:
             await self._fetch(release)
-            self.state = State("installing", 0.1, "Getting ready")
+            self.state = State("installing", 0.1, t("Getting ready"))
             self._launched = time.monotonic()
             # Tells the running Windows program, which outlives this server, that the files are there.
             await asyncio.to_thread(subprocess.Popen, [str(installed), "--update"])
@@ -177,7 +183,7 @@ class Updates:
             self.state = State("failed", message=str(exc))
         except (httpx.HTTPError, OSError) as exc:
             log.warning("The update failed: %s", exc)
-            self.state = State("failed", message="The download stopped. Check that the computer is connected to the internet, then try again.")
+            self.state = State("failed", message=t("The download stopped. Check that the computer is connected to the internet, then try again."))
 
     async def _fetch(self, release: Release) -> None:
         FOLDER.mkdir(parents=True, exist_ok=True)
@@ -194,5 +200,5 @@ class Updates:
                         break
         if seen != release.size or checksum.hexdigest() != release.sha256:
             part.unlink()
-            raise UpdateError("The download was incomplete. Try again.")
+            raise UpdateError(t("The download was incomplete. Try again."))
         part.replace(PACKAGE)

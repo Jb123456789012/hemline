@@ -19,6 +19,8 @@ from typing import Literal
 
 import numpy as np
 
+from ..language import later, t
+from ..words import garment, listed
 from .colors import shade
 
 Who = Literal["women", "men", "mix", ""]
@@ -83,10 +85,6 @@ def _dressy(name: str) -> int:
     return next((level for level, pattern in _DRESSY_LEVELS.items() if pattern.search(name)), 1)
 
 
-def _listed(words: Sequence[str]) -> str:
-    return " and ".join([", ".join(words[:-1]), words[-1]] if len(words) > 1 else words)
-
-
 @dataclass(frozen=True)
 class Page:
     """An outfit with a picture. `who` is whose clothes it shows."""
@@ -98,8 +96,7 @@ class Page:
 
     @property
     def alt(self) -> str:
-        words = [f"{color} {name}" for color, name in self.pieces]
-        text = _listed(words)
+        text = listed([garment(name, color) for color, name in self.pieces])
         return text[0].upper() + text[1:]
 
 
@@ -207,14 +204,14 @@ def _weather(name: str, celsius: int, lighter: Page, warmer: Page) -> Weather:
 
 
 WEATHER = (
-    _weather("cold", 1, _page("t1a", "men", "", "beige|vest, navy|sweater, blue|jeans, brown|boots"), _page("t1b", "women", "", "navy|puffer coat, cream|scarf, blue|jeans, brown|winter boots")),
-    _weather("mild", 12, _page("t2a", "men", "", "white|long-sleeve t-shirt, blue|jeans, white|sneakers"), _page("t2b", "women", "", "olive|quilted jacket, cream|sweater, blue|jeans, brown|boots")),
-    _weather("warm", 21, _page("t3a", "men", "", "white|t-shirt, beige|shorts, tan|sandals"), _page("t3b", "men", "", "light blue|button-up shirt, blue|jeans, white|sneakers")),
+    _weather(later("cold"), 1, _page("t1a", "men", "", "beige|vest, navy|sweater, blue|jeans, brown|boots"), _page("t1b", "women", "", "navy|puffer coat, cream|scarf, blue|jeans, brown|winter boots")),
+    _weather(later("mild"), 12, _page("t2a", "men", "", "white|long-sleeve t-shirt, blue|jeans, white|sneakers"), _page("t2b", "women", "", "olive|quilted jacket, cream|sweater, blue|jeans, brown|boots")),
+    _weather(later("warm"), 21, _page("t3a", "men", "", "white|t-shirt, beige|shorts, tan|sandals"), _page("t3b", "men", "", "light blue|button-up shirt, blue|jeans, white|sneakers")),
 )
 _WEATHER_PAGES = {key: weather for weather in WEATHER for key in weather.lighter_ids | weather.warmer_ids}
 _DRESSES_UP = {"dressy": 0.5, "classic": 0.25, "romantic": 0.25, "laid-back": -0.25, "sporty": -0.25}
 SHIFT = 3.0  # how many degrees Celsius warmer or colder someone's day is than the average person's
-STYLES = ("classic", "minimal", "laid-back", "streetwear", "sporty", "dressy", "colorful", "edgy", "romantic")
+STYLES = tuple(map(later, ("classic", "minimal", "laid-back", "streetwear", "sporty", "dressy", "colorful", "edgy", "romantic")))
 
 
 @dataclass(frozen=True)
@@ -372,21 +369,27 @@ class Learned:
     def line(self) -> str:
         """Their style in a few words."""
         if not self.leans:
-            return "A bit of everything" if self.favorites else ""
-        names = [name for name, _ in self.leans]
+            return t("A bit of everything") if self.favorites else ""
+        names = [t(name) for name, _ in self.leans]
         if len(names) == 1 or self.leans[0][1] >= 0.62:
             if len(names) == 1:
-                return f"Mostly {names[0]}"
-            return f"Mostly {names[0]}, with some {_listed(names[1:])}"
-        return f"A mix of {_listed(names)}"
+                return t("Mostly {style}", style=names[0])
+            return t("Mostly {style}, with some {others}", style=names[0], others=listed(names[1:]))
+        return t("A mix of {styles}", styles=listed(names))
 
     def warmth_line(self) -> str:
         """Such as "dress warmly on cold days and dress lightly on warm days"."""
         said = {weather.name: by for weather in WEATHER for celsius, by in self.warmth if celsius == weather.celsius and by}
-        warmer = [name for name, by in said.items() if by < 0]
-        lighter = [name for name, by in said.items() if by > 0]
-        parts = [f"{how} {f'on {_listed(names)} days' if len(names) < len(WEATHER) else 'in any weather'}" for how, names in (("dress warmly", warmer), ("dress lightly", lighter)) if names]
-        return " and ".join(parts)
+        warmer = [t(name) for name, by in said.items() if by < 0]
+        lighter = [t(name) for name, by in said.items() if by > 0]
+        parts = []
+        for names, some, always in (
+            (warmer, later("dress warmly on {weather} days"), later("dress warmly in any weather")),
+            (lighter, later("dress lightly on {weather} days"), later("dress lightly in any weather")),
+        ):
+            if names:
+                parts.append(t(some, weather=listed(names)) if len(names) < len(WEATHER) else t(always))
+        return listed(parts) if parts else ""
 
 
 def learn(picks: Sequence[Pick]) -> Learned | None:

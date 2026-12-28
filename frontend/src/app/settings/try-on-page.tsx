@@ -5,6 +5,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { useToast } from "@/components/toast";
 import { Badge, Button, Switch } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import type { ComfyTest, VtonMode } from "@/lib/types";
 import { CloudflarePanel } from "./cloudflare";
 import { ComfySetupPanel } from "./comfy-setup";
@@ -18,17 +19,17 @@ interface Mode {
 }
 
 const MODES: Mode[] = [
-  { value: "mock", title: "Collage", detail: "Shows the outfit next to your photo. Works right away." },
-  { value: "custom_workflow", title: "Realistic", detail: "Shows you wearing the outfit. Needs ComfyUI, which you can set up above." },
+  { value: "mock", get title() { return t("Collage"); }, get detail() { return t("Shows the outfit next to your photo. Works right away."); } },
+  { value: "custom_workflow", get title() { return t("Realistic"); }, get detail() { return t("Shows you wearing the outfit. Needs ComfyUI, which you can set up above."); } },
 ];
 const OTHER_MODES: Mode[] = [
-  { value: "catvton", title: "CatVTON", detail: "Fits one garment at a time. You add the CatVTON nodes yourself." },
-  { value: "leffa", title: "Leffa", detail: "Fits one garment at a time. You add the Leffa, CatVTON and ControlNet Aux nodes yourself." },
+  { value: "catvton", title: "CatVTON", get detail() { return t("Fits one garment at a time. You add the CatVTON nodes yourself."); } },
+  { value: "leffa", title: "Leffa", get detail() { return t("Fits one garment at a time. You add the Leffa, CatVTON and ControlNet Aux nodes yourself."); } },
 ];
 
 export function TryOnPage() {
   return (
-    <Section title="Try-on and smoothing" intro="See outfits on your own photo, and smooth out the photos of your clothes. Both run on this computer's graphics card, unless you turn on Cloudflare for try-on below.">
+    <Section title={t("Try-on and smoothing")} intro={t("See outfits on your own photo, and smooth out the photos of your clothes. Both run on this computer's graphics card, unless you turn on Cloudflare for try-on below.")}>
       <WithSettings>{(props) => <TryOn {...props} />}</WithSettings>
     </Section>
   );
@@ -57,7 +58,7 @@ function TryOn({ settings, onSettings, save }: CardProps) {
     setInstalling(true);
     try {
       onSettings(await action());
-      notify("Workflow ready");
+      notify(t("Workflow ready"));
     } catch (error) {
       fail(error);
     } finally {
@@ -102,50 +103,50 @@ function TryOn({ settings, onSettings, save }: CardProps) {
         <ComfySetupPanel onSettings={onSettings} />
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="font-medium">Smooth out new clothes automatically</p>
-            <p className="mt-1 max-w-prose text-sm text-muted">This runs in the background, and pauses when Hemline needs the graphics card for something else. You can switch any item back to your own photo.</p>
+            <p className="font-medium">{t("Smooth out new clothes automatically")}</p>
+            <p className="mt-1 max-w-prose text-sm text-muted">{t("This runs in the background, and pauses when Hemline needs the graphics card for something else. You can switch any item back to your own photo.")}</p>
           </div>
-          <Switch label="Smooth out new clothes automatically" checked={settings.autoFlatten} onChange={(autoFlatten) => void save({ autoFlatten })} />
+          <Switch label={t("Smooth out new clothes automatically")} checked={settings.autoFlatten} onChange={(autoFlatten) => void save({ autoFlatten })} />
         </div>
         <fieldset>
-          <legend className="mb-2.5 font-medium">When I try on an outfit</legend>
+          <legend className="mb-2.5 font-medium">{t("When I try on an outfit")}</legend>
           {choices(MODES)}
         </fieldset>
         <CloudflarePanel settings={settings} onSettings={onSettings} save={save} />
 
         <details className="group" open={OTHER_MODES.some((mode) => mode.value === settings.vtonMode) || undefined}>
-          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent">Advanced</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-accent">{t("Advanced")}</summary>
           <div className="mt-2 space-y-5">
             <fieldset>
-              <legend className="mb-2 text-sm font-medium">Other try-on models</legend>
+              <legend className="mb-2 text-sm font-medium">{t("Other try-on models")}</legend>
               {choices(OTHER_MODES)}
             </fieldset>
             <div>
               <p className="text-sm">
-                <span className="font-medium">Realistic try-on workflow: </span>
-                {settings.customWorkflowName || "Qwen Image Edit 2509 (built in)"}
+                <span className="font-medium">{t("Realistic try-on workflow:")} </span>
+                {settings.customWorkflowName || t("Qwen Image Edit 2509 (built in)")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                <Button busy={installing} onClick={() => void install(() => api.useWorkflowPreset("qwen_image_edit"))}>Use the built-in one</Button>
-                <Button busy={installing} icon={<FileUp className="size-4" aria-hidden />} onClick={() => input.current?.click()}>Upload your own</Button>
+                <Button busy={installing} onClick={() => void install(() => api.useWorkflowPreset("qwen_image_edit"))}>{t("Use the built-in one")}</Button>
+                <Button busy={installing} icon={<FileUp className="size-4" aria-hidden />} onClick={() => input.current?.click()}>{t("Upload your own")}</Button>
               </div>
               <input ref={input} type="file" accept=".json,application/json" hidden onChange={upload} />
               <p className="mt-3 text-xs text-muted">
-                For your own: in ComfyUI, title one Load Image node &ldquo;Person&rdquo; and the other &ldquo;Garment&rdquo;, then use Export (API).
+                {t("For your own: in ComfyUI, title one Load Image node “Person” and the other “Garment”, then use Export (API).")}
               </p>
             </div>
-            <TextSetting label="ComfyUI address" type="url" value={settings.comfyUiUrl} onSave={(comfyUiUrl) => save({ comfyUiUrl })} />
+            <TextSetting label={t("ComfyUI address")} type="url" value={settings.comfyUiUrl} onSave={(comfyUiUrl) => save({ comfyUiUrl })} />
             <div className="flex flex-wrap items-center gap-3">
-              <Button busy={pinging} onClick={() => void ping()}>Test connection</Button>
+              <Button busy={pinging} onClick={() => void ping()}>{t("Test connection")}</Button>
               {result && (
                 <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
-                  <Badge tone={result.ok ? "good" : "bad"}>{result.ok ? "Pass" : "Fail"}</Badge>
+                  <Badge tone={result.ok ? "good" : "bad"}>{result.ok ? t("Pass") : t("Fail")}</Badge>
                   {result.latencyMs !== undefined && <span className="tabular-nums">{result.latencyMs} ms</span>}
-                  {result.device && <span className="text-muted">{result.device}, {result.vramFreeGb} of {result.vramTotalGb} GB free</span>}
+                  {result.device && <span className="text-muted">{t("{device}, {free} of {total} GB free", { device: result.device, free: result.vramFreeGb ?? "?", total: result.vramTotalGb ?? "?" })}</span>}
                 </div>
               )}
             </div>
-            {pinging && <p className="text-sm text-muted">If ComfyUI isn&rsquo;t open yet, Hemline opens it. That can take a minute.</p>}
+            {pinging && <p className="text-sm text-muted">{t("If ComfyUI isn't open yet, Hemline opens it. That can take a minute.")}</p>}
             {result && !result.ok && <p className="text-sm text-muted">{result.message}</p>}
           </div>
         </details>

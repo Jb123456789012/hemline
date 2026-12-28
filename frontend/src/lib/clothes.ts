@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { CATEGORY_LABELS, isOnePiece } from "./looks";
 import { CATEGORIES, type Category, type ClothingTags, type Formality, type Season } from "./types";
 
@@ -7,7 +8,8 @@ import { CATEGORIES, type Category, type ClothingTags, type Formality, type Seas
  */
 export type Group = Category | "dress";
 export const GROUPS: Group[] = CATEGORIES.flatMap((category): Group[] => (category === "bottom" ? ["bottom", "dress"] : [category]));
-export const GROUP_LABELS: Record<Group, string> = { ...CATEGORY_LABELS, dress: "Dresses and bodysuits" };
+/** On top of the other labels, which are looked up each time because the language can change. */
+export const GROUP_LABELS: Record<Group, string> = Object.create(CATEGORY_LABELS, { dress: { get: () => t("Dresses and bodysuits") } });
 
 export const categoryOf = (group: Group): Category => (group === "dress" ? "top" : group);
 

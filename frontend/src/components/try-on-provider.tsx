@@ -2,6 +2,7 @@
 
 import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ApiError, api } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import type { Outfit, TryOnJob } from "@/lib/types";
 import { useToast } from "./toast";
 import { TryOnSheet } from "./try-on-sheet";
@@ -63,7 +64,7 @@ export function TryOnProvider({ children }: { children: ReactNode }) {
       if (shownId.current === job.outfitId) return; // the open sheet shows it
       const outfit = outfits.current.get(job.outfitId);
       if (job.status === "done") {
-        notify(outfit ? `${outfit.name} is ready` : "Your try-on is ready", outfit && { label: "See it", run: () => open(outfit) });
+        notify(outfit ? t("{name} is ready", { name: outfit.name }) : t("Your try-on is ready"), outfit && { label: t("See it"), run: () => open(outfit) });
       } else if (job.status === "failed") {
         fail(new Error(job.message));
       }

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { FOCUS_SIZE, judge, problemOf, SHAPE_SIZE, type Box, type Pixels } from "./shot";
 
 /** Browsers only give a page the live camera at an https address, or on the PC itself. */
@@ -23,7 +24,7 @@ function pad(width: number, height: number): CanvasRenderingContext2D {
   canvas.width = width;
   canvas.height = height;
   const made = canvas.getContext("2d", { willReadFrequently: true });
-  if (!made) throw new Error("This browser can't read pictures.");
+  if (!made) throw new Error(t("This browser can't read pictures."));
   made.imageSmoothingQuality = "medium";
   pads.set(key, made);
   return made;
@@ -65,7 +66,7 @@ export function photoOf(video: HTMLVideoElement, frame: Box, name: string): Prom
     canvas.toBlob((blob) => {
       canvas.width = canvas.height = 0; // iPhones only allow so much in pictures at once
       if (blob) resolve(new File([blob], name, { type: "image/jpeg" }));
-      else reject(new Error("The photo couldn't be saved. Try again."));
+      else reject(new Error(t("The photo couldn't be saved. Try again.")));
     }, "image/jpeg", 0.94);
   });
 }

@@ -3,9 +3,11 @@
 import { Check } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { api } from "@/lib/api";
-import { listed, swatch } from "@/lib/format";
+import { listed, sentenceCase, swatch } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { useStore } from "@/lib/store";
 import type { PersonStyle, Pick, StyleRound, Taste, Who } from "@/lib/types";
+import { colorWord } from "@/lib/words";
 import { Picture } from "./picture";
 import { useToast } from "./toast";
 import { Button } from "./ui";
@@ -16,9 +18,9 @@ const WEATHER = 3;
 
 const picture = (id: string) => `/looks/${id}.webp`;
 const SHELVES: { who: Who; title: string; looks: string[] }[] = [
-  { who: "women", title: "Women's", looks: ["w07", "w15", "w04"] },
-  { who: "men", title: "Men's", looks: ["m18", "m17", "m13"] },
-  { who: "mix", title: "A bit of both", looks: ["w11", "s01", "m15"] },
+  { who: "women", get title() { return t("Women's"); }, looks: ["w07", "w15", "w04"] },
+  { who: "men", get title() { return t("Men's"); }, looks: ["m18", "m17", "m13"] },
+  { who: "mix", get title() { return t("A bit of both"); }, looks: ["w11", "s01", "m15"] },
 ];
 
 const isWeather = (pick: Pick) => pick.a.startsWith("t");
@@ -123,15 +125,15 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
 
   const quit = (
     <Button variant="quiet" className="mt-2 w-full max-sm:short:mt-1" disabled={busy} onClick={() => onQuit(picks.length > first ? result() : null)}>
-      {picks.length > first ? "That's enough" : more ? "Not now" : "Skip for now"}
+      {picks.length > first ? t("That's enough") : more ? t("Not now") : t("Skip for now")}
     </Button>
   );
 
   if (!who) {
     return (
       <div key="who" className="rise">
-        <h1 className="text-[2.75rem] leading-[1.05] font-medium text-balance max-sm:short:text-[2.125rem]">Which clothes should we show you?</h1>
-        <p className="mt-3 mb-4 text-muted max-sm:short:mt-2 max-sm:short:mb-3.5">Then tap the outfits you like. It takes about a minute.</p>
+        <h1 className="text-[2.75rem] leading-[1.05] font-medium text-balance max-sm:short:text-[2.125rem]">{t("Which clothes should we show you?")}</h1>
+        <p className="mt-3 mb-4 text-muted max-sm:short:mt-2 max-sm:short:mb-3.5">{t("Then tap the outfits you like. It takes about a minute.")}</p>
         <div className="grid gap-3 max-sm:short:gap-2">
           {SHELVES.map((shelf) => (
             <button key={shelf.who} type="button" onClick={() => void show(shelf.who, [], ROUNDS)} className="flex items-center justify-between gap-3 rounded-[1.75rem] bg-panel p-2.5 pl-5 text-left transition hover:brightness-97 active:scale-[0.98] dark:hover:brightness-115 sm:pl-6">
@@ -151,10 +153,10 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
   if (round.looks.length < 2) {
     return (
       <div key="result" className="rise">
-        <p className="font-medium text-muted">Your style, based on your picks</p>
-        <h1 className="mt-1 mb-6 text-[2.75rem] leading-[1.05] font-medium text-balance">{round.style?.line || "A bit of everything"}</h1>
+        <p className="font-medium text-muted">{t("Your style, based on your picks")}</p>
+        <h1 className="mt-1 mb-6 text-[2.75rem] leading-[1.05] font-medium text-balance">{round.style?.line || t("A bit of everything")}</h1>
         {round.style && <StyleFacts style={round.style} />}
-        <p className="mt-6 text-muted">This is just a start. Hemline keeps learning from the outfits you save and wear.</p>
+        <p className="mt-6 text-muted">{t("This is just a start. Hemline keeps learning from the outfits you save and wear.")}</p>
         <Button variant="primary" className="mt-6 w-full" busy={busy} onClick={() => onDone(result())}>{doneLabel}</Button>
         {round.style?.more && (
           <Button
@@ -166,7 +168,7 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
               void show(who, picks, picks.filter((pick) => !isWeather(pick)).length + MORE);
             }}
           >
-            Not quite right? Pick {MORE} more
+            {t("Not quite right? Pick {MORE} more", { MORE })}
           </Button>
         )}
       </div>
@@ -183,13 +185,13 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
   return (
     <div>
       <div className="mb-4 flex items-center gap-3">
-        <div role="progressbar" aria-label="Outfits compared" aria-valuemin={0} aria-valuemax={total} aria-valuenow={place - 1} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
+        <div role="progressbar" aria-label={t("Outfits compared")} aria-valuemin={0} aria-valuemax={total} aria-valuenow={place - 1} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line">
           <div className="h-full rounded-full bg-accent transition-[width] duration-500" style={{ width: `${(100 * (place - 1 + (tapped ? 1 : 0))) / total}%` }} />
         </div>
-        <span className="text-sm font-medium text-muted tabular-nums">{place} of {total}</span>
+        <span className="text-sm font-medium text-muted tabular-nums">{t("{place} of {total}", { place, total })}</span>
       </div>
-      <h1 className="min-h-[2.1em] text-[2.25rem] leading-[1.05] font-medium text-balance sm:min-h-0 max-sm:short:text-[2rem]">{degrees === null ? "Which would you rather wear?" : `It's ${degrees}° out. Which would you wear?`}</h1>
-      <div key={round.looks.map((look) => look.id).join()} role="group" aria-label="Two outfits" className="mt-4 grid grid-cols-2 gap-3">
+      <h1 className="min-h-[2.1em] text-[2.25rem] leading-[1.05] font-medium text-balance sm:min-h-0 max-sm:short:text-[2rem]">{degrees === null ? t("Which would you rather wear?") : t("It's {degrees}° out. Which would you wear?", { degrees })}</h1>
+      <div key={round.looks.map((look) => look.id).join()} role="group" aria-label={t("Two outfits")} className="mt-4 grid grid-cols-2 gap-3">
         {round.looks.map((look, n) => {
           const side = n === 0 ? "a" : "b";
           return (
@@ -208,8 +210,8 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
         })}
       </div>
       <div className="mt-4 grid auto-cols-fr grid-flow-col gap-3">
-        <Button disabled={tapped !== null} onClick={() => choose("both")}>{degrees === null ? "Both" : "Either one"}</Button>
-        {degrees === null && <Button disabled={tapped !== null} onClick={() => choose("neither")}>Neither</Button>}
+        <Button disabled={tapped !== null} onClick={() => choose("both")}>{degrees === null ? t("Both") : t("Either one")}</Button>
+        {degrees === null && <Button disabled={tapped !== null} onClick={() => choose("neither")}>{t("Neither")}</Button>}
       </div>
       {quit}
     </div>
@@ -219,9 +221,9 @@ export function StylePicker({ taste, more = false, undo, doneLabel, busy, onDone
 /** What the picks showed: favorites, colors, pieces, and how warm they dress. */
 export function StyleFacts({ style }: { style: PersonStyle }) {
   const facts = [
-    { label: "You often pick", text: listed(style.often) },
-    { label: "You passed on", text: listed(style.rarely) },
-    { label: "For the weather", text: style.warmth },
+    { label: t("You often pick"), text: listed(style.often) },
+    { label: t("You passed on"), text: listed(style.rarely) },
+    { label: t("For the weather"), text: style.warmth },
   ].filter((fact) => fact.text);
   return (
     <>
@@ -233,12 +235,12 @@ export function StyleFacts({ style }: { style: PersonStyle }) {
       <dl className="mt-5 grid gap-x-8 gap-y-4 sm:grid-cols-2">
         {style.colors.length > 0 && (
           <div>
-            <dt className="text-sm text-muted">Your colors</dt>
+            <dt className="text-sm text-muted">{t("Your colors")}</dt>
             <dd className="mt-1.5 flex flex-wrap gap-x-4 gap-y-2">
               {style.colors.map((color) => (
                 <span key={color} className="inline-flex items-center gap-2 font-medium">
                   <span aria-hidden className="size-5 rounded-full border border-ink/15" style={{ backgroundColor: swatch(color) ?? undefined }} />
-                  {color}
+                  {sentenceCase(colorWord(color))}
                 </span>
               ))}
             </dd>

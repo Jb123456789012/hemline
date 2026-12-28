@@ -7,6 +7,8 @@ from typing import Any
 
 import httpx
 
+from .language import t
+
 FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
 HISTORY_URL = "https://archive-api.open-meteo.com/v1/archive"
 GEOCODE_URL = "https://geocoding-api.open-meteo.com/v1/search"
@@ -44,7 +46,7 @@ async def _get(client: httpx.AsyncClient, url: str, params: dict[str, Any]) -> d
         response.raise_for_status()
         return response.json()
     except (httpx.HTTPError, ValueError) as exc:
-        raise WeatherError("The weather service can't be reached right now.") from exc
+        raise WeatherError(t("The weather service can't be reached right now.")) from exc
 
 
 async def current(client: httpx.AsyncClient, lat: float, lon: float, place: str, unit: str) -> dict[str, Any]:
@@ -88,7 +90,7 @@ async def current(client: httpx.AsyncClient, lat: float, lon: float, place: str,
             "windUnit": "mph" if fahrenheit else "km/h",
         }
     except (KeyError, IndexError, TypeError) as exc:
-        raise WeatherError("The weather service sent an unexpected reply.") from exc
+        raise WeatherError(t("The weather service sent an unexpected reply.")) from exc
     _cache[key] = (time.monotonic(), snapshot)
     return snapshot
 
@@ -139,7 +141,7 @@ async def coming_days(client: httpx.AsyncClient, lat: float, lon: float, unit: s
     try:
         days = _read_days(body, unit, usual=False)
     except (KeyError, TypeError, ValueError) as exc:
-        raise WeatherError("The weather service sent an unexpected reply.") from exc
+        raise WeatherError(t("The weather service sent an unexpected reply.")) from exc
     _days_cache[key] = (time.monotonic(), days)
     return days
 
@@ -162,7 +164,7 @@ async def on_day(client: httpx.AsyncClient, lat: float, lon: float, unit: str, d
     try:
         days = _read_days(body, unit, usual=False)
     except (KeyError, TypeError, ValueError) as exc:
-        raise WeatherError("The weather service sent an unexpected reply.") from exc
+        raise WeatherError(t("The weather service sent an unexpected reply.")) from exc
     return next((d for d in days if d["day"] == day.isoformat()), None)
 
 
@@ -195,7 +197,7 @@ async def _same_days_last_year(
     try:
         days = _read_days(body, unit, usual=True)
     except (KeyError, TypeError, ValueError) as exc:
-        raise WeatherError("The weather service sent an unexpected reply.") from exc
+        raise WeatherError(t("The weather service sent an unexpected reply.")) from exc
     for entry in days:
         entry["day"] = (start + (date.fromisoformat(entry["day"]) - first)).isoformat()
     return days

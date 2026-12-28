@@ -14,9 +14,11 @@ import { Button, buttonClass, Notice, PageTitle, ProviderBadge, Row, Sheet } fro
 import { api, errorText } from "@/lib/api";
 import { hasLiveCamera, isTouch } from "@/lib/camera";
 import { EMPTY_TAGS } from "@/lib/clothes";
+import { later, plural, rich, t } from "@/lib/i18n";
 import { stillNeeded } from "@/lib/looks";
 import { refresh, shared, useStore } from "@/lib/store";
 import type { ClothingTags, Draft, Turn } from "@/lib/types";
+import { word } from "@/lib/words";
 import { BasicsSheet } from "./basics-sheet";
 
 type Stage = "waiting" | "cutting" | "tagging" | "review" | "saving" | "failed";
@@ -37,18 +39,18 @@ interface Entry {
 }
 
 const STAGE_TEXT: Partial<Record<Stage, string>> = {
-  waiting: "Waiting",
-  cutting: "Removing the background",
-  tagging: "Figuring out what it is",
+  get waiting() { return t("Waiting"); },
+  get cutting() { return t("Removing the background"); },
+  get tagging() { return t("Figuring out what it is"); },
 };
 
 const formId = (entry: Entry) => `scan-${entry.key}`;
 
 const TIPS = [
-  "Lay one item flat on a plain surface in a different color.",
-  "Get the whole item in the photo, including the sleeves.",
-  "Use good light and hold your phone directly above it.",
-  "Keep the label visible to have the brand and size filled in.",
+  later("Lay one item flat on a plain surface in a different color."),
+  later("Get the whole item in the photo, including the sleeves."),
+  later("Use good light and hold your phone directly above it."),
+  later("Keep the label visible to have the brand and size filled in."),
 ];
 
 // Scans go on while you look at another screen.
@@ -96,7 +98,7 @@ export function Scanner() {
           const known = new Set(list.map((e) => e.draft?.id));
           const restored = drafts
             .filter((d) => !known.has(d.id))
-            .map<Entry>((d) => ({ key: d.id, name: "Earlier scan", stage: "review", file: null, preview: null, draft: d, message: null, back: d.backUrl, backOf: null }));
+            .map<Entry>((d) => ({ key: d.id, name: t("Earlier scan"), stage: "review", file: null, preview: null, draft: d, message: null, back: d.backUrl, backOf: null }));
           return [...list, ...restored];
         });
       })
@@ -120,7 +122,7 @@ export function Scanner() {
       try {
         patch(key, { stage: "review", draft: await api.tagDraft(draft.id) });
       } catch (error) {
-        patch(key, { stage: "review", message: `${errorText(error)} You can fill in the details yourself.` });
+        patch(key, { stage: "review", message: t("{error} You can fill in the details yourself.", { error: errorText(error) }) });
       }
     },
     [patch],
@@ -201,7 +203,7 @@ export function Scanner() {
       try {
         patch(key, { stage: "review", draft: await api.addLabel(draft.id, photo) });
       } catch (error) {
-        patch(key, { stage: "review", message: `The label couldn't be read. ${errorText(error)}` });
+        patch(key, { stage: "review", message: t("The label couldn't be read. {error}", { error: errorText(error) }) });
       }
     });
   }
@@ -252,7 +254,7 @@ export function Scanner() {
     setDragging(false);
     const files = Array.from(event.dataTransfer.files).filter((f) => f.type.startsWith("image/") || /\.hei[cf]$/i.test(f.name));
     if (files.length) addFiles(files);
-    else if (event.dataTransfer.files.length) fail(new Error("Only photos can be scanned."));
+    else if (event.dataTransfer.files.length) fail(new Error(t("Only photos can be scanned.")));
   }
 
   function addFiles(files: File[]): string[] {
@@ -285,9 +287,9 @@ export function Scanner() {
       void refresh("status");
       setOpenKey(null);
       if (batch.current.delete(entry.key)) {
-        if (batch.current.size === 0) notify(batchFailed.current ? "The others were added to your closet" : "All added to your closet");
+        if (batch.current.size === 0) notify(batchFailed.current ? t("The others were added to your closet") : t("All added to your closet"));
       } else {
-        notify("Added to your closet");
+        notify(t("Added to your closet"));
         showNext();
       }
     } catch (error) {
@@ -336,8 +338,8 @@ export function Scanner() {
     const timer = setTimeout(finish, ACTION_MS);
     leaving.current.set(entry.key, finish);
     showNext();
-    notify("Scan discarded", {
-      label: "Undo",
+    notify(t("Scan discarded"), {
+      label: t("Undo"),
       run: () => {
         if (!leaving.current.delete(entry.key)) return;
         clearTimeout(timer);
@@ -357,9 +359,9 @@ export function Scanner() {
   const working = entries.filter((e) => e.stage === "waiting" || e.stage === "cutting" || e.stage === "tagging").length;
   const othersFor = (key: string) => reviewable.filter((e) => e.key !== key && e.stage === "review" && !e.back);
   const summary = [
-    reviewable.length > 0 && `${reviewable.length} to check`,
-    working > 0 && `${working} in progress`,
-    saved > 0 && `${saved} added`,
+    reviewable.length > 0 && t("{n} to check", { n: reviewable.length }),
+    working > 0 && t("{working} in progress", { working }),
+    saved > 0 && t("{saved} added", { saved }),
   ].filter(Boolean).join(", ");
 
   return (
@@ -374,7 +376,7 @@ export function Scanner() {
       }}
       onDrop={drop}
     >
-      <PageTitle title="Add clothes" />
+      <PageTitle title={t("Add clothes")} />
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
@@ -382,7 +384,7 @@ export function Scanner() {
           className={`flex flex-col items-center justify-center gap-3 rounded-[1.75rem] bg-bar p-4 text-lg font-semibold text-white transition active:scale-[0.98] pointer-fine:hidden ${entries.length ? "min-h-24" : "min-h-40"}`}
         >
           <Camera className="size-8" strokeWidth={1.6} aria-hidden />
-          Take a photo
+          {t("Take a photo")}
         </button>
         <button
           type="button"
@@ -392,13 +394,13 @@ export function Scanner() {
           } ${dragging ? "scale-[1.01] outline-3 outline-offset-4 outline-accent" : ""}`}
         >
           <Images className="size-8" strokeWidth={1.6} aria-hidden />
-          <span>Choose photos<span className="hidden pointer-fine:inline"> or drop them here</span></span>
+          <span><span className="pointer-fine:hidden">{t("Choose photos")}</span><span className="hidden pointer-fine:inline">{t("Choose photos or drop them here")}</span></span>
         </button>
       </div>
       {camera.screens}
       {asking && (
-        <Sheet title="Which photo shows the back?" onClose={() => setAsking(null)}>
-          <p className="text-muted">Tap it if you already added it, or use another photo.</p>
+        <Sheet title={t("Which photo shows the back?")} onClose={() => setAsking(null)}>
+          <p className="text-muted">{t("Tap it if you already added it, or use another photo.")}</p>
           <ul className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
             {othersFor(asking).map((other) => (
               <li key={other.key}>
@@ -408,7 +410,7 @@ export function Scanner() {
               </li>
             ))}
           </ul>
-          <Button className="mt-5 w-full" icon={<Camera className="size-4" aria-hidden />} onClick={() => takeBackPhoto(asking)}>Use another photo</Button>
+          <Button className="mt-5 w-full" icon={<Camera className="size-4" aria-hidden />} onClick={() => takeBackPhoto(asking)}>{t("Use another photo")}</Button>
         </Sheet>
       )}
       {backCamera.screens}
@@ -416,9 +418,9 @@ export function Scanner() {
       <input ref={galleryInput} type="file" accept="image/*" multiple hidden onChange={choose} />
       {entries.length === 0 && (
         <div className="mt-3 rounded-[1.75rem] bg-panel p-2">
-          {plainCamera && <Row icon={ScanLine} title="Get the guided camera" detail="It gives you tips and takes the photo for you" href="/settings/phone" />}
-          <Row icon={Shirt} title="Add basics without a photo" opens detail="Tap the tees, jeans and sneakers you own" onClick={() => startTransition(() => setBasics(true))} />
-          {items && items.length > 0 && <Row icon={ShoppingBag} title="Thinking of buying something?" opens detail="See if it goes with your clothes" onClick={buyCheck.open} />}
+          {plainCamera && <Row icon={ScanLine} title={t("Get the guided camera")} detail={t("It gives you tips and takes the photo for you")} href="/settings/phone" />}
+          <Row icon={Shirt} title={t("Add basics without a photo")} opens detail={t("Tap the tees, jeans and sneakers you own")} onClick={() => startTransition(() => setBasics(true))} />
+          {items && items.length > 0 && <Row icon={ShoppingBag} title={t("Thinking of buying something?")} opens detail={t("See if it goes with your clothes")} onClick={buyCheck.open} />}
         </div>
       )}
       {basics && (
@@ -426,25 +428,25 @@ export function Scanner() {
           onClose={() => startTransition(() => setBasics(false))}
           onAdded={(count) => {
             savedCount.set((total) => total + count);
-            notify(count === 1 ? "Added to your closet" : `${count} items added to your closet`);
+            notify(count === 1 ? t("Added to your closet") : t("{count} items added to your closet", { count }));
           }}
         />
       )}
       {entries.length === 0 ? (
         <section className="mt-7">
-          <h2 className="text-3xl font-medium">{saved > 0 ? "All done" : "For the best photos"}</h2>
+          <h2 className="text-3xl font-medium">{saved > 0 ? t("All done") : t("For the best photos")}</h2>
           {saved > 0 ? (
             <>
-              <p className="mt-2 text-muted">{saved} {saved === 1 ? "item" : "items"} added. {items && stillNeeded(items).length > 0 ? `Add a ${stillNeeded(items)[0]} to get your first outfit.` : "Add more, or see some outfits."}</p>
+              <p className="mt-2 text-muted">{plural(saved, "{n} item added.", "{n} items added.")} {items && stillNeeded(items).length > 0 ? t("Add a {category} to get your first outfit.", { category: word(stillNeeded(items)[0] ?? "") }) : t("Add more, or see some outfits.")}</p>
               <div className="mt-4 flex flex-wrap gap-2">
-                {items && stillNeeded(items).length === 0 && <Link href="/" transitionTypes={["back"]} className={buttonClass("primary", "grow sm:grow-0")}>See what to wear</Link>}
-                <Link href="/closet" transitionTypes={["forward"]} className={buttonClass("secondary", "grow sm:grow-0")}>See your closet</Link>
+                {items && stillNeeded(items).length === 0 && <Link href="/" transitionTypes={["back"]} className={buttonClass("primary", "grow sm:grow-0")}>{t("See what to wear")}</Link>}
+                <Link href="/closet" transitionTypes={["forward"]} className={buttonClass("secondary", "grow sm:grow-0")}>{t("See your closet")}</Link>
               </div>
             </>
           ) : (
             <ul className="mt-3 space-y-2.5 text-muted">
               {TIPS.map((tip) => (
-                <li key={tip} className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-accent" aria-hidden />{tip}</li>
+                <li key={tip} className="flex gap-2.5"><Check className="mt-1 size-4 shrink-0 text-accent" aria-hidden />{t(tip)}</li>
               ))}
             </ul>
           )}
@@ -454,7 +456,7 @@ export function Scanner() {
           <p className="text-muted" role="status">{summary}</p>
           {ready.length > 1 && (
             <Button icon={<CheckCheck className="size-4" aria-hidden />} onClick={() => saveAll(ready)}>
-              Save all {ready.length} to closet
+              {t("Save all {n} to closet", { n: ready.length })}
             </Button>
           )}
         </div>
@@ -462,7 +464,9 @@ export function Scanner() {
 
       {aiReady === false && (
         <p className="mt-5 text-sm text-muted">
-          Want names, brands and sizes filled in for you? <Link href="/settings/ai" transitionTypes={["forward"]} className="font-semibold text-accent underline underline-offset-4">Connect a free AI helper</Link>. It takes about a minute.
+          {rich("Want names, brands and sizes filled in for you? <ai>Connect a free AI helper</ai>. It takes about a minute.", {
+            ai: (text) => <Link href="/settings/ai" transitionTypes={["forward"]} className="font-semibold text-accent underline underline-offset-4">{text}</Link>,
+          })}
         </p>
       )}
 
@@ -478,7 +482,7 @@ export function Scanner() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{entry.draft.tags?.subCategory ? itemName(entry.draft.tags) : entry.name}</span>
-                    <span className="block text-sm text-muted">Ready to check</span>
+                    <span className="block text-sm text-muted">{t("Ready to check")}</span>
                   </span>
                   <ChevronDown className="size-5 text-muted" aria-hidden />
                 </button>
@@ -524,10 +528,10 @@ export function Scanner() {
                           if (entry.file) enqueue(entry.key, entry.file);
                         }}
                       >
-                        Retry
+                        {t("Retry")}
                       </Button>
                     )}
-                    <Button variant="quiet" onClick={() => discard(entry)}>Remove</Button>
+                    <Button variant="quiet" onClick={() => discard(entry)}>{t("Remove")}</Button>
                   </div>
                 )}
               </div>
@@ -544,15 +548,15 @@ function Back({ url, disabled = false, onAdd, onRemove }: { url: string | null; 
   if (!url) {
     return (
       <button type="button" disabled={disabled} onClick={onAdd} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-accent">
-        <Repeat2 className="size-3.5" aria-hidden /> Add the back
+        <Repeat2 className="size-3.5" aria-hidden /> {t("Add the back")}
       </button>
     );
   }
   return (
     <span className="appear inline-flex min-h-9 items-center gap-2 text-sm">
       <Picture src={url} alt="" onError={(event) => (event.currentTarget.hidden = true)} className="size-9 rounded-lg bg-tile object-cover" />
-      <span className="font-medium">Back added</span>
-      <button type="button" disabled={disabled} aria-label="Remove the photo of the back" onClick={onRemove} className="min-h-9 px-1 font-semibold text-accent">Remove</button>
+      <span className="font-medium">{t("Back added")}</span>
+      <button type="button" disabled={disabled} aria-label={t("Remove the photo of the back")} onClick={onRemove} className="min-h-9 px-1 font-semibold text-accent">{t("Remove")}</button>
     </span>
   );
 }
@@ -582,14 +586,14 @@ function Review({ entry, draft, canTag, onTag, onRotate, onAddBack, onRemoveBack
     <div className="grid gap-6 *:min-w-0 sm:grid-cols-[1fr_1.15fr] sm:gap-9">
       <div>
         <div className="stage relative flex items-center justify-center rounded-[1.75rem] p-6 max-sm:h-[clamp(11rem,38svh,22rem)] sm:aspect-[4/5]" style={cloth((draft.tags ?? draft.guess)?.primaryColor ?? "")}>
-          <Picture src={draft.cutoutUrl} alt="Scanned item with the background removed" className="appear garment size-full object-contain" />
+          <Picture src={draft.cutoutUrl} alt={t("Scanned item with the background removed")} className="appear garment size-full object-contain" />
           <RotateButtons disabled={turning || entry.stage === "saving"} onRotate={(degrees) => void rotate(degrees)} />
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <ProviderBadge provider={draft.provider ?? ""} model={draft.model} />
           {canTag && (
             <button type="button" onClick={() => onTag(draft)} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-accent">
-              <RefreshCw className="size-3.5" aria-hidden /> {draft.tags ? "Fill in again" : "Fill in details"}
+              <RefreshCw className="size-3.5" aria-hidden /> {draft.tags ? t("Fill in again") : t("Fill in details")}
             </button>
           )}
           <Back url={entry.back} disabled={entry.stage === "saving"} onAdd={onAddBack} onRemove={onRemoveBack} />
@@ -598,10 +602,10 @@ function Review({ entry, draft, canTag, onTag, onRotate, onAddBack, onRemoveBack
       <div className="space-y-4">
         {draft.warning && <Notice>{draft.warning}</Notice>}
         {entry.message && <Notice tone="bad">{entry.message}</Notice>}
-        {!draft.tags && draft.guess && !entry.message && <p className="text-muted">The type and color are a guess based on the photo. Check them before you save.</p>}
+        {!draft.tags && draft.guess && !entry.message && <p className="text-muted">{t("The type and color are a guess based on the photo. Check them before you save.")}</p>}
         <TagForm id={formId(entry)} pinned="page" initial={draft.tags ?? draft.guess ?? EMPTY_TAGS} onSubmit={onSave}>
-          <Button type="submit" variant="primary" busy={entry.stage === "saving"} className="flex-1 sm:flex-none">Save to closet</Button>
-          <Button variant="quiet" disabled={entry.stage === "saving"} icon={<Trash2 className="size-4" aria-hidden />} onClick={onDiscard}>Discard</Button>
+          <Button type="submit" variant="primary" busy={entry.stage === "saving"} className="flex-1 sm:flex-none">{t("Save to closet")}</Button>
+          <Button variant="quiet" disabled={entry.stage === "saving"} icon={<Trash2 className="size-4" aria-hidden />} onClick={onDiscard}>{t("Discard")}</Button>
         </TagForm>
       </div>
     </div>

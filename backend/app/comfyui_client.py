@@ -15,6 +15,7 @@ from typing import Any, TypeVar
 import httpx
 import websockets
 
+from .language import t
 from . import config
 
 log = logging.getLogger(__name__)
@@ -49,20 +50,20 @@ def tokens_in(workflow: Workflow) -> set[str]:
 def prepare_custom_workflow(raw: Any) -> Workflow:
     """Validate an uploaded API workflow and connect its image inputs to this app's placeholders."""
     if not isinstance(raw, dict):
-        raise ComfyError("That file isn't a ComfyUI workflow.")
+        raise ComfyError(t("That file isn't a ComfyUI workflow."))
     if "nodes" in raw and "links" in raw:
         raise ComfyError(
-            "This is a workflow saved for the ComfyUI editor. In ComfyUI choose Export (API) and upload that file."
+            t("This is a workflow saved for the ComfyUI editor. In ComfyUI choose Export (API) and upload that file.")
         )
     if isinstance(raw.get("prompt"), dict):
         raw = raw["prompt"]
     workflow = {k: v for k, v in copy.deepcopy(raw).items() if isinstance(v, dict) and "class_type" in v}
     if not workflow:
-        raise ComfyError("No ComfyUI nodes were found in that file.")
+        raise ComfyError(t("No ComfyUI nodes were found in that file."))
 
     unknown = tokens_in(workflow) - KNOWN_TOKENS
     if unknown:
-        raise ComfyError(f"Unknown placeholders in the workflow: {', '.join(sorted(unknown))}.")
+        raise ComfyError(t("Unknown placeholders in the workflow: {names}.", names=', '.join(sorted(unknown))))
 
     for node in workflow.values():
         if node["class_type"] != "LoadImage" or TOKEN.search(str(node.get("inputs", {}).get("image", ""))):
@@ -76,8 +77,7 @@ def prepare_custom_workflow(raw: Any) -> Workflow:
     found = tokens_in(workflow)
     if PERSON not in found or not found & {GARMENT, OUTFIT}:
         raise ComfyError(
-            "The app can't tell which images to replace. In ComfyUI, title one Load Image node 'Person' "
-            "and the other 'Garment', then export the workflow again."
+            t("The app can't tell which images to replace. In ComfyUI, title one Load Image node 'Person' and the other 'Garment', then export the workflow again.")
         )
     return workflow
 
@@ -127,7 +127,7 @@ class ComfyClient:
         try:
             return await self._client.request(method, f"{self._base}{path}", **kwargs)
         except httpx.HTTPError as exc:
-            raise ComfyGone(f"ComfyUI isn't reachable at {self._base}. Start it, then try again.") from exc
+            raise ComfyGone(t("ComfyUI isn't reachable at {address}. Start it, then try again.", address=self._base)) from exc
 
     async def _through_a_crash(self, work: Callable[[], Awaitable[Result]]) -> Result:
         """Do this once more if ComfyUI closed halfway. What was uploaded is still there, because it's kept on disk."""
@@ -141,7 +141,7 @@ class ComfyClient:
         try:
             return await work()
         except ComfyGone as exc:
-            raise ComfyError("ComfyUI closed twice while working on this. Try again later. Restarting the computer can help.") from exc
+            raise ComfyError(t("ComfyUI closed twice while working on this. Try again later. Restarting the computer can help.")) from exc
 
     async def ping(self) -> dict[str, Any]:
         started = time.perf_counter()
@@ -151,7 +151,7 @@ class ComfyClient:
             body = response.json()
             system, devices = body["system"], body.get("devices") or []
         except (ValueError, KeyError) as exc:
-            raise ComfyError(f"Something answered at {self._base}, but it isn't ComfyUI.") from exc
+            raise ComfyError(t("Something answered at {address}, but it isn't ComfyUI.", address=self._base)) from exc
         device = devices[0] if devices else {}
         return {
             "latencyMs": latency,
@@ -182,7 +182,7 @@ class ComfyClient:
             timeout=60,
         )
         if response.is_error:
-            raise ComfyError(f"ComfyUI refused the image upload (HTTP {response.status_code}).")
+            raise ComfyError(t("ComfyUI refused the image upload (HTTP {status_code}).", status_code=response.status_code))
         body = response.json()
         return f"{body['subfolder']}/{body['name']}" if body.get("subfolder") else body["name"]
 
@@ -197,15 +197,15 @@ class ComfyClient:
         try:
             body = response.json()
         except ValueError:
-            return f"ComfyUI refused the workflow (HTTP {response.status_code})."
+            return t("ComfyUI refused the workflow (HTTP {status_code}).", status_code=response.status_code)
         for node_id, info in (body.get("node_errors") or {}).items():
             kind = info.get("class_type") or workflow.get(node_id, {}).get("class_type", node_id)
             for error in info.get("errors") or []:
                 detail = error.get("details") or error.get("message") or ""
-                return f"ComfyUI refused the workflow at {kind}: {detail[:240]}"
+                return t("ComfyUI refused the workflow at {kind}: {text}", kind=kind, text=detail[:240])
         error = body.get("error")
         message = error.get("message") if isinstance(error, dict) else error
-        return f"ComfyUI refused the workflow: {message or 'unknown reason'}"
+        return t("ComfyUI refused the workflow: {text}", text=message or t("unknown reason"))
 
     async def _history(self, prompt_id: str) -> dict[str, Any] | None:
         response = await self._request("GET", f"/history/{prompt_id}")
@@ -252,15 +252,15 @@ class ComfyClient:
                 if node is None:
                     return
                 name = workflow.get(node, {}).get("class_type", "")
-                progress(len(done) / total, "Loading models" if "load" in name.lower() else "Rendering")
+                progress(len(done) / total, t("Loading models") if "load" in name.lower() else t("Rendering"))
                 done.add(node)
             elif kind == "progress" and data.get("prompt_id") == prompt_id and data.get("max"):
                 step, steps = data["value"], data["max"]
-                progress((len(done) - 1 + step / steps) / total, f"Rendering, step {step} of {steps}")
+                progress((len(done) - 1 + step / steps) / total, t("Rendering, step {step} of {steps}", step=step, steps=steps))
             elif kind == "execution_error":
                 raise ComfyError(self._execution_error(data))
             elif kind == "execution_interrupted":
-                raise ComfyError("The render was stopped in ComfyUI.")
+                raise ComfyError(t("The render was stopped in ComfyUI."))
             elif kind == "execution_success":
                 return
 
@@ -268,8 +268,8 @@ class ComfyClient:
     def _execution_error(data: dict[str, Any]) -> str:
         text = str(data.get("exception_message") or "unknown error").strip()
         if "out of memory" in text.lower() or "allocation on device" in text.lower():
-            return "The graphics card ran out of memory. Close games or other AI apps and try again."
-        return f"ComfyUI failed at {data.get('node_type', 'a node')}: {text[:240]}"
+            return t("The graphics card ran out of memory. Close games or other AI apps and try again.")
+        return t("ComfyUI failed at {node}: {text}", node=data.get("node_type", "?"), text=text[:240])
 
     async def run(self, workflow: Workflow, progress: Progress, timeout: float = 1200) -> bytes:
         """Queue a filled workflow, wait for it and return the image."""
@@ -285,11 +285,11 @@ class ComfyClient:
                 try:
                     async with websockets.connect(ws_url, max_size=None, open_timeout=10) as socket:
                         prompt_id = await self._queue(workflow, client_id)
-                        progress(0, "Waiting for ComfyUI")
+                        progress(0, t("Waiting for ComfyUI"))
                         await self._watch(prompt_id, socket, workflow, progress)
                 except (OSError, websockets.WebSocketException) as exc:
                     if prompt_id is None:
-                        raise ComfyGone(f"ComfyUI isn't reachable at {self._base}. Start it, then try again.") from exc
+                        raise ComfyGone(t("ComfyUI isn't reachable at {address}. Start it, then try again.", address=self._base)) from exc
                     log.info("ComfyUI websocket closed (%s); polling instead", exc)
                 history = await self._history(prompt_id)
                 while not history:
@@ -297,7 +297,7 @@ class ComfyClient:
                     history = await self._history(prompt_id)
             finished = True
         except TimeoutError as exc:
-            raise ComfyError("The render took more than 20 minutes and was stopped.") from exc
+            raise ComfyError(t("The render took more than 20 minutes and was stopped.")) from exc
         finally:
             if prompt_id and not finished:
                 await asyncio.shield(self.cancel(prompt_id))
@@ -309,14 +309,14 @@ class ComfyClient:
             for name, data in status.get("messages") or []:
                 if name == "execution_error":
                     raise ComfyError(self._execution_error(data))
-            raise ComfyError("The render failed in ComfyUI. Its console window has the details.")
+            raise ComfyError(t("The render failed in ComfyUI. Its console window has the details."))
         images = [
             (image.get("type") != "output", workflow.get(node, {}).get("class_type") != "SaveImage", image)
             for node, output in (history.get("outputs") or {}).items()
             for image in output.get("images") or []
         ]
         if not images:
-            raise ComfyError("The workflow finished without an image. Add a Save Image node and export it again.")
+            raise ComfyError(t("The workflow finished without an image. Add a Save Image node and export it again."))
         image = min(images, key=lambda entry: entry[:2])[2]
         response = await self._request(
             "GET",
@@ -329,5 +329,5 @@ class ComfyClient:
             timeout=60,
         )
         if response.is_error:
-            raise ComfyError("The finished image couldn't be downloaded from ComfyUI.")
+            raise ComfyError(t("The finished image couldn't be downloaded from ComfyUI."))
         return response.content

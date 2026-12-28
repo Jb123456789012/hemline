@@ -11,6 +11,7 @@ import { useToast } from "@/components/toast";
 import { Button, buttonClass, inputClass, Loading, Notice } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { onDay, sentenceCase } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { isOnePiece, stillNeeded } from "@/lib/looks";
 import { isHat, railOrder } from "@/lib/rails";
 import { findLook, keep, put, putLook, reload, useStore } from "@/lib/store";
@@ -33,18 +34,18 @@ interface Row {
 
 /** Top to bottom, the way they're worn. */
 const ROWS: Row[] = [
-  { place: "hat", label: "hat", none: "No hat", kind: "low", fit: 1, height: "flex-[7.5] md:h-28" },
-  { place: "outerwear", label: "layer", extra: true, kind: "row", fit: 1.1, height: "flex-[14] md:h-52" },
-  { place: "top", label: "top", kind: "row", fit: 1.12, height: "flex-[16] md:h-60" },
-  { place: "bottom", label: "bottom", kind: "row", fit: 0.99, height: "flex-[16] md:h-60" },
-  { place: "shoes", label: "shoes", none: "No shoes", kind: "low", fit: 1, height: "flex-[8] md:h-32" },
-  { place: "accessory", label: "accessory", extra: true, kind: "low", fit: 1, height: "flex-[8] md:h-28" },
+  { place: "hat", get label() { return t("hat"); }, get none() { return t("No hat"); }, kind: "low", fit: 1, height: "flex-[7.5] md:h-28" },
+  { place: "outerwear", get label() { return t("layer"); }, extra: true, kind: "row", fit: 1.1, height: "flex-[14] md:h-52" },
+  { place: "top", get label() { return t("top"); }, kind: "row", fit: 1.12, height: "flex-[16] md:h-60" },
+  { place: "bottom", get label() { return t("bottom"); }, kind: "row", fit: 0.99, height: "flex-[16] md:h-60" },
+  { place: "shoes", get label() { return t("shoes"); }, get none() { return t("No shoes"); }, kind: "low", fit: 1, height: "flex-[8] md:h-32" },
+  { place: "accessory", get label() { return t("accessory"); }, extra: true, kind: "low", fit: 1, height: "flex-[8] md:h-28" },
 ];
 
 const placeOf = (item: Item): Place | null => (item.category === "pajamas" ? null : isHat(item) ? "hat" : item.category);
 
 const VERDICTS: Record<LookReview["verdict"], string> = {
-  great: "These go great together", good: "This works", mixed: "This is an unusual mix", unfinished: "Not finished yet",
+  get great() { return t("These go great together"); }, get good() { return t("This works"); }, get mixed() { return t("This is an unusual mix"); }, get unfinished() { return t("Not finished yet"); },
 };
 
 type Choice = Partial<Record<Place, number>>;
@@ -88,9 +89,9 @@ export function Mixer() {
       <>
         <Title look={null} />
         <div className="stage rounded-[1.75rem] px-6 py-16 text-center short:py-10 text-[#260d13]" style={cloth("pink")}>
-          <h2 className="text-3xl font-medium">Add some clothes first</h2>
-          <p className="mx-auto mt-2 mb-6 max-w-sm">You need at least a top and a bottom, or a dress. Then you can swipe through your clothes and make your own outfits.</p>
-          <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>Add clothes</Link>
+          <h2 className="text-3xl font-medium">{t("Add some clothes first")}</h2>
+          <p className="mx-auto mt-2 mb-6 max-w-sm">{t("You need at least a top and a bottom, or a dress. Then you can swipe through your clothes and make your own outfits.")}</p>
+          <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>{t("Add clothes")}</Link>
         </div>
       </>
     );
@@ -104,9 +105,9 @@ function Title({ look }: { look: Outfit | null }) {
     // On one line on a phone, which needs the room for the clothes.
     <div className="mb-3 -mt-2 flex items-center gap-1 md:mb-6 md:block">
       <button type="button" onClick={() => startTransition(() => { addTransitionType("back"); if (window.history.length > 1) router.back(); else router.push("/"); })} className="-ml-3 inline-flex size-11 items-center justify-center gap-2 rounded-full font-semibold text-accent hover:text-ink md:mb-1 md:-ml-2 md:w-auto md:gap-1 md:px-0 md:pr-3">
-        <ChevronLeft className="size-6 md:size-5" aria-hidden /> <span className="max-md:sr-only">Back</span>
+        <ChevronLeft className="size-6 md:size-5" aria-hidden /> <span className="max-md:sr-only">{t("Back")}</span>
       </button>
-      <h1 className="text-[2rem] leading-[1.05] font-medium md:text-6xl">{look ? "Edit outfit" : "Mix and match"}</h1>
+      <h1 className="text-[2rem] leading-[1.05] font-medium md:text-6xl">{look ? t("Edit outfit") : t("Mix and match")}</h1>
     </div>
   );
 }
@@ -193,7 +194,7 @@ function Board({ items, look, start, day }: BoardProps) {
         putLook(changed);
         void reload("plan");
         void reload("trips");
-        notify("Outfit updated");
+        notify(t("Outfit updated"));
         startTransition(() => {
           addTransitionType("back");
           router.back();
@@ -208,7 +209,7 @@ function Board({ items, look, start, day }: BoardProps) {
         } else {
           keep("closet.view", "looks");
         }
-        notify(day ? `Planned for ${onDay(day)}` : "Outfit saved");
+        notify(day ? t("Planned for {day}", { day: onDay(day) }) : t("Outfit saved"));
         startTransition(() => {
           addTransitionType("forward");
           router.push(day ? "/plan" : "/closet");
@@ -272,19 +273,19 @@ function Board({ items, look, start, day }: BoardProps) {
             )}
           </div>
           <label className="mt-4 block">
-            <span className="sr-only">Outfit name</span>
-            <input value={name} maxLength={120} placeholder={`Name it, or keep ${look?.name ?? review?.name ?? "My outfit"}`} onChange={(e) => setName(e.target.value)} className={inputClass} />
+            <span className="sr-only">{t("Outfit name")}</span>
+            <input value={name} maxLength={120} placeholder={t("Name it, or keep {name}", { name: look?.name ?? review?.name ?? t("My outfit") })} onChange={(e) => setName(e.target.value)} className={inputClass} />
           </label>
-          {washing > 0 && <p className="mt-3 text-sm text-muted">{washing === 1 ? "1 item is in the wash, so it isn't shown." : `${washing} items are in the wash, so they aren't shown.`}</p>}
-          {misfits > 0 && <p className="mt-3 text-sm text-muted">{misfits === 1 ? "1 item doesn't fit right now, so it isn't shown." : `${misfits} items don't fit right now, so they aren't shown.`}</p>}
+          {washing > 0 && <p className="mt-3 text-sm text-muted">{washing === 1 ? t("1 item is in the wash, so it isn't shown.") : t("{washing} items are in the wash, so they aren't shown.", { washing })}</p>}
+          {misfits > 0 && <p className="mt-3 text-sm text-muted">{misfits === 1 ? t("1 item doesn't fit right now, so it isn't shown.") : t("{misfits} items don't fit right now, so they aren't shown.", { misfits })}</p>}
         </div>
         <div className="sticky bottom-(--bar-top) z-10 -mx-5 flex flex-wrap gap-x-2 bg-canvas px-5 pb-5 max-md:-mb-5 sm:mx-0 sm:px-0 md:mt-4 md:pb-4 lg:static lg:m-0 lg:p-0">
           {/* Why it works, and the name, are further down. */}
           <button type="button" tabIndex={-1} aria-hidden onClick={() => advice.current?.scrollIntoView({ behavior: "smooth", block: "center" })} className="flex min-h-11 w-full items-center justify-center gap-1.5 font-semibold lg:hidden">
             {review && <><span key={review.verdict} className="appear">{VERDICTS[review.verdict]}</span><ChevronDown className="size-4 text-muted" /></>}
           </button>
-          <Button className="flex-1" busy={busy === "shuffle"} disabled={busy !== null} icon={<Dices className="size-5" aria-hidden />} onClick={() => void shuffle(worn.filter((item) => locked.has(placeOf(item) ?? "top")).map((item) => item.id), worn.map((item) => item.id))}>Shuffle</Button>
-          <Button variant="primary" className="flex-1" busy={busy === "save"} disabled={busy !== null || worn.length < 1 || review?.verdict === "unfinished"} onClick={() => void save()}>{look ? "Save changes" : "Save outfit"}</Button>
+          <Button className="flex-1" busy={busy === "shuffle"} disabled={busy !== null} icon={<Dices className="size-5" aria-hidden />} onClick={() => void shuffle(worn.filter((item) => locked.has(placeOf(item) ?? "top")).map((item) => item.id), worn.map((item) => item.id))}>{t("Shuffle")}</Button>
+          <Button variant="primary" className="flex-1" busy={busy === "save"} disabled={busy !== null || worn.length < 1 || review?.verdict === "unfinished"} onClick={() => void save()}>{look ? t("Save changes") : t("Save outfit")}</Button>
         </div>
       </div>
     </>
@@ -327,18 +328,18 @@ function Rail({ row: { label, none, kind, fit, height }, items, current, locked,
         className="h-full"
       />
       <div className="absolute top-1/2 left-2 z-20 flex -translate-y-1/2 flex-col gap-1">
-        <button type="button" aria-label={locked ? `Let the ${label} change` : `Keep this ${label}`} title={locked ? "Stays when you shuffle" : "Keep this when you shuffle"} aria-pressed={locked} onClick={onLock} className={`${TOOL} ${locked ? "bg-[#5c1226] text-white" : "bg-white/70 hover:bg-white"}`}>
+        <button type="button" aria-label={locked ? t("Let the {label} change", { label }) : t("Keep this {label}", { label })} title={locked ? t("Stays when you shuffle") : t("Keep this when you shuffle")} aria-pressed={locked} onClick={onLock} className={`${TOOL} ${locked ? "bg-[#5c1226] text-white" : "bg-white/70 hover:bg-white"}`}>
           {locked ? <Lock className="size-4.5" aria-hidden /> : <LockOpen className="size-4.5" aria-hidden />}
         </button>
       </div>
       <div className="absolute top-1/2 right-2 z-20 flex -translate-y-1/2 items-center gap-1">
         {!locked && places.length > 1 && (
           <span className="hidden gap-1 pointer-fine:flex">
-            <button type="button" aria-label={`Previous ${label}`} disabled={index === 0} onClick={() => rail.current?.go(index - 1)} className={`${TOOL} bg-white/70 hover:bg-white disabled:opacity-30`}><ChevronLeft className="size-5" aria-hidden /></button>
-            <button type="button" aria-label={`Next ${label}`} disabled={index === places.length - 1} onClick={() => rail.current?.go(index + 1)} className={`${TOOL} bg-white/70 hover:bg-white disabled:opacity-30`}><ChevronRight className="size-5" aria-hidden /></button>
+            <button type="button" aria-label={t("Previous {label}", { label })} disabled={index === 0} onClick={() => rail.current?.go(index - 1)} className={`${TOOL} bg-white/70 hover:bg-white disabled:opacity-30`}><ChevronLeft className="size-5" aria-hidden /></button>
+            <button type="button" aria-label={t("Next {label}", { label })} disabled={index === places.length - 1} onClick={() => rail.current?.go(index + 1)} className={`${TOOL} bg-white/70 hover:bg-white disabled:opacity-30`}><ChevronRight className="size-5" aria-hidden /></button>
           </span>
         )}
-        {onRemove && <button type="button" aria-label={`Leave out the ${label}`} onClick={onRemove} className={`${TOOL} bg-white/70 hover:bg-white`}><X className="size-4.5" aria-hidden /></button>}
+        {onRemove && <button type="button" aria-label={t("Leave out the {label}", { label })} onClick={onRemove} className={`${TOOL} bg-white/70 hover:bg-white`}><X className="size-4.5" aria-hidden /></button>}
       </div>
       <span className="sr-only" role="status">{current ? fullName(current) : (none ?? "")}</span>
     </div>

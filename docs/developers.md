@@ -34,6 +34,32 @@ Write the way you'd explain it to a friend. This goes for the app, the installer
 - Skip clever headlines, slogans, metaphors and jokes. The line under the logo is the only slogan.
 - In an error, say what went wrong and how to fix it. Don't blame anyone.
 
+## Languages
+
+People choose a language under **You > Language**, each for their own closet. Until they do, Hemline follows their device.
+
+The English text in the code is also the key to its translation, so there's nothing to look up. Put every text people see through `t()`, or `plural()` when it has a count:
+
+```tsx
+t("Last worn {when}", { when })
+plural(count, "{n} item", "{n} items")
+```
+
+- Always translate a whole sentence. Pieces that are put together don't work in most languages.
+- When one English word needs two translations, add a hint after a line: `t("Worn|days in the past")`. English leaves the hint out.
+- The names of clothes and colors are saved in English, because the outfit rules go by them. Use `garment()` and `colorWord()` from `lib/words.ts` to show them, and `words.py` in the backend.
+- Release notes, the installers and the Windows and Mac menus are only in English.
+
+`npm run languages` in `frontend` finds texts without a translation, and `tests/test_language.py` does the same for the backend.
+
+To add a language, for example French:
+
+1. Copy `frontend/src/lib/languages/es.json` and `backend/app/languages/es.json` to `fr.json` in the same folders, and translate the right side of each line. `names` has the clothes and colors, with their gender, and has to be the same in both files.
+2. Add it to `FILES` and `LANGUAGES` in `frontend/src/lib/i18n.ts`, and to `IN_ENGLISH` in `backend/app/language.py`.
+3. Run both checks, and look at every screen on a small phone. Many languages are longer than English.
+
+In Spanish, Hemline says "tú" and uses words people know across Latin America and the US: outfit, prenda or ropa, clóset, alisar, computadora, probador, tenis, suéter, chaqueta. The rules above for short, everyday sentences count in every language.
+
 ## Publish a new version
 
 1. Add the new version with its changes at the top of `frontend/src/lib/releases.json`. People see these lines in the app before they update.

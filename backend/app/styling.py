@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from .language import t
 from .ai.lookbook import Pick, learn
 from .ai.router import AiResult, AiRouter, AiTask, AiUnavailableError, T
 from .ai.rules import Look, Stylist, Taste
@@ -83,11 +84,11 @@ def missing(items: Sequence[ClothingItem], everything: Sequence[ClothingItem]) -
         return None
     if can_build_outfit([item for item in everything if not item.in_wash]):
         if any(item.leaving for item in everything):
-            return "Too many of your clothes are left out, because they're in your clear-out or because of how they fit. You can change that under You."
-        return "Too many of your clothes are left out because of how they fit. You can change that under You > My measurements."
+            return t("Too many of your clothes are left out, because they're in your clear-out or because of how they fit. You can change that under You.")
+        return t("Too many of your clothes are left out because of how they fit. You can change that under You > My measurements.")
     if any(item.in_wash for item in everything):
-        return "Too many of your clothes are in the wash. Mark some as clean to get outfits."
-    return "Add at least one top and one bottom, or a dress, to get outfits."
+        return t("Too many of your clothes are in the wash. Mark some as clean to get outfits.")
+    return t("Add at least one top and one bottom, or a dress, to get outfits.")
 
 
 def _entry(look: Look) -> dict[str, Any]:
@@ -100,7 +101,7 @@ async def _ask(ai: AiRouter, settings: Settings, task: AiTask[T]) -> tuple[AiRes
         return await ai.run(settings, task), None
     except AiUnavailableError as exc:
         log.info("The built-in stylist answers instead: %s", exc)
-        return None, f"These are from the built-in stylist. {exc}" if ai.is_set_up(settings) else None
+        return None, t("These are from the built-in stylist. {exc}", exc=exc) if ai.is_set_up(settings) else None
 
 
 async def choose(

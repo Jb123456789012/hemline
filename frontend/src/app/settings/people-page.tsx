@@ -6,6 +6,7 @@ import { useToast } from "@/components/toast";
 import { Badge, Button, Field, IconButton, inputClass } from "@/components/ui";
 import { AddPerson, openWardrobe, PersonDot, useWardrobe } from "@/components/wardrobe-gate";
 import { api } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import type { Person } from "@/lib/types";
 import { Section } from "./section";
 
@@ -34,7 +35,7 @@ export function PeoplePage() {
   }
 
   return (
-    <Section title="People and password" intro="Each person has their own closet, photos, outfits and plans. Everyone shares the same city, AI helper and try-on settings.">
+    <Section title={t("People and password")} intro={t("Each person has their own closet, photos, outfits and plans. Everyone shares the same city, AI helper and try-on settings.")}>
       <ul className="divide-y divide-line">
         {session.people.map((person) => {
           const current = person.id === session.person?.id;
@@ -45,14 +46,14 @@ export function PeoplePage() {
                   className="flex w-full flex-wrap gap-2"
                   onSubmit={(event) => {
                     event.preventDefault();
-                    void run(() => api.updatePerson(person.id, { name: editing.name }), "Name changed");
+                    void run(() => api.updatePerson(person.id, { name: editing.name }), t("Name changed"));
                   }}
                 >
-                  <input autoFocus aria-label="Name" maxLength={40} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className={`${inputClass} min-w-0 flex-1 basis-40`} />
-                  <Button type="submit" variant="primary" busy={busy} disabled={!editing.name.trim()} icon={<Check className="size-4" aria-hidden />}>Save</Button>
+                  <input autoFocus aria-label={t("Name")} maxLength={40} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className={`${inputClass} min-w-0 flex-1 basis-40`} />
+                  <Button type="submit" variant="primary" busy={busy} disabled={!editing.name.trim()} icon={<Check className="size-4" aria-hidden />}>{t("Save")}</Button>
                   {!current && (
                     <Button variant="quiet" className="-ml-3 text-bad" disabled={busy} icon={<Trash2 className="size-4" aria-hidden />} onClick={() => { setEditing(null); setRemoving(person.id); }}>
-                      Remove {person.name}
+                      {t("Remove {name}", { name: person.name })}
                     </Button>
                   )}
                 </form>
@@ -62,13 +63,13 @@ export function PeoplePage() {
                   <span className="min-w-0 flex-1 truncate font-medium">{person.name}</span>
                   {removing === person.id ? (
                     <>
-                      <Button variant="danger" busy={busy} onClick={() => void run(() => api.removePerson(person.id), `${person.name} removed`)}>Remove</Button>
-                      <Button onClick={() => setRemoving(null)}>Keep</Button>
+                      <Button variant="danger" busy={busy} onClick={() => void run(() => api.removePerson(person.id), t("{name} removed", { name: person.name }))}>{t("Remove")}</Button>
+                      <Button onClick={() => setRemoving(null)}>{t("Keep")}</Button>
                     </>
                   ) : (
                     <>
-                      {current ? <Badge tone="good">Open now</Badge> : <Button disabled={busy} onClick={() => void openWardrobe(person).catch(fail)}>Open</Button>}
-                      <IconButton label={current ? `Rename ${person.name}` : `Rename or remove ${person.name}`} onClick={() => setEditing(person)}><Pencil className="size-4" aria-hidden /></IconButton>
+                      {current ? <Badge tone="good">{t("Open now")}</Badge> : <Button disabled={busy} onClick={() => void openWardrobe(person).catch(fail)}>{t("Open")}</Button>}
+                      <IconButton label={current ? t("Rename {name}", { name: person.name }) : t("Rename or remove {name}", { name: person.name })} onClick={() => setEditing(person)}><Pencil className="size-4" aria-hidden /></IconButton>
                     </>
                   )}
                 </>
@@ -77,7 +78,7 @@ export function PeoplePage() {
           );
         })}
       </ul>
-      <AddPerson className="-ml-5" onAdded={(person) => void run(async () => undefined, `${person.name} added`)} />
+      <AddPerson className="-ml-5" onAdded={(person) => void run(async () => undefined, t("{name} added", { name: person.name }))} />
       <PasswordSettings />
     </Section>
   );
@@ -98,7 +99,7 @@ function PasswordSettings() {
     setBusy(true);
     try {
       setSession(await api.changePassword(current, password));
-      notify(password === null ? "Password removed" : locked ? "Password changed. You'll need it on your other devices too." : "Password set");
+      notify(password === null ? t("Password removed") : locked ? t("Password changed. You'll need it on your other devices too.") : t("Password set"));
       setOpen(false);
       setCurrent("");
       setNext("");
@@ -111,11 +112,11 @@ function PasswordSettings() {
 
   return (
     <div className="mt-7">
-      <h2 className="text-2xl font-medium">Shared password</h2>
+      <h2 className="text-2xl font-medium">{t("Shared password")}</h2>
       <p className="mt-1 max-w-prose text-sm text-muted">
         {locked
-          ? "You enter it once on each device. Anyone who has it can open everyone's closet."
-          : "There's no password, so anyone on your network can open Hemline."}
+          ? t("You enter it once on each device. Anyone who has it can open everyone's closet.")
+          : t("There's no password, so anyone on your network can open Hemline.")}
       </p>
       {open ? (
         <form
@@ -126,23 +127,23 @@ function PasswordSettings() {
           }}
         >
           {locked && (
-            <Field label="Current password">
+            <Field label={t("Current password")}>
               <input type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} className={inputClass} />
             </Field>
           )}
-          <Field label={locked ? "New password" : "Password"} hint="Use at least 4 characters, and not a password you use somewhere else.">
+          <Field label={locked ? t("New password") : t("Password")} hint={t("Use at least 4 characters, and not a password you use somewhere else.")}>
             <input type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} className={inputClass} />
           </Field>
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" busy={busy} disabled={next.length < 4 || (locked && !current)}>Save</Button>
-            {locked && <Button variant="danger" disabled={busy || !current} onClick={() => void change(null)}>Remove password</Button>}
-            <Button variant="quiet" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button type="submit" variant="primary" busy={busy} disabled={next.length < 4 || (locked && !current)}>{t("Save")}</Button>
+            {locked && <Button variant="danger" disabled={busy || !current} onClick={() => void change(null)}>{t("Remove password")}</Button>}
+            <Button variant="quiet" onClick={() => setOpen(false)}>{t("Cancel")}</Button>
           </div>
         </form>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button onClick={() => setOpen(true)}>{locked ? "Change password" : "Set a password"}</Button>
-          {locked && <Button variant="quiet" onClick={() => void api.signOut().then(() => window.location.assign("/")).catch(fail)}>Sign out on this device</Button>}
+          <Button onClick={() => setOpen(true)}>{locked ? t("Change password") : t("Set a password")}</Button>
+          {locked && <Button variant="quiet" onClick={() => void api.signOut().then(() => window.location.assign("/")).catch(fail)}>{t("Sign out on this device")}</Button>}
         </div>
       )}
     </div>

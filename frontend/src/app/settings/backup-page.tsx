@@ -4,6 +4,7 @@ import { Download, FileUp } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Button, buttonClass, Notice, Sheet } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
+import { rich, t } from "@/lib/i18n";
 import { Section } from "./section";
 
 export function BackupPage() {
@@ -33,26 +34,26 @@ export function BackupPage() {
   }
 
   return (
-    <Section title="Backup" intro="Save everyone's clothes, photos, outfits, plans and trips in one file. Keep it on another drive, or use it to move to a new computer.">
+    <Section title={t("Backup")} intro={t("Save everyone's clothes, photos, outfits, plans and trips in one file. Keep it on another drive, or use it to move to a new computer.")}>
       <div className="space-y-9">
         <div>
-          <a href="/api/backup" download className={buttonClass("primary", "w-full sm:w-auto")}><Download className="size-5" aria-hidden /> Download a backup</a>
-          <p className="mt-3 max-w-prose text-sm text-muted">The file has personal photos in it, so keep it somewhere private. It doesn&apos;t include AI keys or the shared password.</p>
+          <a href="/api/backup" download className={buttonClass("primary", "w-full sm:w-auto")}><Download className="size-5" aria-hidden /> {t("Download a backup")}</a>
+          <p className="mt-3 max-w-prose text-sm text-muted">{t("The file has personal photos in it, so keep it somewhere private. It doesn't include AI keys or the shared password.")}</p>
         </div>
         <div>
-          <h2 className="text-2xl font-medium">Restore a backup</h2>
-          <p className="mt-2 mb-4 max-w-prose text-muted">This replaces everything in Hemline with what&apos;s in the file.</p>
+          <h2 className="text-2xl font-medium">{t("Restore a backup")}</h2>
+          <p className="mt-2 mb-4 max-w-prose text-muted">{t("This replaces everything in Hemline with what's in the file.")}</p>
           <input ref={input} type="file" accept=".zip,application/zip" hidden onChange={choose} />
-          <Button icon={<FileUp className="size-5" aria-hidden />} onClick={() => input.current?.click()}>Choose a backup</Button>
+          <Button icon={<FileUp className="size-5" aria-hidden />} onClick={() => input.current?.click()}>{t("Choose a backup")}</Button>
         </div>
       </div>
       {file && (
-        <Sheet title="Replace everything?" onClose={() => !busy && setFile(null)}>
-          <p className="break-words">This replaces every person, item and outfit with what&apos;s in <span className="font-semibold">{file.name}</span>. You&apos;ll lose anything you added after that backup.</p>
+        <Sheet title={t("Replace everything?")} onClose={() => !busy && setFile(null)}>
+          <p className="break-words">{rich("This replaces every person, item and outfit with what's in {file}. You'll lose anything you added after that backup.", { file: <span className="font-semibold">{file.name}</span> })}</p>
           {error && <div role="alert" className="mt-4"><Notice tone="bad">{error}</Notice></div>}
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
-            <Button variant="danger" busy={busy} onClick={() => void restore()}>{sent === null ? "Replace everything" : sent < 1 ? `Copying, ${Math.floor(sent * 100)}%` : "Restoring. Keep this page open"}</Button>
-            <Button variant="quiet" disabled={busy} onClick={() => setFile(null)}>Cancel</Button>
+            <Button variant="danger" busy={busy} onClick={() => void restore()}>{sent === null ? t("Replace everything") : sent < 1 ? t("Copying, {percent}%", { percent: Math.floor(sent * 100) }) : t("Restoring. Keep this page open")}</Button>
+            <Button variant="quiet" disabled={busy} onClick={() => setFile(null)}>{t("Cancel")}</Button>
           </div>
         </Sheet>
       )}

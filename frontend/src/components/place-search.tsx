@@ -3,6 +3,7 @@
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api, errorText } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import type { Place } from "@/lib/types";
 import { Field, inputClass } from "./ui";
 
@@ -29,7 +30,7 @@ export function PlaceSearch({ label, hint, onChoose }: { label: string; hint?: s
         .then((list) => {
           if (!active) return;
           setPlaces(list);
-          if (!list.length) setMessage("No places found. Try the city name on its own.");
+          if (!list.length) setMessage(t("No places found. Try the city name on its own."));
         })
         .catch((error: unknown) => active && setMessage(errorText(error)))
         .finally(() => active && setLooking(false));
@@ -44,7 +45,7 @@ export function PlaceSearch({ label, hint, onChoose }: { label: string; hint?: s
     <div>
       <Field label={label} hint={hint}>
         <span className="relative block">
-          <input type="search" className={inputClass} value={query} placeholder="Start typing a city or ZIP" autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" className={inputClass} value={query} placeholder={t("Start typing a city or ZIP")} autoComplete="off" onChange={(e) => setQuery(e.target.value)} />
           {looking && <LoaderCircle className="absolute top-1/2 right-4 size-4 -translate-y-1/2 animate-spin text-muted" aria-hidden />}
         </span>
       </Field>

@@ -16,6 +16,7 @@ from typing import Any
 
 import httpx
 
+from .language import again, later, t, together
 from . import config, settings_store
 from .comfy_process import WINDOWS, ComfyProcess, Install, find_install, install_at, is_local, remember
 from .comfyui_client import ComfyClient, ComfyError
@@ -37,7 +38,7 @@ class Download:
 
 @dataclass(frozen=True)
 class Model:
-    title: str
+    getting: str  # what is said while it downloads
     folders: tuple[str, ...]  # where ComfyUI looks; the first one is where it is saved
     file: Download
 
@@ -71,7 +72,7 @@ GGUF_PACKAGES = ("gguf>=0.13.0", "sentencepiece", "protobuf")
 _HF = "https://huggingface.co/"
 MODELS = (
     Model(
-        "Image model",
+        later("Downloading the image model"),
         ("unet", "diffusion_models"),
         Download(
             "Qwen-Image-Edit-2509-Q4_K_M.gguf",
@@ -81,7 +82,7 @@ MODELS = (
         ),
     ),
     Model(
-        "Text model",
+        later("Downloading the text model"),
         ("text_encoders", "clip"),
         Download(
             "qwen_2.5_vl_7b_fp8_scaled.safetensors",
@@ -91,7 +92,7 @@ MODELS = (
         ),
     ),
     Model(
-        "Speed-up add-on",
+        later("Downloading the speed-up add-on"),
         ("loras",),
         Download(
             "Qwen-Image-Edit-2509-Lightning-4steps-V1.0-bf16.safetensors",
@@ -102,7 +103,7 @@ MODELS = (
         ),
     ),
     Model(
-        "Image decoder",
+        later("Downloading the image decoder"),
         ("vae",),
         Download(
             "qwen_image_vae.safetensors",
@@ -225,26 +226,24 @@ async def survey(client: httpx.AsyncClient, settings: Settings) -> Survey:
     result.files += [m.file for m in result.missing]
 
     if not local:
-        result.problem = f"ComfyUI at {settings.comfyUiUrl} is on another computer, so it has to be set up there."
+        result.problem = t("ComfyUI at {comfyUiUrl} is on another computer, so it has to be set up there.", comfyUiUrl=settings.comfyUiUrl)
     elif running and install is None:
-        result.problem = "ComfyUI is running, but its folder couldn't be found. Close it and check again."
+        result.problem = t("ComfyUI is running, but its folder couldn't be found. Close it and check again.")
     elif config.MAC:
-        result.problem = "Realistic try-on and smoothing don't work on a Mac yet. The collage preview does."
+        result.problem = t("Realistic try-on and smoothing don't work on a Mac yet. The collage preview does.")
     elif install is None and not WINDOWS:
-        result.problem = "Automatic installation works on Windows only. Install ComfyUI yourself, then check again."
+        result.problem = t("Automatic installation works on Windows only. Install ComfyUI yourself, then check again.")
     elif result.gpu is None:
-        result.problem = "This needs an NVIDIA graphics card, and none was found. The collage preview works without one."
+        result.problem = t("This needs an NVIDIA graphics card, and none was found. The collage preview works without one.")
     elif result.gpu.vram_gb < MIN_VRAM_GB - 0.5:
         result.problem = (
-            f"This needs a graphics card with at least {MIN_VRAM_GB} GB of memory. "
-            f"The {result.gpu.name} has {result.gpu.vram_gb:g} GB."
+            t("This needs a graphics card with at least {MIN_VRAM_GB} GB of memory. The {name} has {vram_gb} GB.", MIN_VRAM_GB=MIN_VRAM_GB, name=result.gpu.name, vram_gb=f"{result.gpu.vram_gb:g}")
         )
     else:
         free = shutil.disk_usage(install.base if install else config.ROOT_DIR).free
         if free < result.disk_bytes + 2 * GB:
             result.problem = (
-                f"There isn't enough disk space. This needs {(result.disk_bytes + 2 * GB) / 1e9:.0f} GB, "
-                f"and {free / 1e9:.0f} GB is free."
+                t("There isn't enough disk space. This needs {needed} GB, and {free} GB is free.", needed=f"{(result.disk_bytes + 2 * GB) / 1000000000.0:.0f}", free=f"{free / 1000000000.0:.0f}")
             )
     return result
 
@@ -276,11 +275,11 @@ def download(file: Download, target: Path, progress: Callable[[int], None], stop
             break
         except (httpx.HTTPError, OSError) as exc:
             if isinstance(exc, OSError) and shutil.disk_usage(part.parent).free < 50 * 1024 * 1024:
-                raise ComfyError("The disk is full. Free some space, then continue the setup.") from exc
+                raise ComfyError(t("The disk is full. Free some space, then continue the setup.")) from exc
             # Only give up after several failures in a row without any new data.
             failures = 0 if part.exists() and part.stat().st_size > done else failures + 1
             if failures >= 5:
-                raise ComfyError(f"{file.name} couldn't be downloaded. Check your connection, then continue the setup.") from exc
+                raise ComfyError(t("{name} couldn't be downloaded. Check your connection, then continue the setup.", name=file.name)) from exc
             log.info("Download of %s interrupted: %s", file.name, exc)
             if stop.wait(2 + 3 * failures):
                 raise SetupStopped from exc
@@ -289,7 +288,7 @@ def download(file: Download, target: Path, progress: Callable[[int], None], stop
         _hash_file(part, digest, stop)
         if digest.hexdigest() != file.sha256:
             part.unlink()
-            raise ComfyError(f"{file.name} arrived damaged and was removed. Continue the setup to download it again.")
+            raise ComfyError(t("{name} arrived damaged and was removed. Continue the setup to download it again.", name=file.name))
     part.replace(target)
 
 
@@ -324,13 +323,13 @@ def _run(command: list[str], failure: str, stop: threading.Event) -> None:
                 process.wait()
                 raise SetupStopped
     if process.returncode:
-        raise ComfyError(f"{failure} {config.SETUP_LOG} has the details.")
+        raise ComfyError(together(failure, t("{log} has the details.", log=config.SETUP_LOG)))
 
 
 def unpack_portable(archive: Path, unpacker: Path, stop: threading.Event) -> Install:
     unfinished = config.COMFYUI_DIR / "unpacking"
     shutil.rmtree(unfinished, ignore_errors=True)
-    _run([str(unpacker), "x", str(archive), f"-o{unfinished}", "-y"], "ComfyUI couldn't be unpacked.", stop)
+    _run([str(unpacker), "x", str(archive), f"-o{unfinished}", "-y"], t("ComfyUI couldn't be unpacked."), stop)
     final = config.COMFYUI_DIR / "ComfyUI_windows_portable"
     folder = unfinished / "ComfyUI_windows_portable"
     for attempt in range(10):
@@ -343,7 +342,7 @@ def unpack_portable(archive: Path, unpacker: Path, stop: threading.Event) -> Ins
             time.sleep(2)
     install = install_at(final)
     if install is None:
-        raise ComfyError("The ComfyUI download doesn't have the expected files.")
+        raise ComfyError(t("The ComfyUI download doesn't have the expected files."))
     shutil.rmtree(unfinished, ignore_errors=True)
     archive.unlink(missing_ok=True)
     unpacker.unlink(missing_ok=True)
@@ -359,7 +358,7 @@ def add_gguf_node(install: Install, archive: Path, stop: threading.Event) -> Non
         bundle.extractall(unfinished)
     _run(
         [str(install.python), "-s", "-m", "pip", "install", "--disable-pip-version-check", "--no-cache-dir", *GGUF_PACKAGES],
-        "The GGUF add-on's packages couldn't be installed.",
+        t("The GGUF add-on's packages couldn't be installed."),
         stop,
     )
     shutil.move(next(p for p in unfinished.iterdir() if p.is_dir()), nodes / "ComfyUI-GGUF")
@@ -377,6 +376,7 @@ class ComfySetup:
         self._task: asyncio.Task[None] | None = None
         self._stop = threading.Event()
         self._message = ""
+        self._paused = False
         self._error: str | None = None
         self._finished: dict[str, int] = {}  # bytes received for each file
         self._total = 0
@@ -389,8 +389,9 @@ class ComfySetup:
     async def public(self) -> dict[str, Any]:
         job = {
             "running": self.running,
-            "message": self._message,
-            "error": self._error,
+            "message": again(self._message),
+            "paused": self._paused,
+            "error": again(self._error),
             "doneBytes": sum(self._finished.values()),
             "totalBytes": self._total,
         }
@@ -408,7 +409,7 @@ class ComfySetup:
             "diskBytes": found.disk_bytes if found.files else 0,
             "location": str(found.install.main.parent) if found.install else "",
             "device": f"{found.gpu.name}, {found.gpu.vram_gb:g} GB" if found.gpu else "",
-            "problem": found.problem,
+            "problem": again(found.problem),
         }
 
     async def start(self) -> None:
@@ -420,7 +421,7 @@ class ComfySetup:
         if self.running:  # pressed on two devices at once
             return
         self._stop = threading.Event()
-        self._error, self._message = None, "Getting ready"
+        self._error, self._message, self._paused = None, t("Getting ready"), False
         self._finished, self._total = {}, found.download_bytes
         self._task = asyncio.create_task(self._work(found, self._stop))
 
@@ -433,16 +434,16 @@ class ComfySetup:
     async def _work(self, found: Survey, stop: threading.Event) -> None:
         try:
             await self._install(found, stop)
-            self._message = "Ready"
+            self._message = t("Ready")
             if self.on_ready:
                 await self.on_ready()
         except SetupStopped:
-            self._message = "Paused"
+            self._message, self._paused = t("Paused"), True
         except ComfyError as exc:
             self._error = str(exc)
         except Exception:
             log.exception("ComfyUI setup failed")
-            self._error = "The setup stopped unexpectedly. The server window has the details."
+            self._error = t("The setup stopped unexpectedly. The server window has the details.")
 
     async def _get(self, file: Download, target: Path, message: str, stop: threading.Event) -> Path:
         self._message = message
@@ -450,7 +451,7 @@ class ComfySetup:
         def progress(received: int) -> None:
             self._finished[file.name] = min(received, file.size)
             if received >= file.size and file.size > 100_000_000:
-                self._message = f"Checking {message.removeprefix('Downloading ')}"
+                self._message = t("Checking the download")
 
         if not (file.sha256 and target.is_file() and target.stat().st_size == file.size):
             await asyncio.to_thread(download, file, target, progress, stop)
@@ -463,34 +464,33 @@ class ComfySetup:
         config.SETUP_LOG.write_bytes(b"")
         if install is None:
             unpacker, archive = found.files[0], found.files[1]
-            tool = await self._get(unpacker, config.COMFYUI_DIR / unpacker.name, "Downloading ComfyUI", stop)
-            bundle = await self._get(archive, config.COMFYUI_DIR / archive.name, "Downloading ComfyUI", stop)
-            self._message = "Unpacking ComfyUI"
+            tool = await self._get(unpacker, config.COMFYUI_DIR / unpacker.name, t("Downloading ComfyUI"), stop)
+            bundle = await self._get(archive, config.COMFYUI_DIR / archive.name, t("Downloading ComfyUI"), stop)
+            self._message = t("Unpacking ComfyUI")
             install = await asyncio.to_thread(unpack_portable, bundle, tool, stop)
         remember(install)
         if found.needs_node:
-            bundle = await self._get(GGUF_NODE, config.COMFYUI_DIR / GGUF_NODE.name, "Downloading the GGUF add-on", stop)
-            self._message = "Installing the GGUF add-on"
+            bundle = await self._get(GGUF_NODE, config.COMFYUI_DIR / GGUF_NODE.name, t("Downloading the GGUF add-on"), stop)
+            self._message = t("Installing the GGUF add-on")
             await asyncio.to_thread(add_gguf_node, install, bundle, stop)
             added_node = True
         for model in found.missing:
             target = install.base / "models" / model.folders[0] / model.file.name
-            await self._get(model.file, target, f"Downloading the {model.title.lower()}", stop)
+            await self._get(model.file, target, t(model.getting), stop)
 
         settings = settings_store.load()
         if settings.vtonMode == "mock":  # any other choice, or an uploaded workflow, is the person's own
             settings_store.save({"vtonMode": "custom_workflow"})
-        self._message = "Starting ComfyUI"
+        self._message = t("Starting ComfyUI")
         if found.running and (added_node or not found.node_loaded):
             if not self._process.started_here:
                 raise ComfyError(
-                    "Everything is installed. Close the ComfyUI window once so it can load the new add-on. "
-                    "From then on, this app starts ComfyUI by itself."
+                    t("Everything is installed. Close the ComfyUI window once so it can load the new add-on. From then on, this app starts ComfyUI by itself.")
                 )
             await asyncio.to_thread(self._process.stop)
         await self._process.ensure(settings)
-        self._message = "Checking that everything works"
+        self._message = t("Checking that everything works")
         check = await survey(self._client, settings)
         if not check.node_loaded or check.missing:
-            what = ", ".join(m.file.name for m in check.missing) or "the GGUF add-on"
-            raise ComfyError(f"ComfyUI started, but it can't load {what}. {config.COMFYUI_LOG} has the details.")
+            what = ", ".join(m.file.name for m in check.missing) or t("the GGUF add-on")
+            raise ComfyError(t("ComfyUI started, but it can't load {what}. {COMFYUI_LOG} has the details.", what=what, COMFYUI_LOG=config.COMFYUI_LOG))

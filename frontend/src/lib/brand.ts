@@ -1,6 +1,8 @@
+import { later } from "./i18n";
+
 /** What the app is called. The Windows and Mac files and the backend say it too: search the project for it. */
 export const NAME = "Hemline";
-export const LINE = "Scan it. Plan it. Wear it.";
+export const LINE = later("Scan it. Plan it. Wear it.");
 export const ABOUT = "Your closet, a daily stylist and virtual try-on, running on your own computer.";
 /** The page with the downloads for Windows and Mac. */
 export const DOWNLOAD_PAGE = "https://github.com/Jb123456789012/hemline#install-it";

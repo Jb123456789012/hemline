@@ -13,6 +13,7 @@ from pydantic import Field, ValidationError
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from ..language import t
 from .. import backs, condition, config, drafts, imaging, settings_store, shown
 from ..ai.router import AiUnavailableError
 from ..ai.tasks import agreed_label, agreed_print, condition_task, has_screen, label_task, print_task, tag_task, text_task, value_task
@@ -42,7 +43,7 @@ async def _decode(file: UploadFile):  # type: ignore[no-untyped-def]
 
 def _own_draft(draft_id: str, person_id: int) -> None:
     if not drafts.belongs_to(draft_id, person_id):
-        raise HTTPException(404, "This scan has already been saved or discarded.")
+        raise HTTPException(404, t("This scan has already been saved or discarded."))
 
 
 @router.post("/scan", status_code=201)
@@ -76,10 +77,10 @@ async def tag_draft(draft_id: str, ai: Ai, person_id: PersonId) -> DraftOut:
     except AiUnavailableError as exc:
         raise HTTPException(503, str(exc)) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(404, "This scan has already been saved or discarded.") from exc
+        raise HTTPException(404, t("This scan has already been saved or discarded.")) from exc
     draft = drafts.save_tags(draft_id, tags.model_copy(update=checked), result.provider, result.model)
     if draft is None:
-        raise HTTPException(404, "This scan has already been saved or discarded.")
+        raise HTTPException(404, t("This scan has already been saved or discarded."))
     return draft
 
 
@@ -98,10 +99,10 @@ async def add_draft_label(draft_id: str, file: UploadFile, ai: Ai, person_id: Pe
         except AiUnavailableError as exc:
             raise HTTPException(503, str(exc)) from exc
         except FileNotFoundError as exc:
-            raise HTTPException(404, "This scan has already been saved or discarded.") from exc
+            raise HTTPException(404, t("This scan has already been saved or discarded.")) from exc
         draft = drafts.save_label(draft_id, agreed_label(first.data, second.data))
     if draft is None:
-        raise HTTPException(404, "This scan has already been saved or discarded.")
+        raise HTTPException(404, t("This scan has already been saved or discarded."))
     return draft
 
 
@@ -110,7 +111,7 @@ def rotate_draft(draft_id: str, body: RotateRequest, person_id: PersonId) -> Dra
     _own_draft(draft_id, person_id)
     draft = drafts.rotate(draft_id, body.degrees, by_hand=True)
     if draft is None:
-        raise HTTPException(404, "This scan has already been saved or discarded.")
+        raise HTTPException(404, t("This scan has already been saved or discarded."))
     return draft
 
 
@@ -122,7 +123,7 @@ async def add_draft_back(draft_id: str, file: UploadFile, person_id: PersonId) -
     draft = await asyncio.to_thread(drafts.set_back, draft_id, image)
     if draft is None:
         drafts.discard(draft_id)
-        raise HTTPException(404, "This scan has already been saved or discarded.")
+        raise HTTPException(404, t("This scan has already been saved or discarded."))
     return draft
 
 
@@ -143,7 +144,7 @@ def save_draft(
     _own_draft(draft_id, person_id)
     if back:
         if back == draft_id:
-            raise HTTPException(422, "Choose a different photo for the back.")
+            raise HTTPException(422, t("Choose a different photo for the back."))
         _own_draft(back, person_id)
         drafts.set_back(draft_id, None)
         back_image, back_cutout = drafts.promote(back)
@@ -182,7 +183,7 @@ def discard_draft(draft_id: str, person_id: PersonId) -> None:
 def _item(session: Session, item_id: int, person_id: int) -> ClothingItem:
     item = session.get(ClothingItem, item_id)
     if item is None or item.person_id != person_id or item.gone_on:
-        raise HTTPException(404, "That item is no longer in your closet.")
+        raise HTTPException(404, t("That item is no longer in your closet."))
     return item
 
 
@@ -204,7 +205,7 @@ async def estimate_items(body: EstimateRequest, session: Db, ai: Ai, person_id: 
     mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.gone_on == "", ClothingItem.id.in_(body.item_ids))
     items = mine.all()
     if not items:
-        raise HTTPException(404, "Those items are no longer in your closet.")
+        raise HTTPException(404, t("Those items are no longer in your closet."))
     asked = {item.id: _what_it_is(item) for item in items}
     try:
         found = (await ai.run(settings_store.load(), value_task(items, body.currency))).data
@@ -281,7 +282,7 @@ def shown_picture(way: shown.Way, kind: shown.Kind, name: str) -> FileResponse:
     """An item's picture for the closet. It never changes: an item with a new picture has a new name."""
     path = shown.picture(way, kind, name)
     if path is None:
-        raise HTTPException(404, "This picture is missing.")
+        raise HTTPException(404, t("This picture is missing."))
     return FileResponse(path, media_type="image/webp", headers={"Cache-Control": "private, max-age=31536000, immutable"})
 
 
@@ -312,7 +313,7 @@ async def add_basic(file: UploadFile, session: Db, person_id: PersonId, tags: st
     try:
         details = ClothingTags.model_validate_json(tags)
     except ValidationError as exc:
-        raise HTTPException(422, "Those details can't be read.") from exc
+        raise HTTPException(422, t("Those details can't be read.")) from exc
     data = await read_upload(file, 5 * 1024 * 1024)
 
     def store() -> tuple[str, str]:
@@ -327,7 +328,7 @@ async def add_basic(file: UploadFile, session: Db, person_id: PersonId, tags: st
     try:
         image_path, cutout_path = await asyncio.to_thread(store)
     except (UnidentifiedImageError, OSError, ValueError) as exc:
-        raise HTTPException(422, "That picture can't be used.") from exc
+        raise HTTPException(422, t("That picture can't be used.")) from exc
     item = ClothingItem(
         person_id=person_id,
         image_path=image_path,
@@ -401,12 +402,12 @@ def recut_item(
     item = _item(session, item_id, person_id)
     photo = config.STORAGE_DIR / item.image_path
     if item.is_basic:
-        raise HTTPException(409, "This item has no photo yet. Add one first.")
+        raise HTTPException(409, t("This item has no photo yet. Add one first."))
     if not photo.exists():
-        raise HTTPException(409, "The original photo is missing, so the background can't be removed again.")
+        raise HTTPException(409, t("The original photo is missing, so the background can't be removed again."))
     cutout = imaging.make_cutout(imaging.decode_image(photo.read_bytes()), item.rotation)
     if not cutout.ok:
-        raise HTTPException(422, cutout.warning or "The background couldn't be removed again.")
+        raise HTTPException(422, cutout.warning or t("The background couldn't be removed again."))
     previous = item.cutout_path
     item.cutout_path = imaging.store_picture(cutout.image)
     if item.show_flat or not item.flat_path:  # otherwise this person prefers the photo
@@ -448,7 +449,7 @@ def rotate_item(
 def _rotate_back(session: Session, item: ClothingItem, degrees: int) -> ItemOut:
     previous = item.back_cutout_path
     if not previous:
-        raise HTTPException(409, "The photo of the back isn't ready yet. Try again in a moment.")
+        raise HTTPException(409, t("The photo of the back isn't ready yet. Try again in a moment."))
     with Image.open(config.STORAGE_DIR / previous) as image:
         item.back_cutout_path = imaging.store_picture(imaging.turn(image, degrees))
     session.commit()
@@ -461,7 +462,7 @@ def choose_picture(item_id: int, body: PictureRequest, session: Db, person_id: P
     """Show the real photo or the flattened picture."""
     item = _item(session, item_id, person_id)
     if body.show_flat and not item.flat_path:
-        raise HTTPException(409, "This photo hasn't been smoothed out yet.")
+        raise HTTPException(409, t("This photo hasn't been smoothed out yet."))
     item.show_flat = body.show_flat
     session.commit()
     return item_out(item)
@@ -479,7 +480,7 @@ async def start_flatten(
     )
     ids = [row.id for row in rows if can_flatten(row)]
     if not ids:
-        raise HTTPException(409, "Only tops, bottoms, outerwear and single pajama tops or bottoms can be smoothed out.")
+        raise HTTPException(409, t("Only tops, bottoms, outerwear and single pajama tops or bottoms can be smoothed out."))
     try:
         await flatten.add(settings_store.load(), ids, person_id)
     except ComfyError as exc:
@@ -536,7 +537,7 @@ async def read_print(item_id: int, session: Db, ai: Ai, person_id: PersonId) -> 
     except AiUnavailableError as exc:
         raise HTTPException(503, str(exc)) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(409, "This item's picture is missing.") from exc
+        raise HTTPException(409, t("This item's picture is missing.")) from exc
     session.refresh(item)
     _fill_in_print(item, words, found["printAbout"])
     session.commit()
@@ -551,7 +552,7 @@ async def check_condition(item_id: int, session: Db, ai: Ai, person_id: PersonId
     """Have the AI helper look for stains, holes and wear, in the item's own photo or in a close-up of one spot."""
     item = _item(session, item_id, person_id)
     if item.is_basic and file is None:
-        raise HTTPException(409, "This item only has a drawing. Add a photo of it first.")
+        raise HTTPException(409, t("This item only has a drawing. Add a photo of it first."))
     settings, picture = settings_store.load(), item.cutout_path
     cutout = config.STORAGE_DIR / picture
     spot = await asyncio.to_thread(imaging.photo_data_url, await _decode(file), 1600) if file else None
@@ -562,10 +563,10 @@ async def check_condition(item_id: int, session: Db, ai: Ai, person_id: PersonId
     except AiUnavailableError as exc:
         raise HTTPException(503, str(exc)) from exc
     except FileNotFoundError as exc:
-        raise HTTPException(409, "This item's picture is missing.") from exc
+        raise HTTPException(409, t("This item's picture is missing.")) from exc
     session.refresh(item)
     if item.cutout_path != picture and not spot:
-        raise HTTPException(409, "The photo changed during the check. Try again.")
+        raise HTTPException(409, t("The photo changed during the check. Try again."))
     if spot:
         item.flaws = condition.with_spot(item.flaws, found.flaws)
         item.condition = condition.overall(item.condition or found.grade, item.flaws)
@@ -597,11 +598,11 @@ async def listing_photo(item_id: int, session: Db, person_id: PersonId, side: Si
     item = _item(session, item_id, person_id)
     picture = item.back_cutout_path if side == "back" else item.cutout_path
     if not picture:
-        raise HTTPException(404, "This item's picture is missing.")
+        raise HTTPException(404, t("This item's picture is missing."))
     try:
         data = await asyncio.to_thread(imaging.square_jpeg, config.STORAGE_DIR / picture)
     except FileNotFoundError as exc:
-        raise HTTPException(404, "This item's picture is missing.") from exc
+        raise HTTPException(404, t("This item's picture is missing.")) from exc
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
 
 
@@ -669,9 +670,9 @@ def mark_gone(body: GoneRequest, session: Db, person_id: PersonId) -> list[ItemO
     """These have left the house. What each was going to is what happened to it."""
     items = [_item(session, item_id, person_id) for item_id in dict.fromkeys(body.item_ids)]
     if any(not item.leaving for item in items):
-        raise HTTPException(409, "Choose first whether you're selling, donating or recycling it.")
+        raise HTTPException(409, t("Choose first whether you're selling, donating or recycling it."))
     if body.sold_for and (len(items) > 1 or items[0].leaving != "sell"):
-        raise HTTPException(422, "A price goes with one item that was sold.")
+        raise HTTPException(422, t("A price goes with one item that was sold."))
     for item in items:
         item.gone_on, item.sold_for, item.in_wash = today().isoformat(), body.sold_for, False
     session.commit()
@@ -683,7 +684,7 @@ def bring_back(item_id: int, session: Db, person_id: PersonId) -> ItemOut:
     """Put something back in the closet, on the list it was on before."""
     item = session.get(ClothingItem, item_id)
     if item is None or item.person_id != person_id or not item.gone_on:
-        raise HTTPException(404, "That item isn't on this list anymore.")
+        raise HTTPException(404, t("That item isn't on this list anymore."))
     item.gone_on, item.sold_for = "", 0
     session.commit()
     return item_out(item)
@@ -723,7 +724,7 @@ async def add_avatar(
     count = session.query(UserAvatar).filter(UserAvatar.person_id == person_id).count()
     avatar = UserAvatar(
         person_id=person_id,
-        label=label.strip() or f"Photo {count + 1}",
+        label=label.strip() or t("Photo {n}", n=count + 1),
         image_path=f"user_photos/{name}",
         is_default=count == 0,
     )
@@ -735,7 +736,7 @@ async def add_avatar(
 def _avatar(session: Session, avatar_id: int, person_id: int) -> UserAvatar:
     avatar = session.get(UserAvatar, avatar_id)
     if avatar is None or avatar.person_id != person_id:
-        raise HTTPException(404, "That photo has already been removed.")
+        raise HTTPException(404, t("That photo has already been removed."))
     return avatar
 
 

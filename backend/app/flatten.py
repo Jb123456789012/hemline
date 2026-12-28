@@ -18,6 +18,7 @@ import numpy as np
 from PIL import Image
 from sqlalchemy import and_, or_, update
 
+from .language import again, plural, t
 from . import config, gpu, imaging, settings_store
 from .ai import lmstudio
 from .comfy_process import NOT_SET_UP, ComfyProcess
@@ -170,23 +171,23 @@ class FlattenQueue:
         mine = self._current is not None and self._current[0] == person_id
         message = self._message
         if not message and gpu.in_use():
-            message = "Paused while the graphics card is busy"
+            message = t("Paused while the graphics card is busy")
         elif not message and self._current and not mine:
-            message = "Waiting for someone else's photos to finish"
+            message = t("Waiting for someone else's photos to finish")
         return {
             "running": self.running and bool(waiting),
             "itemIds": waiting,
             "currentId": self._current[1] if mine and self._current else None,
             "done": tally.done,
             "total": tally.done + len(waiting),
-            "message": message,
-            "error": tally.error,
+            "message": again(message),
+            "error": again(tally.error),
         }
 
     async def add(self, settings: Settings, item_ids: list[int], person_id: int) -> None:
         """Items someone asked for. They go ahead of the ones that were added automatically."""
         if not await self._process.available(settings):
-            raise ComfyError(NOT_SET_UP)
+            raise ComfyError(t(NOT_SET_UP))
         _set_state(item_ids, "waiting")
         self._enqueue(settings, item_ids, person_id, first=True)
 
@@ -230,7 +231,7 @@ class FlattenQueue:
             comfy = await self._process.ensure(settings, self._report)
             self._message = ""
             if await comfy.missing_nodes(_workflow()):
-                raise ComfyError("ComfyUI is missing an add-on for smoothing out photos. Press Set up ComfyUI in Settings.")
+                raise ComfyError(t("ComfyUI is missing an add-on for smoothing out photos. Press Set up ComfyUI in Settings."))
             while self._queue:
                 await self._next(settings, comfy)
                 if not self._queue and not gpu.in_use():
@@ -240,7 +241,7 @@ class FlattenQueue:
             self._fail(str(exc))
         except Exception:
             log.exception("Flattening failed")
-            self._fail("Smoothing stopped unexpectedly. The server window has the details.")
+            self._fail(t("Smoothing stopped unexpectedly. The server window has the details."))
         finally:
             if self._current:
                 self._current[2].cancel()
@@ -271,10 +272,10 @@ class FlattenQueue:
                 return
         tally.done += 1
         if tally.skipped and not self._waiting(person_id):
-            what = "1 item" if tally.skipped == 1 else f"{tally.skipped} items"
-            tally.error = (
-                f"{what} couldn't be smoothed out without changing how it looks, so your own photo is used. "
-                "For a better result, lay it on the floor with the sleeves or legs spread out and take a new photo."
+            tally.error = plural(
+                tally.skipped,
+                "1 item couldn't be smoothed out without changing how it looks, so your own photo is used. For a better result, lay it on the floor with the sleeves or legs spread out and take a new photo.",
+                "{n} items couldn't be smoothed out without changing how they look, so your own photos are used. For a better result, lay each one on the floor with the sleeves or legs spread out and take a new photo.",
             )
 
     def _fail(self, message: str) -> None:

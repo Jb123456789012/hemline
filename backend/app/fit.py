@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Literal
 
+from .language import later, t
 from .models import ClothingItem, Person
 from .pajamas import PAJAMAS, worn_as
 from .wardrobe import is_one_piece
@@ -243,12 +244,16 @@ def _amount(inches: float, metric: bool) -> str:
 def _reason(item: ClothingItem, part: str, cut: Range, body: Body) -> str:
     unit = "cm" if body.metric else "in"
     low, high = (_amount(edge, body.metric) for edge in cut)
-    span = low if low == high else f"{low} to {high}"
+    span = low if low == high else t("{low} to {high}", low=low, high=high)
     mine = _amount(body.parts[part], body.metric)
     if part == "inseam":
-        return f"The legs are {span} {unit} long. Your inseam is {mine}."
-    noun = {"chest": "chest or bust", "hips": "hips"}.get(part, part)
-    return f"Size {item.size} usually fits a {noun} of {span} {unit}. Yours is {mine}." if part != "hips" else f"Size {item.size} usually fits hips of {span} {unit}. Yours are {mine}."
+        return t("The legs are {span} {unit} long. Your inseam is {mine}.", span=span, unit=unit, mine=mine)
+    says = {
+        "chest": later("Size {size} usually fits a chest or bust of {span} {unit}. Yours is {mine}."),
+        "waist": later("Size {size} usually fits a waist of {span} {unit}. Yours is {mine}."),
+        "hips": later("Size {size} usually fits hips of {span} {unit}. Yours are {mine}."),
+    }[part]
+    return t(says, size=item.size, span=span, unit=unit, mine=mine)
 
 
 def _clothes(item: ClothingItem, body: Body) -> Iterator[tuple[int, str]]:
@@ -268,20 +273,20 @@ def _shoes(item: ClothingItem, body: Body) -> Iterator[tuple[int, str]]:
     for women in body.charts:
         mine, theirs = shoe_length(body.shoe, women), shoe_length(item.size, women)
         if mine is not None and theirs is not None:
-            runs = "smaller" if theirs < mine else "larger"
-            yield _level(mine, (theirs, theirs), _SHOE), f"Size {item.size} is {runs} than your {body.shoe}."
+            says = later("Size {size} is smaller than your {shoe}.") if theirs < mine else later("Size {size} is larger than your {shoe}.")
+            yield _level(mine, (theirs, theirs), _SHOE), t(says, size=item.size, shoe=body.shoe)
 
 
 def fit_of(item: ClothingItem, body: Body) -> Fit:
     if item.fit_says == "yes":
-        return Fit("yes", "You said it fits.")
+        return Fit("yes", t("You said it fits."))
     if item.fit_says == "no":
-        return Fit("no", "You said it doesn't fit right now.")
+        return Fit("no", t("You said it doesn't fit right now."))
     size = item.size.upper()
     if not size.strip() or item.category == "accessory":
         return Fit("unknown")
     if _ANY.search(size):
-        return Fit("yes", "It comes in one size.")
+        return Fit("yes", t("It comes in one size."))
     if item.category != "shoes" and _CHILD.search(size):
         return Fit("unknown")
     # Where a label can be read in several ways, the one that fits best counts.
@@ -289,7 +294,7 @@ def fit_of(item: ClothingItem, body: Body) -> Fit:
     if found is None:
         return Fit("unknown")
     level, why = found
-    return Fit(_LEVELS[level], why if level else "This size should fit you.")
+    return Fit(_LEVELS[level], why if level else t("This size should fit you."))
 
 
 def is_left_out(verdict: Verdict, body: Body) -> bool:

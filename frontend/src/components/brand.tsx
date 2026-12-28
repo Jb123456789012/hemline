@@ -1,4 +1,5 @@
 import { HANGER, LINE, NAME } from "@/lib/brand";
+import { t } from "@/lib/i18n";
 
 /** The hanger, in the color of the text around it. */
 export function Mark({ weight = "medium", className = "" }: { weight?: keyof typeof HANGER; className?: string }) {
@@ -25,7 +26,7 @@ export function Signature({ line = false, className = "" }: { line?: boolean; cl
     <div className={`flex flex-col items-center text-center ${className}`}>
       <Mark className="hanger settle w-20 text-accent" />
       <p className="mt-4 font-brand text-4xl leading-none font-semibold tracking-tight">{NAME}</p>
-      {line && <p className="mt-2.5 text-muted">{LINE}</p>}
+      {line && <p className="mt-2.5 text-muted">{t(LINE)}</p>}
     </div>
   );
 }

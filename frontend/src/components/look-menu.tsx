@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { addTransitionType, startTransition, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
 import { dayName, daysUntil, onDay, shortDate } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { lookPicture, shareFile } from "@/lib/share";
 import { findLook, hideLook, putLook, reload, useStore } from "@/lib/store";
 import type { Outfit } from "@/lib/types";
@@ -16,7 +17,7 @@ import { WeatherIcon } from "./weather-icon";
 
 type Step = "all" | "day" | "name";
 
-const TITLES: Record<Step, string> = { all: "", day: "Which day?", name: "Rename outfit" };
+const TITLES: Record<Step, string> = { all: "", get day() { return t("Which day?"); }, get name() { return t("Rename outfit"); } };
 
 /** Everything else that can be done with a look. */
 export function LookMenu({ outfit, planned, onClose }: { outfit: Outfit; planned?: Planned; onClose: () => void }) {
@@ -39,7 +40,7 @@ export function LookMenu({ outfit, planned, onClose }: { outfit: Outfit; planned
     setSharing(true);
     try {
       const result = await shareFile(await lookPicture(outfit, lookColor(outfit)), outfit.name);
-      if (result === "saved") notify("Saved as a picture");
+      if (result === "saved") notify(t("Saved as a picture"));
       if (result !== "cancelled") onClose();
     } catch (error) {
       fail(error);
@@ -53,8 +54,8 @@ export function LookMenu({ outfit, planned, onClose }: { outfit: Outfit; planned
     try {
       await api.unplanLook(entry.id);
       await reload("plan");
-      notify(`Removed from the plan for ${onDay(entry.day)}`, {
-        label: "Undo",
+      notify(t("Removed from the plan for {day}", { day: onDay(entry.day) }), {
+        label: t("Undo"),
         run: () => void api.planLook(entry.day, outfit.id).then(() => reload("plan")).catch(fail),
       });
     } catch (error) {
@@ -69,8 +70,8 @@ export function LookMenu({ outfit, planned, onClose }: { outfit: Outfit; planned
       back.restore();
       fail(error);
     });
-    notify(own ? "Outfit deleted" : "Got it. You'll see fewer like this", {
-      label: "Undo",
+    notify(own ? t("Outfit deleted") : t("Got it. You'll see fewer like this"), {
+      label: t("Undo"),
       run: () => {
         back.restore();
         void sent
@@ -89,15 +90,15 @@ export function LookMenu({ outfit, planned, onClose }: { outfit: Outfit; planned
       )}
       {step === "all" && (
         <div className="-mx-3 space-y-1 pt-1">
-          <Row icon={CalendarPlus} title={ahead ? "Move to another day" : "Plan for a day"} opens detail="The next two weeks" onClick={() => setStep("day")} />
-          <Row icon={Shirt} title="Edit outfit" opens detail="Swap, add or remove clothes" onClick={change} />
-          <Row icon={Share2} title="Share as a picture" detail="Send it to a friend or save it" busy={sharing} disabled={!outfit.items.length} onClick={() => void share()} />
-          <Row icon={Pencil} title="Rename" opens onClick={() => setStep("name")} />
-          {ahead && <Row icon={CalendarX} title={`Remove from the plan for ${onDay(planned.day)}`} onClick={() => void unplan(planned)} />}
+          <Row icon={CalendarPlus} title={ahead ? t("Move to another day") : t("Plan for a day")} opens detail={t("The next two weeks")} onClick={() => setStep("day")} />
+          <Row icon={Shirt} title={t("Edit outfit")} opens detail={t("Swap, add or remove clothes")} onClick={change} />
+          <Row icon={Share2} title={t("Share as a picture")} detail={t("Send it to a friend or save it")} busy={sharing} disabled={!outfit.items.length} onClick={() => void share()} />
+          <Row icon={Pencil} title={t("Rename")} opens onClick={() => setStep("name")} />
+          {ahead && <Row icon={CalendarX} title={t("Remove from the plan for {day}", { day: onDay(planned.day) })} onClick={() => void unplan(planned)} />}
           {own ? (
-            <Row icon={Trash2} tone="bad" title="Delete this outfit" detail="Your clothes stay in your closet" onClick={reject} />
+            <Row icon={Trash2} tone="bad" title={t("Delete this outfit")} detail={t("Your clothes stay in your closet")} onClick={reject} />
           ) : (
-            <Row icon={ThumbsDown} title="Not for me" detail="See fewer outfits like this" onClick={reject} />
+            <Row icon={ThumbsDown} title={t("Not for me")} detail={t("See fewer outfits like this")} onClick={reject} />
           )}
         </div>
       )}
@@ -119,8 +120,8 @@ function DayList({ outfit, planned, onDone }: { outfit: Outfit; planned?: Planne
       if (planned && planned.day !== day) await api.unplanLook(planned.id);
       await reload("plan");
       onDone();
-      notify(`Planned for ${onDay(day)}`, {
-        label: "Undo",
+      notify(t("Planned for {day}", { day: onDay(day) }), {
+        label: t("Undo"),
         run: () =>
           void api
             .unplanLook(entry.id)
@@ -144,7 +145,7 @@ function DayList({ outfit, planned, onDone }: { outfit: Outfit; planned?: Planne
             <button type="button" disabled={here || busy !== null} aria-busy={busy === day || undefined} onClick={() => void choose(day)} className="flex min-h-14 w-full items-center gap-3 rounded-2xl px-3 py-2 text-left transition hover:bg-tile disabled:opacity-55">
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold">{dayName(day)} <span className="font-normal text-muted">{shortDate(day)}</span></span>
-                <span className="block truncate text-sm text-muted">{here ? "This outfit is planned" : looks.length > 0 ? looks.map((look) => look.outfit.name).join(", ") : trip ? `In ${trip}` : "Nothing planned"}</span>
+                <span className="block truncate text-sm text-muted">{here ? t("This outfit is planned") : looks.length > 0 ? looks.map((look) => look.outfit.name).join(", ") : trip ? t("In {trip}", { trip }) : t("Nothing planned")}</span>
               </span>
               {weather && (
                 <span className="inline-flex items-center gap-1.5 text-sm text-muted tabular-nums"><WeatherIcon name={weather.icon} />{weather.high}°</span>
@@ -177,8 +178,8 @@ function NameForm({ outfit, onDone }: { outfit: Outfit; onDone: () => void }) {
 
   return (
     <form onSubmit={(event) => void submit(event)} className="space-y-4">
-      <Field label="Name"><input autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)} className={inputClass} /></Field>
-      <Button type="submit" variant="primary" className="w-full" busy={busy} disabled={!name.trim()}>Save</Button>
+      <Field label={t("Name")}><input autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)} className={inputClass} /></Field>
+      <Button type="submit" variant="primary" className="w-full" busy={busy} disabled={!name.trim()}>{t("Save")}</Button>
     </form>
   );
 }

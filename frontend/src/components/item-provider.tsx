@@ -5,6 +5,7 @@ import {
   addTransitionType, createContext, startTransition, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode,
 } from "react";
 import { api } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import { prepareCloset } from "@/lib/pictures";
 import { pickLooks, refresh, useStore, warmUp } from "@/lib/store";
 import type { FlattenStatus, Item } from "@/lib/types";
@@ -45,7 +46,7 @@ function useFlatten(): Flatten {
       if (next.running || !asked.current) return;
       asked.current = false;
       if (next.error) fail(new Error(next.error));
-      else if (next.done > 0) notify(next.done === 1 ? "Photo smoothed out" : `${next.done} photos smoothed out`);
+      else if (next.done > 0) notify(next.done === 1 ? t("Photo smoothed out") : t("{done} photos smoothed out", { done: next.done }));
     },
     [notify, fail],
   );

@@ -4,6 +4,7 @@ import { Check, Ellipsis, Heart, Shuffle, UserRound } from "lucide-react";
 import { startTransition, useState, ViewTransition, type CSSProperties } from "react";
 import { api } from "@/lib/api";
 import { isToday, listed, onDay } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { pieces } from "@/lib/looks";
 import { putLook, reload } from "@/lib/store";
 import type { Item, Outfit } from "@/lib/types";
@@ -67,8 +68,8 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
     run(async () => {
       putLook(await (next ? api.wearOutfit(outfit.id) : api.unwearOutfit(outfit.id)));
       void reload("lately");
-      if (next) notify("Marked as worn today", { label: "Undo", run: () => void setWorn(false) });
-      else notify("No longer marked as worn today");
+      if (next) notify(t("Marked as worn today"), { label: t("Undo"), run: () => void setWorn(false) });
+      else notify(t("No longer marked as worn today"));
     });
 
   return (
@@ -77,7 +78,7 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
         {onYou && tryOn.image ? (
           !tryOn.isOpen && (
             <ViewTransition name={`tryon-${outfit.id}`} share={CARRY_PHOTO} default="none">
-              <button type="button" aria-label={`See ${outfit.name} on you, larger`} onClick={tryOn.open} className="appear absolute inset-0 overflow-hidden rounded-[1.75rem] focus-visible:-outline-offset-4">
+              <button type="button" aria-label={t("See {name} on you, larger", { name: outfit.name })} onClick={tryOn.open} className="appear absolute inset-0 overflow-hidden rounded-[1.75rem] focus-visible:-outline-offset-4">
                 <Picture src={tryOn.image} alt="" className="size-full object-cover object-[50%_35%]" />
               </button>
             </ViewTransition>
@@ -86,35 +87,35 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
           <FlatLay outfit={outfit} raised={tryOn.image !== null || tryOn.running} />
         )}
         {planned && !onSwap && (
-          <p className="absolute top-3 left-3 inline-flex min-h-9 items-center rounded-full bg-white/85 px-3.5 text-sm font-semibold text-[#5c1226]">Planned for {onDay(planned.day)}</p>
+          <p className="absolute top-3 left-3 inline-flex min-h-9 items-center rounded-full bg-white/85 px-3.5 text-sm font-semibold text-[#5c1226]">{t("Planned for {day}", { day: onDay(planned.day) })}</p>
         )}
         <div className="absolute top-3 right-3 flex flex-row-reverse gap-2">
           <button
             type="button"
-            aria-label={outfit.isFavorite ? "Remove from saved outfits" : "Save this outfit"}
+            aria-label={outfit.isFavorite ? t("Remove from saved outfits") : t("Save this outfit")}
             aria-pressed={outfit.isFavorite}
             onClick={() => void toggleFavorite()}
             className={CORNER}
           >
             <Heart key={String(outfit.isFavorite)} className={`appear size-5 ${outfit.isFavorite ? "fill-current" : ""}`} aria-hidden />
           </button>
-          <button type="button" aria-label={`More for ${outfit.name}`} aria-haspopup="dialog" onClick={() => startTransition(() => setMenu(true))} className={CORNER}>
+          <button type="button" aria-label={t("More for {name}", { name: outfit.name })} aria-haspopup="dialog" onClick={() => startTransition(() => setMenu(true))} className={CORNER}>
             <Ellipsis className="size-5" aria-hidden />
           </button>
         </div>
         {tryOn.running ? (
           <button type="button" onClick={tryOn.open} className="absolute inset-x-4 bottom-4 rounded-2xl bg-white/90 px-4 py-3 text-left text-sm font-semibold text-[#260d13]">
-            <span className="flex justify-between tabular-nums"><span>Working on your try-on</span><span>{tryOn.percent}%</span></span>
+            <span className="flex justify-between tabular-nums"><span>{t("Working on your try-on")}</span><span>{tryOn.percent}%</span></span>
             <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-[#5c1226]/15">
               <span className="block h-full rounded-full bg-[#5c1226] transition-[width] duration-700" style={{ width: `${Math.max(3, tryOn.percent)}%` }} />
             </span>
           </button>
         ) : tryOn.image && (
           <Segmented
-            label="Show"
+            label={t("Show")}
             value={side}
             onChange={setSide}
-            options={[{ value: "you", label: "On you" }, { value: "clothes", label: "Clothes" }]}
+            options={[{ value: "you", label: t("On you") }, { value: "clothes", label: t("Clothes") }]}
             className="absolute! bottom-4 left-1/2 -translate-x-1/2 shadow-lg"
           />
         )}
@@ -122,7 +123,7 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
       <div className="flex flex-1 flex-col px-1 pt-5">
         <h3 className="text-[1.75rem] leading-[1.1] font-medium">{outfit.name}</h3>
         <p className="mt-1.5 text-sm text-muted">
-          {outfit.items.length > 0 ? listed(outfit.items.map(itemName)) : "Every item in this outfit has been deleted."}
+          {outfit.items.length > 0 ? listed(outfit.items.map(itemName)) : t("Every item in this outfit has been deleted.")}
         </p>
         <p className={`flex-1 leading-relaxed ${outfit.stylistReasoning ? "mt-3 mb-5" : "mb-4"}`}>{outfit.stylistReasoning}</p>
         <div className="flex flex-wrap gap-2">
@@ -133,11 +134,11 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
             icon={<UserRound className="size-4" aria-hidden />}
             onClick={tryOn.open}
           >
-            {tryOn.running ? "See progress" : tryOn.image ? "See try-on" : "Try it on"}
+            {tryOn.running ? t("See progress") : tryOn.image ? t("See try-on") : t("Try it on")}
           </Button>
           {onSwap ? (
             <Button className="flex-1 px-3 whitespace-nowrap" busy={busy} icon={<Shuffle className="size-4" aria-hidden />} onClick={() => void run(onSwap)}>
-              Swap it
+              {t("Swap it")}
             </Button>
           ) : (
             <Button
@@ -145,11 +146,11 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
               busy={busy}
               disabled={!outfit.items.length}
               aria-pressed={worn}
-              title={worn ? "Tap to undo" : undefined}
+              title={worn ? t("Tap to undo") : undefined}
               icon={worn ? <Check className="size-4" aria-hidden /> : undefined}
               onClick={() => void setWorn(!worn)}
             >
-              {worn ? "Worn today" : "Wear today"}
+              {worn ? t("Worn today") : t("Wear today")}
             </Button>
           )}
         </div>

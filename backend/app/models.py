@@ -53,6 +53,8 @@ class Person(Base):
     guided: Mapped[bool] = mapped_column(Boolean, default=False, server_default="1")
     # What the stylist should know, as in TasteIO: {"who": "women", "picks": [{"a": "w01", "b": "s02", "choice": "a"}], "styles": [...], "notes": "..."}
     taste: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, server_default="{}")
+    # What they read the app in, such as "es". Empty for the language of each device.
+    language: Mapped[str] = mapped_column(String(10), default="", server_default="")
     # Their measurements now, in inches, and what to leave out, as in FitIO, with when that last changed under "since".
     fit: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict, server_default="{}")
     created_at: Mapped[datetime] = mapped_column("createdAt", UtcDateTime, default=utcnow)

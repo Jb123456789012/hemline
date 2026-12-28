@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { addDays, dayKey, daysUntil } from "@/lib/format";
+import { rich, t } from "@/lib/i18n";
 import { wornOn } from "@/lib/looks";
 import { put, useStore } from "@/lib/store";
 import type { DiaryDay, Felt } from "@/lib/types";
@@ -18,18 +19,18 @@ const EVENING = 17;
 const UNSAID: Felt = { warmth: "", loved: false, skipped: false };
 
 const WARMTHS: { value: Exclude<Felt["warmth"], "">; label: string; icon: LucideIcon }[] = [
-  { value: "cold", label: "Too cold", icon: Snowflake },
-  { value: "good", label: "Just right", icon: Smile },
-  { value: "warm", label: "Too warm", icon: Flame },
+  { value: "cold", get label() { return t("Too cold"); }, icon: Snowflake },
+  { value: "good", get label() { return t("Just right"); }, icon: Smile },
+  { value: "warm", get label() { return t("Too warm"); }, icon: Flame },
 ];
 
 /** What Hemline does with an answer. */
 function learned({ warmth, loved }: Felt): string {
   const parts = [
-    warmth === "cold" && "Your outfits will be a bit warmer on days like this.",
-    warmth === "warm" && "Your outfits will be a bit lighter on days like this.",
-    warmth === "good" && "Your outfits will stay about this warm on days like this.",
-    loved && "Hemline will suggest this outfit again another time.",
+    warmth === "cold" && t("Your outfits will be a bit warmer on days like this."),
+    warmth === "warm" && t("Your outfits will be a bit lighter on days like this."),
+    warmth === "good" && t("Your outfits will stay about this warm on days like this."),
+    loved && t("Hemline will suggest this outfit again another time."),
   ];
   return parts.filter(Boolean).join(" ");
 }
@@ -69,13 +70,13 @@ export function FeltPicker({ day, felt, onChange }: { day: string; felt: Felt | 
     <div>
       <div className="flex gap-2">
         {WARMTHS.map(({ value, label, icon }) => choice(label, icon, now.warmth === value, () => say({ warmth: now.warmth === value ? "" : value })))}
-        {choice("Loved it", Heart, now.loved, () => say({ loved: !now.loved }), true)}
+        {choice(t("Loved it"), Heart, now.loved, () => say({ loved: !now.loved }), true)}
       </div>
       <div role="status">
         {text && (
           <p className="appear mt-3 text-sm text-muted">
             {now.warmth && status && !status.locationSet
-              ? <><Link href="/settings/weather" transitionTypes={["forward"]} className="font-semibold text-accent underline underline-offset-4">Set your city</Link> so Hemline knows how warm it was.</>
+              ? rich("<city>Set your city</city> so Hemline knows how warm it was.", { city: (said) => <Link href="/settings/weather" transitionTypes={["forward"]} className="font-semibold text-accent underline underline-offset-4">{said}</Link> })
               : text}
           </p>
         )}
@@ -116,11 +117,11 @@ export function HowWasIt({ lately, className = "" }: { lately: DiaryDay[]; class
   }
 
   return (
-    <section aria-label="How was your outfit?" className={`rounded-[1.75rem] bg-panel p-4 ${className}`}>
+    <section aria-label={t("How was your outfit?")} className={`rounded-[1.75rem] bg-panel p-4 ${className}`}>
       <div className="mb-3.5 flex items-center gap-3.5">
         <span className="stage relative block h-20 w-16 shrink-0 overflow-hidden rounded-2xl *:p-1.5!" style={cloth(lookColor({ items }))}><FlatLay outfit={{ id: 0, items }} still /></span>
-        <h2 className="min-w-0 flex-1 text-2xl leading-tight font-medium">How was {daysUntil(day) === 0 ? "today" : "yesterday"}&apos;s outfit?</h2>
-        <IconButton label={answered ? "Close" : "Skip this question"} className="-mt-1 -mr-1 self-start" onClick={close}><X className="size-5" aria-hidden /></IconButton>
+        <h2 className="min-w-0 flex-1 text-2xl leading-tight font-medium">{daysUntil(day) === 0 ? t("How was today's outfit?") : t("How was yesterday's outfit?")}</h2>
+        <IconButton label={answered ? t("Close") : t("Skip this question")} className="-mt-1 -mr-1 self-start" onClick={close}><X className="size-5" aria-hidden /></IconButton>
       </div>
       <FeltPicker day={day} felt={entry.felt} onChange={change} />
     </section>

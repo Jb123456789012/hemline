@@ -18,6 +18,7 @@ from pathlib import Path
 
 from sqlalchemy import create_engine
 
+from .language import later, t
 from . import config
 from .db import Base, bring_up_to_date, engine
 
@@ -28,8 +29,8 @@ _PICTURE = re.compile(rf"storage/({'|'.join(_FOLDERS)})/[\w-][\w.-]*")
 _SHARED_SETTINGS = ("weatherLat", "weatherLon", "weatherLocationName", "tempUnit")
 _SETTINGS = "AppSettings"
 _UPLOAD = re.compile(r"[0-9a-f]{32}")
-NOT_A_BACKUP = "That file isn't a Hemline backup."
-NO_ROOM = "There isn't enough free disk space on the computer for that backup."
+NOT_A_BACKUP = later("That file isn't a Hemline backup.")
+NO_ROOM = later("There isn't enough free disk space on the computer for that backup.")
 
 
 class BackupError(RuntimeError):
@@ -80,14 +81,14 @@ def _check(archive: zipfile.ZipFile) -> list[zipfile.ZipInfo]:
     except (KeyError, ValueError, TypeError):
         right = False
     if not right:
-        raise BackupError(NOT_A_BACKUP)
+        raise BackupError(t(NOT_A_BACKUP))
     if about.get("format", 0) > FORMAT:
-        raise BackupError("That backup is from a newer version of the app. Update this one first.")
+        raise BackupError(t("That backup is from a newer version of the app. Update this one first."))
     entries = [e for e in archive.infolist() if e.filename not in ("backup.json", "wardrobe.db") and not e.is_dir()]
     if not all(_PICTURE.fullmatch(e.filename) for e in entries):
-        raise BackupError("That backup has files in it that aren't from Hemline.")
+        raise BackupError(t("That backup has files in it that aren't from Hemline."))
     if sum(e.file_size for e in archive.infolist()) + 200_000_000 > shutil.disk_usage(config.DATA_DIR).free:
-        raise BackupError(NO_ROOM)
+        raise BackupError(t(NO_ROOM))
     return entries
 
 
@@ -97,19 +98,19 @@ def _open_database(path: Path) -> None:
     try:
         with old.connect() as connection:
             if connection.exec_driver_sql("PRAGMA integrity_check").scalar() != "ok":
-                raise BackupError("That backup is damaged.")
+                raise BackupError(t("That backup is damaged."))
         bring_up_to_date(old)
     except BackupError:
         raise
     except Exception as exc:
-        raise BackupError("The clothes in that backup can't be read.") from exc
+        raise BackupError(t("The clothes in that backup can't be read.")) from exc
     finally:
         old.dispose()
 
 
 def _upload_path(upload: str) -> Path:
     if not _UPLOAD.fullmatch(upload):
-        raise BackupError("Choose the backup again.")
+        raise BackupError(t("Choose the backup again."))
     return BACKUPS_DIR / f"upload-{upload}.zip"
 
 
@@ -120,7 +121,7 @@ def receive(upload: str | None, start: int, data: bytes) -> str:
     """
     if upload is None:
         if not data.startswith(b"PK"):  # every zip does
-            raise BackupError(NOT_A_BACKUP)
+            raise BackupError(t(NOT_A_BACKUP))
         BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
         for old in BACKUPS_DIR.glob("upload-*.zip"):
             old.unlink(missing_ok=True)
@@ -128,10 +129,10 @@ def receive(upload: str | None, start: int, data: bytes) -> str:
         _upload_path(upload).touch()
     path = _upload_path(upload)
     if not path.exists() or path.stat().st_size != start:
-        raise BackupError("The backup didn't finish uploading. Choose it again.")
+        raise BackupError(t("The backup didn't finish uploading. Choose it again."))
     if len(data) + 200_000_000 > shutil.disk_usage(BACKUPS_DIR).free:
         path.unlink()
-        raise BackupError(NO_ROOM)
+        raise BackupError(t(NO_ROOM))
     with path.open("ab") as file:
         file.write(data)
     return upload
@@ -140,7 +141,7 @@ def receive(upload: str | None, start: int, data: bytes) -> str:
 def restore_upload(upload: str) -> None:
     path = _upload_path(upload)
     if not path.exists():
-        raise BackupError("Choose the backup again.")
+        raise BackupError(t("Choose the backup again."))
     try:
         restore(path)
     finally:
@@ -164,7 +165,7 @@ def restore(file: Path) -> None:
                         with archive.open(entry) as source, path.open("wb") as target:
                             shutil.copyfileobj(source, target)
         except zipfile.BadZipFile as exc:
-            raise BackupError(NOT_A_BACKUP) from exc
+            raise BackupError(t(NOT_A_BACKUP)) from exc
         _copy_database(BACKUPS_DIR / f"before-restore-{datetime.now():%Y%m%d-%H%M%S}.db")
         _replace_tables(database)
 
@@ -184,7 +185,7 @@ def _replace_tables(database: Path) -> None:
             live.execute("COMMIT")
         except sqlite3.Error as exc:
             live.execute("ROLLBACK")
-            raise BackupError("The backup couldn't be restored. Nothing has changed.") from exc
+            raise BackupError(t("The backup couldn't be restored. Nothing has changed.")) from exc
         finally:
             live.execute("DETACH DATABASE saved")
 

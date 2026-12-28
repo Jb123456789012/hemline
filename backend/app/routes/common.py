@@ -6,6 +6,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, UploadFile
 from sqlalchemy.orm import Session
 
+from ..language import t
 from .. import access, config
 from ..ai.router import AiRouter
 from ..db import get_session
@@ -31,7 +32,7 @@ def find_person(request: Request, session: Session) -> Person | None:
 def get_person_id(request: Request, session: Db) -> int:
     person = find_person(request, session)
     if person is None:
-        raise HTTPException(401, "Choose whose closet to open.")
+        raise HTTPException(401, t("Choose whose closet to open."))
     return person.id
 
 
@@ -63,12 +64,12 @@ Setup = Annotated[ComfySetup, Depends(get_setup)]
 async def read_upload(file: UploadFile, limit: int = config.MAX_UPLOAD_BYTES) -> bytes:
     data = await file.read(limit + 1)
     if len(data) > limit:
-        raise HTTPException(413, f"That file is larger than {limit // 1024 // 1024} MB.")
+        raise HTTPException(413, t("That file is larger than {size} MB.", size=limit // 1024 // 1024))
     return data
 
 
 def past_or_today(day: date | None) -> date:
     """Clothes can't be worn tomorrow. A day of slack allows for a phone in another time zone."""
     if day is not None and day > today() + timedelta(days=1):
-        raise HTTPException(422, "That day is in the future.")
+        raise HTTPException(422, t("That day is in the future."))
     return day or today()

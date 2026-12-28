@@ -7,6 +7,8 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import Field, field_validator
 from sqlalchemy.orm import Session
 
+from ..language import IN_ENGLISH, later, t
+from ..words import several
 from .. import access, drafts
 from ..ai.lookbook import ROUNDS, Answer, Page, Pick, Who, has_more, learn, next_round, shown_to
 from ..fit import PARTS, body_of, shoe_length
@@ -69,6 +71,7 @@ class PersonOut(ApiModel):
     name: str
     set_up: bool  # False until they have been through the welcome screens
     guided: bool  # True once they are done with the first steps on Today
+    language: str  # such as "es", or "" for the language of each device
     taste: TasteIO
     style: StyleOut | None  # None until they have picked outfits
 
@@ -96,7 +99,7 @@ class PersonIn(ApiModel):
     @classmethod
     def _not_empty(cls, value: str) -> str:
         if not value.strip():
-            raise ValueError("Enter a name.")
+            raise ValueError(t("Enter a name."))
         return value.strip()
 
 
@@ -104,7 +107,15 @@ class PersonUpdate(ApiModel):
     name: str | None = Field(default=None, max_length=40)
     set_up: bool | None = None
     guided: bool | None = None
+    language: str | None = None
     taste: TasteIO | None = None
+
+    @field_validator("language")
+    @classmethod
+    def _spoken(cls, value: str | None) -> str | None:
+        if value and value not in IN_ENGLISH:
+            raise ValueError(t("Hemline doesn't speak that language yet."))
+        return value
 
     @field_validator("name")
     @classmethod
@@ -132,9 +143,9 @@ def _style(taste: TasteIO) -> StyleOut | None:
         line=learned.line(),
         leans=[LeanOut(name=name, share=share) for name, share in learned.leans],
         colors=list(learned.liked_colors),
-        often=list(learned.often),
-        rarely=list(learned.rarely),
-        warmth=f"You {learned.warmth_line()}" if learned.warmth_line() else "",
+        often=[several(kind) for kind in learned.often],
+        rarely=[several(kind) for kind in learned.rarely],
+        warmth=t("You {habit}", habit=learned.warmth_line()) if learned.warmth_line() else "",
         favorites=[_look(shown_to(taste.who, key)) for key in learned.favorites],
         more=has_more(taste.who, [Pick(p.a, p.b, p.choice) for p in taste.picks]),
     )
@@ -142,7 +153,7 @@ def _style(taste: TasteIO) -> StyleOut | None:
 
 def _out(person: Person) -> PersonOut:
     taste = TasteIO(**person.taste)
-    return PersonOut(id=person.id, name=person.name, set_up=person.set_up, guided=person.guided, taste=taste, style=_style(taste))
+    return PersonOut(id=person.id, name=person.name, set_up=person.set_up, guided=person.guided, language=person.language, taste=taste, style=_style(taste))
 
 
 def _check(password: str) -> None:
@@ -151,7 +162,7 @@ def _check(password: str) -> None:
     except access.TooManyTries as exc:
         raise HTTPException(429, str(exc)) from exc
     if not right:
-        raise HTTPException(403, "That password isn't right.")
+        raise HTTPException(403, t("That password isn't right."))
 
 
 def _session(request: Request, session: Session, signed_in: bool) -> SessionOut:
@@ -190,7 +201,7 @@ def change_password(body: PasswordChange, request: Request, response: Response, 
     if access.has_password():
         _check(body.current)
     if body.new is not None and len(body.new) < 4:
-        raise HTTPException(422, "Use at least 4 characters.")
+        raise HTTPException(422, t("Use at least 4 characters."))
     access.set_password(body.new)
     if body.new is None:
         response.delete_cookie(access.SESSION_COOKIE)
@@ -202,14 +213,14 @@ def change_password(body: PasswordChange, request: Request, response: Response, 
 def _person(session: Session, person_id: int) -> Person:
     person = session.get(Person, person_id)
     if person is None:
-        raise HTTPException(404, "That person is no longer in the app.")
+        raise HTTPException(404, t("That person is no longer in the app."))
     return person
 
 
 @router.post("/people", status_code=201)
 def add_person(body: PersonIn, request: Request, response: Response, session: Db) -> PersonOut:
     if any(p.name.casefold() == body.name.casefold() for p in _everyone(session)):
-        raise HTTPException(409, f"{body.name} already has a closet.")
+        raise HTTPException(409, t("{name} already has a closet.", name=body.name))
     current = find_person(request, session)
     if current:  # with one person nobody had to choose, so remember it before there are two
         _remember(response, access.PERSON_COOKIE, str(current.id))
@@ -231,12 +242,14 @@ def update_person(person_id: int, body: PersonUpdate, session: Db) -> PersonOut:
     person = _person(session, person_id)
     if body.name is not None:
         if any(p.id != person_id and p.name.casefold() == body.name.casefold() for p in _everyone(session)):
-            raise HTTPException(409, f"{body.name} already has a closet.")
+            raise HTTPException(409, t("{name} already has a closet.", name=body.name))
         person.name = body.name
     if body.set_up is not None:
         person.set_up = body.set_up
     if body.guided is not None:
         person.guided = body.guided
+    if body.language is not None:
+        person.language = body.language
     if body.taste is not None:
         person.taste = body.taste.model_dump()
     session.commit()
@@ -259,6 +272,12 @@ class FitIO(ApiModel):
     leave_out: Literal["none", "sure", "doubtful"] = "sure"
 
 
+_CHECK = {
+    "chest": later("Check the chest. It doesn't look right in {unit}."),
+    "waist": later("Check the waist. It doesn't look right in {unit}."),
+    "hips": later("Check the hips. It doesn't look right in {unit}."),
+    "inseam": later("Check the inseam. It doesn't look right in {unit}."),
+}
 _POSSIBLE = {"chest": (20, 80), "waist": (15, 80), "hips": (20, 85), "inseam": (15, 45)}
 
 
@@ -273,10 +292,10 @@ def change_fit(body: FitIO, session: Db, person_id: PersonId) -> FitIO:
     for part in PARTS:
         value, (low, high) = getattr(body, part), _POSSIBLE[part]
         if value is not None and not low <= value <= high:
-            raise HTTPException(422, f"Check the {part}. It doesn't look right in {'centimeters' if body.unit == 'cm' else 'inches'}.")
+            raise HTTPException(422, t(_CHECK[part], unit=t("centimeters") if body.unit == "cm" else t("inches")))
     body.shoe = body.shoe.strip()
     if body.shoe and shoe_length(body.shoe, True) is None:
-        raise HTTPException(422, "Enter a shoe size such as 10, UK 9 or EU 43.")
+        raise HTTPException(422, t("Enter a shoe size such as 10, UK 9 or EU 43."))
     person = _person(session, person_id)
     person.fit = {**body.model_dump(), "since": utcnow().isoformat()}
     session.commit()
@@ -318,9 +337,9 @@ def style_round(body: RoundIn) -> RoundOut:
 def remove_person(person_id: int, session: Db, current: PersonId) -> None:
     person = _person(session, person_id)
     if person_id == current:
-        raise HTTPException(409, "Switch to someone else first.")
+        raise HTTPException(409, t("Switch to someone else first."))
     if any(session.query(kind).filter(kind.person_id == person_id).count() for kind in (ClothingItem, UserAvatar)):
-        raise HTTPException(409, f"{person.name} still has clothes or photos here. Delete those first.")
+        raise HTTPException(409, t("{name} still has clothes or photos here. Delete those first.", name=person.name))
     for kind in (Outfit, PlannedLook, Trip, Wear, WornDay):
         session.query(kind).filter(kind.person_id == person_id).delete()
     session.delete(person)

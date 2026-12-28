@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 from PIL import Image
 
+from .language import t
 from . import imaging
 from .comfyui_client import ComfyError, new_seed
 from .dress import Edit
@@ -40,14 +41,14 @@ def _codes(response: httpx.Response) -> set[int]:
 def _explain(response: httpx.Response) -> str:
     codes = _codes(response)
     if _USED_UP in codes:
-        return "You've used up today's free try-ons from Cloudflare. They reset at midnight UTC."
+        return t("You've used up today's free try-ons from Cloudflare. They reset at midnight UTC.")
     if response.status_code == 429 or _BUSY in codes:
-        return "Cloudflare is busy right now. Try again in a few minutes."
+        return t("Cloudflare is busy right now. Try again in a few minutes.")
     if response.status_code in (401, 403) or codes & {10000, 9109}:
-        return "Cloudflare didn't accept the account ID and token. Copy both again under You > Try-on and smoothing."
+        return t("Cloudflare didn't accept the account ID and token. Copy both again under You > Try-on and smoothing.")
     if response.status_code == 404:
-        return "Cloudflare doesn't know this account ID or no longer offers this model."
-    return f"Cloudflare couldn't make the picture (HTTP {response.status_code}). Try again."
+        return t("Cloudflare doesn't know this account ID or no longer offers this model.")
+    return t("Cloudflare couldn't make the picture (HTTP {status_code}). Try again.", status_code=response.status_code)
 
 
 class Cloudflare:
@@ -60,7 +61,7 @@ class Cloudflare:
         try:
             return await self._client.request(method, f"{self._url}{path}", headers=self._headers, **kwargs)
         except httpx.HTTPError as exc:
-            raise CloudflareError("Cloudflare can't be reached. Check this computer's internet connection.") from exc
+            raise CloudflareError(t("Cloudflare can't be reached. Check this computer's internet connection.")) from exc
 
     async def check(self) -> None:
         """Raises unless the account ID and token work together. Sends no pictures and uses none of the free amount."""
@@ -86,7 +87,7 @@ class Cloudflare:
             encoded = (body.get("result") or body)["image"]
             return await asyncio.to_thread(imaging.decode_image, base64.b64decode(encoded))
         except (ValueError, KeyError, TypeError, AttributeError, imaging.ImageError) as exc:
-            raise CloudflareError("Cloudflare answered without a picture. Try again.") from exc
+            raise CloudflareError(t("Cloudflare answered without a picture. Try again.")) from exc
 
 
 def _small(picture: Image.Image) -> bytes:

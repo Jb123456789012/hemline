@@ -8,6 +8,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import Field, model_validator
 from sqlalchemy.orm import Session
 
+from ..language import t
 from .. import bring_back, styling
 from ..ai.rules import Look, Stylist
 from ..buying import Closet, called, imagined
@@ -79,7 +80,7 @@ class AnswerIn(ApiModel):
     @model_validator(mode="after")
     def _about_one(self) -> AnswerIn:
         if (self.item_id is None) == (self.loved_day is None):
-            raise ValueError("Say which item or which day this is about.")
+            raise ValueError(t("Say which item or which day this is about."))
         return self
 
 
@@ -91,14 +92,14 @@ async def answer_again(body: AnswerIn, request: Request, session: Db, person_id:
     else:
         about = session.query(WornDay).filter(WornDay.person_id == person_id, WornDay.day == str(body.loved_day)).first()
     if about is None or about.person_id != person_id:
-        raise HTTPException(404, "That's no longer in your closet.")
+        raise HTTPException(404, t("That's no longer in your closet."))
     planned = None
     if body.day is not None:
         if body.day < today():
-            raise HTTPException(422, "That day is over. Open Today again for a new outfit.")
+            raise HTTPException(422, t("That day is over. Open Today again for a new outfit."))
         items = owned_items(session, person_id, body.item_ids)
         if not can_build_outfit(items):
-            raise HTTPException(422, "That isn't a whole outfit.")
+            raise HTTPException(422, t("That isn't a whole outfit."))
         weather = (await weather_for(request, session, person_id, [body.day]))[body.day.isoformat()][0]
         look = Look(items, 0)
         Stylist(weather, "", "", styling.taste_of(session, person_id)).describe([look])

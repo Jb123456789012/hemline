@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type Rea
 import {
   askForLevel, checkPhoto, hasLiveCamera, isTouch, middle, mustAskForLevel, photoOf, remembered, sample, tiltOf, type Tilt,
 } from "@/lib/camera";
+import { t } from "@/lib/i18n";
 import {
   advise, AutoShutter, blurOf, difference, isBlurred, isSteep, judge, lumaOf, sameColor, sameItem, type Box, type Shot, type Side,
 } from "@/lib/shot";
@@ -73,8 +74,8 @@ export function useCamera({ onPhoto, series }: CameraOptions): { open: () => voi
         />
       )}
       {doubt && (
-        <Screen label="Check the photo" onClose={settle}>
-          <div className="flex h-14 items-center"><Round label="Close" onClick={settle}><X className="size-5" aria-hidden /></Round></div>
+        <Screen label={t("Check the photo")} onClose={settle}>
+          <div className="flex h-14 items-center"><Round label={t("Close")} onClick={settle}><X className="size-5" aria-hidden /></Round></div>
           <Verdict
             url={doubt.url}
             problem={doubt.problem}
@@ -99,10 +100,10 @@ const LABEL: Box = { x: 0.08, y: 0.34, width: 0.84, height: 0.32 };
 const WAITING: Box = { x: 0.08, y: 0.07, width: 0.84, height: 0.86 };
 
 const TROUBLE = {
-  refused: ["Hemline can't use your camera", "Allow the camera in your browser's settings, or use your phone's camera app."],
-  missing: ["No camera found", "You can still choose a photo from this device."],
-  failed: ["The camera didn't start", "Another app may be using it. Close that app and try again."],
-} as const;
+  get refused() { return [t("Hemline can't use your camera"), t("Allow the camera in your browser's settings, or use your phone's camera app.")] as const; },
+  get missing() { return [t("No camera found"), t("You can still choose a photo from this device.")] as const; },
+  get failed() { return [t("The camera didn't start"), t("Another app may be using it. Close that app and try again.")] as const; },
+};
 
 type Phase = "starting" | "on" | keyof typeof TROUBLE;
 
@@ -252,7 +253,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
 
     if (aim === "label") {
       const sharp = !isBlurred(blurOf(lumaOf(focus), focus.width, focus.height, LABEL));
-      return say(sharp ? "Fill the box with the label, then tap" : "Move back a little until it's sharp", { box: LABEL, cut: [], good: sharp && moved !== null && moved < STILL, progress: 0 });
+      return say(sharp ? t("Fill the box with the label, then tap") : t("Move back a little until it's sharp"), { box: LABEL, cut: [], good: sharp && moved !== null && moved < STILL, progress: 0 });
     }
 
     const shot = judge(shape, focus);
@@ -265,26 +266,26 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
       memory.stirred ||= moved !== null && moved > MOVED_ON;
       memory.turned = memory.stirred && now - memory.doneAt >= SAME_MS;
       memory.shutter.reset();
-      return say(auto ? "Turn it over" : "Turn it over, then tap", { box, cut: [], good: false, progress: 0 });
+      return say(auto ? t("Turn it over") : t("Turn it over, then tap"), { box, cut: [], good: false, progress: 0 });
     }
     const again = aim === "item" && (memory.label !== null || (memory.done !== null && now - memory.doneAt < SAME_MS));
     if (again) {
       memory.shutter.reset();
       memory.goodAt = now;
-      return say("Got it. Ready for the next one", { box, cut: [], good: false, progress: 0 });
+      return say(t("Got it. Ready for the next one"), { box, cut: [], good: false, progress: 0 });
     }
     const held = tilt.current;
     const { good, moving, progress, take: ready } = memory.shutter.look(
       { shot, moved, lean: held?.degrees ?? 0, wary: aim === "item" && memory.done !== null && sameColor(memory.done, shot) }, now,
     );
     if (good) {
-      say(auto ? "Good. Hold it there" : "Looks good. Tap to take it", { box, cut: [], good: true, progress: auto ? progress : 0 });
+      say(auto ? t("Good. Hold it there") : t("Looks good. Tap to take it"), { box, cut: [], good: true, progress: auto ? progress : 0 });
       if (auto && ready) void take();
       return;
     }
     const tip = advise(shot)?.tip
-      ?? (held && isSteep(held.degrees) ? (held.down ? "Hold your phone flat, directly above it" : "Hold your phone upright") : null)
-      ?? (moving ? "Hold it about there" : "Good. Hold it there");
+      ?? (held && isSteep(held.degrees) ? (held.down ? t("Hold your phone flat, directly above it") : t("Hold your phone upright")) : null)
+      ?? (moving ? t("Hold it about there") : t("Good. Hold it there"));
     say(tip, { box, cut: shot.cut, good: false, progress: 0 });
   });
 
@@ -379,26 +380,26 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
 
   const trouble = phase === "starting" || phase === "on" ? null : TROUBLE[phase];
   return (
-    <Screen label="Camera" onClose={onClose}>
+    <Screen label={t("Camera")} onClose={onClose}>
       <div className="flex h-14 shrink-0 items-center gap-2 landscape:h-auto landscape:w-14 landscape:flex-col landscape:py-3">
-        <Round label="Close" onClick={onClose}><X className="size-5" aria-hidden /></Round>
+        <Round label={t("Close")} onClick={onClose}><X className="size-5" aria-hidden /></Round>
         <span className="flex-1" />
         {phase === "on" && !doubt && (
           <>
-            {askLevel && <Round label="Turn on the level" onClick={() => void askForLevel().then((granted) => setAskLevel(!granted))}><Crosshair className="size-5" aria-hidden /></Round>}
-            {light !== null && <Round label={light ? "Turn the light off" : "Turn the light on"} on={light} onClick={() => void switchLight()}>{light ? <Flashlight className="size-5" aria-hidden /> : <FlashlightOff className="size-5" aria-hidden />}</Round>}
+            {askLevel && <Round label={t("Turn on the level")} onClick={() => void askForLevel().then((granted) => setAskLevel(!granted))}><Crosshair className="size-5" aria-hidden /></Round>}
+            {light !== null && <Round label={light ? t("Turn the light off") : t("Turn the light on")} on={light} onClick={() => void switchLight()}>{light ? <Flashlight className="size-5" aria-hidden /> : <FlashlightOff className="size-5" aria-hidden />}</Round>}
             {aim !== "label" && (
               <button
                 type="button"
                 aria-pressed={auto}
-                title="Take the photo automatically"
+                title={t("Take the photo automatically")}
                 onClick={() => {
                   setAuto(!auto);
                   remembered.set("auto", auto ? "off" : "on");
                 }}
                 className={`flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition landscape:px-3 ${auto ? "bg-bar-on text-[#4d1525]" : "bg-white/12 text-white"}`}
               >
-                {auto && <Check className="size-4 landscape:hidden" aria-hidden />}Auto
+                {auto && <Check className="size-4 landscape:hidden" aria-hidden />}{t("Auto")}
               </button>
             )}
           </>
@@ -408,7 +409,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
       {doubt ? (
         <Verdict
           url={doubt.url}
-          problem={aim === "label" ? "The label is blurry, so it may be hard to read." : "This photo is blurry."}
+          problem={aim === "label" ? t("The label is blurry, so it may be hard to read.") : t("This photo is blurry.")}
           onAgain={() => setDoubt(null)}
           onKeep={() => keep(doubt.photo, doubt.shot)}
         />
@@ -417,8 +418,8 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
           <h2 className="text-3xl font-medium">{trouble[0]}</h2>
           <p className="mt-3 text-[#dfc3ca]">{trouble[1]}</p>
           <div className="mt-7 flex flex-col gap-3">
-            <Choice main onClick={() => onPick(phase !== "missing")}>{phase === "missing" ? "Choose a photo" : "Use my phone's camera"}</Choice>
-            {phase !== "missing" && <Choice onClick={() => { setPhase("starting"); setAttempt((count) => count + 1); }}>Try again</Choice>}
+            <Choice main onClick={() => onPick(phase !== "missing")}>{phase === "missing" ? t("Choose a photo") : t("Use my phone's camera")}</Choice>
+            {phase !== "missing" && <Choice onClick={() => { setPhase("starting"); setAttempt((count) => count + 1); }}>{t("Try again")}</Choice>}
           </div>
         </div>
       ) : null}
@@ -439,20 +440,20 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
           {flash > 0 && <span key={flash} className="flash pointer-events-none absolute inset-0 bg-white" aria-hidden />}
           <div role="status" className="absolute inset-x-3 top-3 flex flex-col items-center gap-1.5 text-center">
             <p className={`rounded-full px-4 py-2 text-[0.9375rem] font-semibold transition-colors ${view.good ? "bg-bar-on text-[#4d1525]" : "bg-[#15080c]/75 text-white"}`}>
-              {phase === "starting" ? "Starting the camera" : view.tip || "Looking for your item"}
+              {phase === "starting" ? t("Starting the camera") : view.tip || t("Looking for your item")}
             </p>
-            {view.stuck && aim !== "label" && <p className="rounded-full bg-[#15080c]/75 px-3 py-1 text-sm">You can take it anyway</p>}
+            {view.stuck && aim !== "label" && <p className="rounded-full bg-[#15080c]/75 px-3 py-1 text-sm">{t("You can take it anyway")}</p>}
           </div>
         </Fitted>
 
         <div className="flex shrink-0 flex-col justify-end landscape:w-44">
           {series && (
             <div className="flex h-14 items-center justify-center gap-2 landscape:h-auto landscape:flex-col landscape:gap-1.5 landscape:pb-2">
-              {aim !== "item" ? <Chip onClick={() => setAim("item")}>{aim === "label" ? "Skip the label" : last?.hasBack ? "Keep the photo I have" : "Skip the back"}</Chip> : last && (
+              {aim !== "item" ? <Chip onClick={() => setAim("item")}>{aim === "label" ? t("Skip the label") : last?.hasBack ? t("Keep the photo I have") : t("Skip the back")}</Chip> : last && (
                 <>
-                  <Chip onClick={takeBack}><RotateCcw className="size-4" aria-hidden />Retake</Chip>
-                  {last.hasBack ? <Added>Back</Added> : <Chip onClick={turnOver}><Repeat2 className="size-4" aria-hidden />Add back</Chip>}
-                  {series.onLabel && (last.hasLabel ? <Added>Label</Added> : <Chip onClick={() => setAim("label")}><Tag className="size-4" aria-hidden />Add label</Chip>)}
+                  <Chip onClick={takeBack}><RotateCcw className="size-4" aria-hidden />{t("Retake")}</Chip>
+                  {last.hasBack ? <Added>{t("Back|of an item")}</Added> : <Chip onClick={turnOver}><Repeat2 className="size-4" aria-hidden />{t("Add back")}</Chip>}
+                  {series.onLabel && (last.hasLabel ? <Added>{t("Label")}</Added> : <Chip onClick={() => setAim("label")}><Tag className="size-4" aria-hidden />{t("Add label")}</Chip>)}
                 </>
               )}
             </div>
@@ -461,15 +462,15 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
             <div className="flex min-h-14 items-center">
               {last ? (
                 <div key={last.id} className="appear relative size-14">
-                  <Picture src={last.url} alt="Your last photo" className="size-full rounded-2xl object-cover" />
-                  <span className="absolute -top-1.5 -right-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-bar-on px-1.5 text-xs font-bold text-[#4d1525]" aria-label={`${taken.length} taken`}>{taken.length}</span>
+                  <Picture src={last.url} alt={t("Your last photo")} className="size-full rounded-2xl object-cover" />
+                  <span className="absolute -top-1.5 -right-1.5 flex h-6 min-w-6 items-center justify-center rounded-full bg-bar-on px-1.5 text-xs font-bold text-[#4d1525]" aria-label={t("{n} taken", { n: taken.length })}>{taken.length}</span>
                 </div>
               ) : !series && (
-                <Round label="Choose a photo you already have" onClick={() => onPick(false)}><Images className="size-5" aria-hidden /></Round>
+                <Round label={t("Choose a photo you already have")} onClick={() => onPick(false)}><Images className="size-5" aria-hidden /></Round>
               )}
             </div>
             <Shutter disabled={phase !== "on"} good={view.good} progress={view.progress} onClick={() => void take()} />
-            {taken.length > 0 ? <Choice main onClick={onClose}>Done</Choice> : <span />}
+            {taken.length > 0 ? <Choice main onClick={onClose}>{t("Done")}</Choice> : <span />}
           </div>
         </div>
       </div>
@@ -547,7 +548,7 @@ function Level({ tilt }: { tilt: Tilt }) {
 
 function Shutter({ disabled, good, progress, onClick }: { disabled: boolean; good: boolean; progress: number; onClick: () => void }) {
   return (
-    <button type="button" aria-label="Take the photo" disabled={disabled} onClick={onClick} className="relative size-20 rounded-full transition active:scale-95 disabled:opacity-40">
+    <button type="button" aria-label={t("Take the photo")} disabled={disabled} onClick={onClick} className="relative size-20 rounded-full transition active:scale-95 disabled:opacity-40">
       <svg viewBox="0 0 80 80" className="absolute inset-0 -rotate-90" aria-hidden>
         <circle cx="40" cy="40" r="37" fill="none" stroke="rgb(255 255 255 / 0.35)" strokeWidth="4" />
         <circle cx="40" cy="40" r="37" fill="none" stroke="#cfe2f6" strokeWidth="4" strokeLinecap="round" pathLength={1} strokeDasharray={1} strokeDashoffset={1 - progress} opacity={progress > 0 ? 1 : 0} className="transition-[stroke-dashoffset] duration-150 ease-linear" />
@@ -582,13 +583,13 @@ function Verdict({ url, problem, onAgain, onKeep }: { url: string; problem: stri
   return (
     <>
       <div className="flex min-h-0 min-w-0 flex-1 items-center justify-center">
-        <Picture src={url} alt="The photo you just took" className="max-h-full max-w-full rounded-[1.75rem] object-contain" />
+        <Picture src={url} alt={t("The photo you just took")} className="max-h-full max-w-full rounded-[1.75rem] object-contain" />
       </div>
       <div className="mx-auto w-full max-w-md shrink-0 pt-4 pb-2 landscape:my-auto landscape:w-72">
         <p role="alert" className="text-center text-lg font-medium text-balance">{problem}</p>
         <div className="mt-4 grid grid-cols-2 gap-3 landscape:grid-cols-1">
-          <Choice onClick={onKeep}>Use it anyway</Choice>
-          <Choice main onClick={onAgain}>Take it again</Choice>
+          <Choice onClick={onKeep}>{t("Use it anyway")}</Choice>
+          <Choice main onClick={onAgain}>{t("Take it again")}</Choice>
         </div>
       </div>
     </>

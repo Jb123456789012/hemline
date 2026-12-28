@@ -8,6 +8,7 @@ import { useToast } from "@/components/toast";
 import { BackButton, Button } from "@/components/ui";
 import { useWardrobe } from "@/components/wardrobe-gate";
 import { api } from "@/lib/api";
+import { t } from "@/lib/i18n";
 import type { Taste } from "@/lib/types";
 import { Section } from "./section";
 
@@ -41,7 +42,7 @@ export function StylePage() {
       wardrobe?.setSession(await api.session());
       setTaste(saved.taste);
       setPicking(null);
-      notify("Style saved");
+      notify(t("Style saved"));
     } catch (error) {
       fail(error);
     } finally {
@@ -53,21 +54,21 @@ export function StylePage() {
     return (
       <div className="mx-auto max-w-xl">
         <BackButton className="mb-3" onClick={() => undo.current?.() || setPicking(null)} />
-        <StylePicker taste={taste} more={picking === "more"} undo={undo} doneLabel="Save" busy={busy} onDone={(next) => void save(next)} onQuit={(next) => (next ? void save(next) : setPicking(null))} />
+        <StylePicker taste={taste} more={picking === "more"} undo={undo} doneLabel={t("Save")} busy={busy} onDone={(next) => void save(next)} onQuit={(next) => (next ? void save(next) : setPicking(null))} />
       </div>
     );
   }
 
   const { style } = person;
   return (
-    <Section title="My style" intro="Hemline uses this to pick your outfits. It also learns from the ones you save, wear or mark as Not for me, and from how warm they were.">
+    <Section title={t("My style")} intro={t("Hemline uses this to pick your outfits. It also learns from the ones you save, wear or mark as Not for me, and from how warm they were.")}>
       {style ? (
         <>
           {style.line && <h2 className="mb-4 text-3xl leading-tight font-medium">{style.line}</h2>}
           <StyleFacts style={style} />
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-            {style.more && <Button variant="primary" onClick={() => setPicking("more")}>Pick a few more</Button>}
-            <Button onClick={() => setPicking("new")}>Start over</Button>
+            {style.more && <Button variant="primary" onClick={() => setPicking("more")}>{t("Pick a few more")}</Button>}
+            <Button onClick={() => setPicking("new")}>{t("Start over")}</Button>
           </div>
         </>
       ) : (
@@ -75,15 +76,15 @@ export function StylePage() {
           <div className="grid grid-cols-4 gap-2 sm:gap-3" aria-hidden>
             {["w07", "m17", "m18", "w16"].map((id) => <Picture key={id} src={`/looks/${id}.webp`} alt="" className="aspect-[2/3] w-full rounded-2xl object-cover" />)}
           </div>
-          <h2 className="mt-5 text-3xl leading-tight font-medium">Which outfits do you like?</h2>
-          <p className="mt-1.5 text-muted">You&apos;ll see two at a time. Tap the one you like better. It takes about a minute.</p>
-          <Button variant="primary" className="mt-5 w-full sm:w-auto" onClick={() => setPicking("new")}>Pick outfits</Button>
+          <h2 className="mt-5 text-3xl leading-tight font-medium">{t("Which outfits do you like?")}</h2>
+          <p className="mt-1.5 text-muted">{t("You'll see two at a time. Tap the one you like better. It takes about a minute.")}</p>
+          <Button variant="primary" className="mt-5 w-full sm:w-auto" onClick={() => setPicking("new")}>{t("Pick outfits")}</Button>
         </div>
       )}
       <div className="mt-10">
         <TasteForm taste={taste} onChange={setTaste} />
       </div>
-      <Button variant="primary" className="mt-6 w-full sm:w-auto" busy={busy} disabled={!changed} onClick={() => void save(taste)}>Save</Button>
+      <Button variant="primary" className="mt-6 w-full sm:w-auto" busy={busy} disabled={!changed} onClick={() => void save(taste)}>{t("Save")}</Button>
     </Section>
   );
 }

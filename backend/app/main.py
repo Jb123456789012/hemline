@@ -21,6 +21,8 @@ from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
+from . import language
+from .language import t
 from . import access, backs, backup, config, drafts, settings_store, shown  # noqa: E402
 from .ai.router import AiRouter  # noqa: E402
 from .db import init_db  # noqa: E402
@@ -74,7 +76,7 @@ async def ask_for_password(request: Request, call_next: Callable[[Request], Awai
     """Everything needs the shared password once one is set, including the pictures."""
     if request.url.path not in ("/api/health", "/api/session"):
         if not access.is_signed_in(request.cookies.get(access.SESSION_COOKIE)):
-            return JSONResponse({"detail": "Enter the password to continue."}, status_code=401)
+            return JSONResponse({"detail": t("Enter the password to continue.")}, status_code=401)
     return await call_next(request)
 
 
@@ -87,14 +89,21 @@ async def block_other_sites(
     if origin and request.method not in ("GET", "HEAD", "OPTIONS"):
         allowed = {request.headers.get("host"), request.headers.get("x-forwarded-host")}
         if urlsplit(origin).netloc not in allowed:
-            return JSONResponse({"detail": "Requests from other websites are blocked."}, status_code=403)
+            return JSONResponse({"detail": t("Requests from other websites are blocked.")}, status_code=403)
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def speak_their_language(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    """The last one added is the first to run, so the messages above are translated too."""
+    language.use(request.headers.get(language.HEADER))
     return await call_next(request)
 
 
 @app.exception_handler(RequestValidationError)
 async def readable_validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
     first = exc.errors()[0]
-    message = str(first.get("msg", "Invalid value")).removeprefix("Value error, ")
+    message = str(first.get("msg", t("Invalid value"))).removeprefix("Value error, ")
     field = first.get("loc", ("",))[-1]
     return JSONResponse({"detail": message if first.get("type") == "value_error" else f"{field}: {message}"}, 422)
 

@@ -1,3 +1,4 @@
+import { languageCode, t } from "./i18n";
 import type {
   Again, Avatar, Buying, BuyOpinion, ClothingTags, CloudProvider, ComfySetup, ComfyTest, DiaryDay, Draft, Extra, Felt, FitProfile, FitSays, FlattenStatus, Flaw, GenerateResult, Item, Leaving, LookReview, NewTrip,
   Outfit, OutfitPatch, Person, PersonPatch, PhoneAddress, Pick, Place, PlanDay, PlannedLook, Provider, ProviderTest, SecureAnswer, Session, Settings, SettingsPatch,
@@ -16,9 +17,9 @@ export class ApiError extends Error {
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, { cache: "no-store", ...init });
+    response = await fetch(`/api${path}`, { cache: "no-store", ...init, headers: { ...init?.headers, "X-Hemline-Language": languageCode() } });
   } catch {
-    throw new ApiError("Can't connect to Hemline. Check that it's open on your computer.", 0);
+    throw new ApiError(t("Can't connect to Hemline. Check that it's open on your computer."), 0);
   }
   if (response.status === 204) return undefined as T;
   const body: unknown = await response.json().catch(() => null);
@@ -26,7 +27,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     if (response.status === 401) window.dispatchEvent(new Event(SIGNED_OUT));
     const detail = (body as { detail?: unknown } | null)?.detail;
     throw new ApiError(
-      typeof detail === "string" ? detail : "Hemline isn't answering. Check that it's open on your computer.",
+      typeof detail === "string" ? detail : t("Hemline isn't answering. Check that it's open on your computer."),
       response.status,
     );
   }
@@ -45,7 +46,7 @@ const MAX_FILE = 40 * 1024 * 1024; // what the backend accepts
 const PART = 8 * 1024 * 1024;
 
 async function upload<T>(path: string, file: File, fields: Record<string, string> = {}): Promise<T> {
-  if (file.size > MAX_FILE) throw new ApiError("That file is larger than 40 MB. Choose a smaller one.", 413);
+  if (file.size > MAX_FILE) throw new ApiError(t("That file is larger than 40 MB. Choose a smaller one."), 413);
   const form = new FormData();
   form.append("file", file);
   for (const [name, value] of Object.entries(fields)) form.append(name, value);
@@ -197,5 +198,5 @@ export const api = {
 };
 
 export function errorText(error: unknown): string {
-  return error instanceof Error ? error.message : "Something went wrong. Try again.";
+  return error instanceof Error ? error.message : t("Something went wrong. Try again.");
 }

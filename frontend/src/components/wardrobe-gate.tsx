@@ -6,6 +6,7 @@ import { Logo, Mark, Signature } from "@/components/brand";
 import { Button, Field, inputClass, Notice, Sheet } from "@/components/ui";
 import { api, errorText, SIGNED_OUT } from "@/lib/api";
 import { LINE, NAME } from "@/lib/brand";
+import { languageCode, speak, startLanguage, t } from "@/lib/i18n";
 import type { Person, Session } from "@/lib/types";
 import { Welcome } from "./welcome";
 
@@ -28,20 +29,50 @@ export async function openWardrobe(person: Person): Promise<void> {
   window.location.assign("/");
 }
 
+/** Who is here, with their language ready before anything is shown to them. */
+async function ask(): Promise<Session> {
+  await speak(startLanguage());
+  const session = await api.session();
+  await greet(session);
+  return session;
+}
+
+async function greet({ person }: Session): Promise<void> {
+  if (person) await speak(person.language);
+}
+
+/** Page titles come from the server in English. */
+function useTitles(ready: boolean) {
+  useEffect(() => {
+    if (!ready || languageCode() === "en") return;
+    const translate = () => {
+      const [page = "", ...rest] = document.title.split(" · ");
+      const said = [t(page.replace(NAME, "{NAME}"), { NAME }), ...rest].join(" · ");
+      if (said !== document.title) document.title = said;
+    };
+    translate();
+    const observer = new MutationObserver(translate);
+    observer.observe(document.head, { subtree: true, childList: true, characterData: true });
+    return () => observer.disconnect();
+  }, [ready]);
+}
+
 /** Asks for the shared password and whose wardrobe to show before anything else loads. */
 export function WardrobeGate({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
 
+  useTitles(session !== null);
+
   const check = useCallback(() => {
     setError(null);
-    api.session().then(setSession).catch((e: unknown) => setError(errorText(e)));
+    ask().then(setSession).catch((e: unknown) => setError(errorText(e)));
   }, []);
 
   useEffect(() => {
     let active = true;
-    api.session().then((s) => active && setSession(s)).catch((e: unknown) => active && setError(errorText(e)));
+    ask().then((s) => active && setSession(s)).catch((e: unknown) => active && setError(errorText(e)));
     window.addEventListener(SIGNED_OUT, check);
     return () => {
       active = false;
@@ -56,10 +87,10 @@ export function WardrobeGate({ children }: { children: ReactNode }) {
           <>
             <Signature className="mb-9" />
             <Notice tone="bad">{error}</Notice>
-            <Button variant="primary" className="mt-4 w-full" onClick={check}>Try again</Button>
+            <Button variant="primary" className="mt-4 w-full" onClick={check}>{t("Try again")}</Button>
           </>
         ) : (
-          <div role="status" aria-label="Loading" className="appear" style={{ "--wait": "500ms" } as CSSProperties}><Signature /></div>
+          <div role="status" aria-label={t("Loading")} className="appear" style={{ "--wait": "500ms" } as CSSProperties}><Signature /></div>
         )}
       </Screen>
     );
@@ -69,7 +100,7 @@ export function WardrobeGate({ children }: { children: ReactNode }) {
     return (
       <Screen bold>
         <Logo className="mb-8 self-start text-xl" />
-        <h1 className="mb-7 text-5xl leading-none font-medium">Whose closet?</h1>
+        <h1 className="mb-7 text-5xl leading-none font-medium">{t("Whose closet?")}</h1>
         <People people={session.people} />
       </Screen>
     );
@@ -79,7 +110,7 @@ export function WardrobeGate({ children }: { children: ReactNode }) {
     <Context.Provider value={{ session, setSession, openPeople: () => startTransition(() => setChoosing(true)) }}>
       {children}
       {choosing && (
-        <Sheet title="Whose closet?" onClose={() => setChoosing(false)}>
+        <Sheet title={t("Whose closet?")} onClose={() => setChoosing(false)}>
           <People people={session.people} current={session.person} onStay={() => startTransition(() => setChoosing(false))} />
         </Sheet>
       )}
@@ -106,7 +137,9 @@ function PasswordForm({ onDone }: { onDone: (session: Session) => void }) {
     setBusy(true);
     setError(null);
     try {
-      onDone(await api.signIn(password));
+      const session = await api.signIn(password);
+      await greet(session);
+      onDone(session);
     } catch (e) {
       setError(errorText(e));
       setBusy(false);
@@ -117,12 +150,12 @@ function PasswordForm({ onDone }: { onDone: (session: Session) => void }) {
     <form onSubmit={(event) => void submit(event)}>
       <Mark weight="large" className="hanger settle mb-7 w-32 text-accent" />
       <h1 className="text-7xl leading-[0.95] font-medium">{NAME}</h1>
-      <p className="mt-4 mb-10 text-lg text-muted">{LINE}</p>
-      <Field label="Password">
+      <p className="mt-4 mb-10 text-lg text-muted">{t(LINE)}</p>
+      <Field label={t("Password")}>
         <input type="password" autoComplete="current-password" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} className={inputClass} />
       </Field>
       {error && <div role="alert" className="mt-3"><Notice tone="bad">{error}</Notice></div>}
-      <Button type="submit" variant="primary" className="mt-4 w-full" busy={busy} disabled={!password}>Open</Button>
+      <Button type="submit" variant="primary" className="mt-4 w-full" busy={busy} disabled={!password}>{t("Open")}</Button>
     </form>
   );
 }
@@ -198,17 +231,17 @@ export function AddPerson({ onAdded, className = "" }: { onAdded: (person: Perso
   }
 
   if (!adding) {
-    return <Button variant="quiet" className={`mt-3 ${className}`} icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>Add a person</Button>;
+    return <Button variant="quiet" className={`mt-3 ${className}`} icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>{t("Add a person")}</Button>;
   }
   return (
     <form onSubmit={(event) => void submit(event)} className="mt-4">
-      <Field label="Name">
+      <Field label={t("Name")}>
         <input autoFocus maxLength={40} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
       </Field>
       {error && <div role="alert" className="mt-3"><Notice tone="bad">{error}</Notice></div>}
       <div className="mt-3 flex gap-2">
-        <Button type="submit" variant="primary" busy={busy} disabled={!name.trim()}>Add</Button>
-        <Button variant="quiet" onClick={() => setAdding(false)}>Cancel</Button>
+        <Button type="submit" variant="primary" busy={busy} disabled={!name.trim()}>{t("Add")}</Button>
+        <Button variant="quiet" onClick={() => setAdding(false)}>{t("Cancel")}</Button>
       </div>
     </form>
   );
@@ -220,7 +253,7 @@ export function PersonButton({ className = "" }: { className?: string }) {
   if (!wardrobe?.session.person || wardrobe.session.people.length < 2) return null;
   const { name } = wardrobe.session.person;
   return (
-    <button type="button" onClick={wardrobe.openPeople} aria-label={`${name}'s closet. Switch person`} title={`${name}'s closet`} className={`size-11 shrink-0 items-center justify-center rounded-full ${className}`}>
+    <button type="button" onClick={wardrobe.openPeople} aria-label={t("{name}'s closet. Switch person", { name })} title={t("{name}'s closet", { name })} className={`size-11 shrink-0 items-center justify-center rounded-full ${className}`}>
       <PersonDot name={name} className="size-9 text-sm" />
     </button>
   );

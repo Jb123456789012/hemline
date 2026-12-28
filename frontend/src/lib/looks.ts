@@ -1,9 +1,10 @@
+import { later, locale, t } from "./i18n";
 import { CATEGORIES, type Category, type DiaryDay, type Item, type Outfit } from "./types";
 
-export const MOODS = ["Relaxed", "Work", "Date Night", "Cozy", "Sharp", "Outdoors", "Workout"] as const;
+export const MOODS = [later("Relaxed"), later("Work"), later("Date Night"), later("Cozy"), later("Sharp"), later("Outdoors"), later("Workout")] as const;
 
 export const CATEGORY_LABELS: Record<Category, string> = {
-  top: "Tops", bottom: "Bottoms", outerwear: "Outerwear", shoes: "Shoes", accessory: "Accessories", pajamas: "Pajamas",
+  get top() { return t("Tops"); }, get bottom() { return t("Bottoms"); }, get outerwear() { return t("Outerwear"); }, get shoes() { return t("Shoes"); }, get accessory() { return t("Accessories"); }, get pajamas() { return t("Pajamas"); },
 };
 
 // The same words as in backend/app/wardrobe.py.
@@ -62,5 +63,5 @@ export const currencyCode = () => CURRENCIES[new Intl.Locale(navigator.language)
 export function money(amount: number): string {
   const digits = Number.isInteger(amount) || amount >= 100 ? 0 : 2;
   const currency = currencyCode();
-  return amount.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits, ...(currency ? { style: "currency", currency } : {}) });
+  return amount.toLocaleString(locale(), { minimumFractionDigits: digits, maximumFractionDigits: digits, ...(currency ? { style: "currency", currency } : {}) });
 }

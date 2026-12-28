@@ -1,5 +1,6 @@
 import { HANGER, NAME } from "./brand";
 import { backdrop } from "./format";
+import { t } from "./i18n";
 import { pieces } from "./looks";
 import type { Item, Outfit } from "./types";
 
@@ -17,7 +18,7 @@ function load(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error("One of the pictures couldn't be loaded. Try again."));
+    image.onerror = () => reject(new Error(t("One of the pictures couldn't be loaded. Try again.")));
     image.src = src;
   });
 }
@@ -60,7 +61,7 @@ export async function lookPicture(outfit: Outfit, color: string): Promise<File> 
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("This browser can't make the picture.");
+  if (!context) throw new Error(t("This browser can't make the picture."));
   const placed = arrange(outfit, { x: 60, y: 70, width: WIDTH - 120, height: HEIGHT - 310 });
   const [images] = await Promise.all([
     Promise.all(placed.map(([item]) => load(item.cutoutUrl))),
@@ -111,8 +112,8 @@ export async function lookPicture(outfit: Outfit, color: string): Promise<File> 
   context.fill(new Path2D(HANGER.medium));
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
-  if (!blob) throw new Error("This browser can't make the picture.");
-  return new File([blob], `${outfit.name.replace(/[^\p{L}\p{N} -]/gu, "").trim() || "My outfit"}.jpg`, { type: "image/jpeg" });
+  if (!blob) throw new Error(t("This browser can't make the picture."));
+  return new File([blob], `${outfit.name.replace(/[^\p{L}\p{N} -]/gu, "").trim() || t("My outfit")}.jpg`, { type: "image/jpeg" });
 }
 
 /** Opens the phone's own share menu where there is one, and saves the file everywhere else. */

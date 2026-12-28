@@ -1,4 +1,6 @@
-const TABS: [path: string, name: string][] = [["/plan", "Plan"], ["/scan", "Add"], ["/closet", "Closet"], ["/create", "Mix and match"]];
+import { later, t } from "./i18n";
+
+const TABS: [path: string, name: string][] = [["/plan", later("Plan")], ["/scan", later("Add")], ["/closet", later("Closet")], ["/create", later("Mix and match")]];
 
 let now = "";
 let before = "";
@@ -12,6 +14,7 @@ export function visit(path: string) {
 
 /** The screen this page was opened from, when that wasn't You or a page under it. */
 export function cameFrom(): string | null {
-  if (before === "/") return "Today";
-  return TABS.find(([path]) => path === before)?.[1] ?? null;
+  if (before === "/") return t("Today");
+  const tab = TABS.find(([path]) => path === before);
+  return tab ? t(tab[1]) : null;
 }

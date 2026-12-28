@@ -8,6 +8,7 @@ import { useItems } from "@/components/item-provider";
 import { SlidingRail, type RailHandle } from "@/components/sliding-rail";
 import { buttonClass, Pill } from "@/components/ui";
 import { swatch } from "@/lib/format";
+import { t } from "@/lib/i18n";
 import { kindOf } from "@/lib/rails";
 import type { Item } from "@/lib/types";
 import { Pills } from "./pills";
@@ -52,7 +53,7 @@ export function SlidingCloset({ items, start, onPlace, note, atWork, arriving, r
   return (
     <>
       <Pills ref={row}>
-        {kinds.map((name) => <Pill key={name} selected={name === kind} onClick={() => rail.current?.go(items.findIndex((item) => kindOf(item) === name))}>{name}</Pill>)}
+        {kinds.map((name) => <Pill key={name} selected={name === kind} onClick={() => rail.current?.go(items.findIndex((item) => kindOf(item) === name))}>{t(name)}</Pill>)}
         {pills}
       </Pills>
       <div className="stage relative -mx-5 mt-3 -mb-2 overflow-hidden text-[#260d13] sm:mx-0 md:-mb-12 sm:rounded-[1.75rem]" style={cloth("light blue")}>
@@ -60,12 +61,12 @@ export function SlidingCloset({ items, start, onPlace, note, atWork, arriving, r
           <button type="button" onClick={() => open(current, "rail")} className="min-h-11 min-w-0 flex-1 text-left">
             <span className="block truncate font-display text-[1.375rem] leading-tight font-medium">{itemName(current)}</span>
             <span className="block truncate text-sm text-[#5f4a4e]">
-              {atWork === current.id ? <><LoaderCircle className="mr-1.5 inline size-3.5 animate-spin" aria-hidden />Smoothing</> : `${alike.indexOf(current) + 1} of ${alike.length} · ${note(current).replace(/^Last worn/, "Worn")}`}
+              {atWork === current.id ? <><LoaderCircle className="mr-1.5 inline size-3.5 animate-spin" aria-hidden />{t("Smoothing")}</> : `${t("{place} of {n}", { place: alike.indexOf(current) + 1, n: alike.length })} · ${note(current).replace(/^Last worn/, "Worn")}`}
             </span>
           </button>
           {current.category !== "pajamas" && (
             <Link href={`/create?item=${current.id}`} transitionTypes={["forward"]} className={buttonClass("primary", "shrink-0 max-[374px]:gap-1.5 max-[374px]:px-3.5")}>
-              <Dices className="size-5" aria-hidden /> Make an outfit
+              <Dices className="size-5" aria-hidden /> {t("Make an outfit")}
             </Link>
           )}
         </div>
@@ -73,7 +74,7 @@ export function SlidingCloset({ items, start, onPlace, note, atWork, arriving, r
           <span aria-hidden className="rod absolute inset-x-0 top-[5px] h-2" />
           <SlidingRail
             ref={rail}
-            label="Your clothes"
+            label={t("Your clothes")}
             kind="closet"
             fit={1}
             items={items}
@@ -91,9 +92,9 @@ export function SlidingCloset({ items, start, onPlace, note, atWork, arriving, r
           <span aria-hidden className="shelf block h-3" />
         </div>
         <div className="flex items-center gap-2 px-5 py-2.5 short:py-0 sm:px-6">
-          <button type="button" aria-label="Previous item" disabled={at === 0} onClick={() => rail.current?.go(at - 1)} className={arrow}><ChevronLeft className="size-5" aria-hidden /></button>
+          <button type="button" aria-label={t("Previous item")} disabled={at === 0} onClick={() => rail.current?.go(at - 1)} className={arrow}><ChevronLeft className="size-5" aria-hidden /></button>
           <ColorStrip items={items} at={at} onSlide={(index) => rail.current?.go(index, true)} />
-          <button type="button" aria-label="Next item" disabled={at === items.length - 1} onClick={() => rail.current?.go(at + 1)} className={arrow}><ChevronRight className="size-5" aria-hidden /></button>
+          <button type="button" aria-label={t("Next item")} disabled={at === items.length - 1} onClick={() => rail.current?.go(at + 1)} className={arrow}><ChevronRight className="size-5" aria-hidden /></button>
         </div>
       </div>
     </>
@@ -108,7 +109,7 @@ function ColorStrip({ items, at, onSlide }: { items: Item[]; at: number; onSlide
     <div className="relative flex h-11 min-w-0 flex-1 items-center rounded-lg has-focus-visible:outline-2 has-focus-visible:outline-[#5c1226]">
       <Stripes items={items} />
       <span aria-hidden className="pointer-events-none absolute top-1 h-9 w-3.5 -translate-x-1/2 rounded-full border-3 border-[#260d13] bg-white/40" style={{ left: `${((at + 0.5) / items.length) * 100}%` }} />
-      <input type="range" aria-label="Slide through all clothes" min={0} max={items.length - 1} value={at} aria-valuetext={item && fullName(item)} onChange={(event) => onSlide(Number(event.target.value))} className="absolute inset-0 size-full cursor-ew-resize touch-pan-y opacity-0" />
+      <input type="range" aria-label={t("Slide through all clothes")} min={0} max={items.length - 1} value={at} aria-valuetext={item && fullName(item)} onChange={(event) => onSlide(Number(event.target.value))} className="absolute inset-0 size-full cursor-ew-resize touch-pan-y opacity-0" />
     </div>
   );
 }

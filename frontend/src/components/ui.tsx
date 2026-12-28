@@ -6,6 +6,7 @@ import {
   startTransition, useLayoutEffect, useRef, useState, ViewTransition,
   type ButtonHTMLAttributes, type PointerEvent, type ReactNode, type SelectHTMLAttributes,
 } from "react";
+import { t } from "@/lib/i18n";
 import { PROVIDER_LABELS, type Provider } from "@/lib/types";
 import { Picture } from "./picture";
 
@@ -145,7 +146,7 @@ export function Badge({ tone = "neutral", children, title }: { tone?: keyof type
 
 export function ProviderBadge({ provider, model }: { provider: Provider | ""; model: string | null }) {
   if (!provider) return null;
-  return <Badge title={model ?? undefined}>via {PROVIDER_LABELS[provider]}</Badge>;
+  return <Badge title={model ?? undefined}>{t("via {provider}", { provider: PROVIDER_LABELS[provider] })}</Badge>;
 }
 
 export const inputClass =
@@ -218,7 +219,7 @@ export function Notice({ tone = "warn", children }: { tone?: "warn" | "bad" | "g
 }
 
 /** Leads back to the screen or step before, looking the same everywhere. */
-export function BackButton({ label = "Back", className = "", onClick }: { label?: string; className?: string; onClick: () => void }) {
+export function BackButton({ label = t("Back"), className = "", onClick }: { label?: string; className?: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick} className={`-ml-2 inline-flex min-h-11 items-center gap-1 pr-3 font-semibold text-accent transition active:scale-[0.97] ${className}`}>
       <ChevronLeft className="size-5" aria-hidden /> {label}
@@ -278,7 +279,7 @@ export function Viewer({ src, alt, onClose }: { src: string; alt: string; onClos
     >
       <button
         type="button"
-        aria-label={near ? "Zoom out" : "Zoom in"}
+        aria-label={near ? t("Zoom out") : t("Zoom in")}
         onClick={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
           // The keyboard reports 0, 0, which means the middle.
@@ -289,7 +290,7 @@ export function Viewer({ src, alt, onClose }: { src: string; alt: string; onClos
       >
         <Picture src={src} alt={alt} className="size-full object-contain" />
       </button>
-      <button type="button" aria-label="Close" onClick={onClose} className="fixed top-[calc(0.75rem+env(safe-area-inset-top))] right-3 flex size-11 items-center justify-center rounded-full bg-black/60 text-white">
+      <button type="button" aria-label={t("Close")} onClick={onClose} className="fixed top-[calc(0.75rem+env(safe-area-inset-top))] right-3 flex size-11 items-center justify-center rounded-full bg-black/60 text-white">
         <X className="size-5" aria-hidden />
       </button>
     </dialog>
@@ -345,7 +346,7 @@ export function Sheet({ title, onClose, children, wide = false }: SheetProps) {
         >
           <span className="absolute top-2 left-1/2 h-1 w-9 -translate-x-1/2 rounded-full bg-line sm:hidden" aria-hidden />
           <h2 className="text-2xl leading-tight font-medium">{title}</h2>
-          <IconButton label="Close" onClick={close}>
+          <IconButton label={t("Close")} onClick={close}>
             <X className="size-5" aria-hidden />
           </IconButton>
         </div>

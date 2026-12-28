@@ -17,6 +17,7 @@ from typing import Any, Generic, TypeVar
 
 import httpx
 
+from ..language import t
 from .. import gpu
 from ..settings_store import Settings, mask
 from . import lmstudio
@@ -56,8 +57,8 @@ class AiUnavailableError(Exception):
 
     def __str__(self) -> str:
         if not self.reasons:
-            return "No AI helper is connected yet. Add a free key under You > AI helper."
-        return "The AI helper couldn't answer. " + " ".join(self.reasons)
+            return t("No AI helper is connected yet. Add a free key under You > AI helper.")
+        return " ".join((t("The AI helper couldn't answer."), *self.reasons))
 
 
 class ProviderError(Exception):
@@ -106,14 +107,14 @@ def _retry_after(response: httpx.Response) -> float:
 def _classify(response: httpx.Response) -> ProviderError:
     status, text = response.status_code, _error_text(response)
     if status == 429:
-        return ProviderError("rate limit reached", "pair", _retry_after(response))
+        return ProviderError(t("rate limit reached"), "pair", _retry_after(response))
     if status in (401, 403) or (status == 400 and "api key" in text.lower()):
-        return ProviderError(f"key rejected: {text}", "key")
+        return ProviderError(t("key rejected: {text}", text=text), "key")
     if status == 402:
-        return ProviderError("the account has no free quota", "key")
+        return ProviderError(t("the account has no free quota"), "key")
     if status in (400, 404, 422):
-        return ProviderError(f"model refused the request: {text}", "model")
-    return ProviderError(f"temporarily unavailable (HTTP {status})", "model", 30)
+        return ProviderError(t("model refused the request: {text}", text=text), "model")
+    return ProviderError(t("temporarily unavailable (HTTP {status})", status=status), "model", 30)
 
 
 class AiRouter:
@@ -137,25 +138,25 @@ class AiRouter:
                 plain = {k: v for k, v in payload.items() if k not in optional}
                 response = await self._client.post(url, json=plain, headers=headers, timeout=limits)
         except httpx.TimeoutException as exc:
-            raise ProviderError("timed out", "model", 30) from exc
+            raise ProviderError(t("timed out"), "model", 30) from exc
         except httpx.HTTPError as exc:
-            raise ProviderError("could not be reached", "provider") from exc
+            raise ProviderError(t("could not be reached"), "provider") from exc
         if response.is_error:
             raise _classify(response)
         try:
             body = response.json()
         except ValueError as exc:
-            raise ProviderError("sent an unreadable reply") from exc
+            raise ProviderError(t("sent an unreadable reply")) from exc
         if body.get("error"):  # OpenRouter can report upstream failures with HTTP 200
             error = body["error"]
             code = error.get("code") if isinstance(error, dict) else None
-            raise ProviderError("the model is busy", "pair" if code == 429 else "model", 60)
+            raise ProviderError(t("the model is busy"), "pair" if code == 429 else "model", 60)
         try:
             content = body["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
-            raise ProviderError("sent an empty reply") from exc
+            raise ProviderError(t("sent an empty reply")) from exc
         if not content:
-            raise ProviderError("sent an empty reply")
+            raise ProviderError(t("sent an empty reply"))
         return content
 
     @staticmethod
@@ -195,10 +196,10 @@ class AiRouter:
         else:
             base, keys, models = OPENROUTER_BASE, settings.openrouterApiKeys, settings.openrouterFreeModels
         if not models:
-            raise ProviderError("no models are listed in Settings")
+            raise ProviderError(t("no models are listed in Settings"))
         messages = await asyncio.to_thread(task.messages, False)
         skipped: set[str] = set()
-        last = ProviderError("rate limit reached on every key")
+        last = ProviderError(t("rate limit reached on every key"))
         for model, key in self._candidates(provider, keys, models):
             if model in skipped or key in skipped:
                 continue
@@ -212,7 +213,7 @@ class AiRouter:
                 text = await self._chat(base, key, payload, 90, optional=("response_format",))
                 data = task.parse(extract_json(text))
             except ValueError as exc:
-                last = ProviderError(f"{model} gave an unusable answer: {exc}")
+                last = ProviderError(t("{model} gave an unusable answer: {problem}", model=model, problem=exc))
                 skipped.add(model)
             except ProviderError as exc:
                 last = exc
@@ -236,11 +237,10 @@ class AiRouter:
         try:
             models = await lmstudio.list_models(self._client, settings.lmStudioUrl)
         except (httpx.HTTPError, ValueError, KeyError) as exc:
-            raise ProviderError("the server is not running") from exc
+            raise ProviderError(t("the server is not running")) from exc
         model = lmstudio.pick_model(models, settings.lmStudioModel, task.needs_vision)
         if not model:
-            kind = "vision model" if task.needs_vision else "model"
-            raise ProviderError(f"no {kind} is installed")
+            raise ProviderError(t("no vision model is installed") if task.needs_vision else t("no model is installed"))
         payload: dict[str, Any] = {
             "model": model,
             "messages": await asyncio.to_thread(task.messages, True),
@@ -251,7 +251,7 @@ class AiRouter:
         try:
             async with gpu.exclusive(wait_seconds=240):
                 await self._release_comfy(settings)
-                last = ProviderError("gave no usable answer")
+                last = ProviderError(t("gave no usable answer"))
                 for _ in range(2):
                     started = time.perf_counter()
                     text = await self._chat(
@@ -260,12 +260,12 @@ class AiRouter:
                     try:
                         data = task.parse(extract_json(text))
                     except ValueError as exc:
-                        last = ProviderError(f"{model} gave an unusable answer: {exc}")
+                        last = ProviderError(t("{model} gave an unusable answer: {problem}", model=model, problem=exc))
                         continue
                     return AiResult(data, "lmstudio", model, round((time.perf_counter() - started) * 1000))
                 raise last
         except gpu.GpuBusyError as exc:
-            raise ProviderError("a try-on render is using the graphics card") from exc
+            raise ProviderError(t("a try-on render is using the graphics card")) from exc
 
     async def _release_comfy(self, settings: Settings) -> None:
         if not gpu.comfy_models_loaded:
