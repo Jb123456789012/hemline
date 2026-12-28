@@ -348,13 +348,7 @@ function dress(image: ImageBitmap, piece: Piece, low: boolean, width: number): H
   };
   pen.lineCap = "round";
   line(HOOK, "#7f858c", 7);
-  if (!piece.clips) {
-    // Only the neck of the hanger. Its arms are inside the clothes.
-    const neck = "M296 172Q302 124 320 120Q338 124 344 172Z";
-    pen.fillStyle = "#a9794d";
-    pen.fill(new Path2D(neck));
-    line(neck, "#7b5230", 2);
-  }
+  // The rest of a hanger is in the picture itself, because its arms go through the straps (backend/app/hanger.py).
   pen.drawImage(image, 0, 0, size.width, size.height);
   if (piece.clips) {
     line("M222 126H418", "#7f858c", 9);
