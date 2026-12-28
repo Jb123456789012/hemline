@@ -10,6 +10,7 @@ import truststore
 truststore.inject_into_ssl()
 
 import logging  # noqa: E402
+import threading  # noqa: E402
 from collections.abc import AsyncIterator, Awaitable, Callable  # noqa: E402
 from contextlib import asynccontextmanager  # noqa: E402
 from urllib.parse import urlsplit  # noqa: E402
@@ -20,7 +21,7 @@ from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.responses import JSONResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
-from . import access, backup, config, drafts, settings_store, shown  # noqa: E402
+from . import access, backs, backup, config, drafts, settings_store, shown  # noqa: E402
 from .ai.router import AiRouter  # noqa: E402
 from .db import init_db  # noqa: E402
 from .comfy_process import ComfyProcess  # noqa: E402
@@ -55,6 +56,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         flatten = app.state.flatten = FlattenQueue(client, comfy)
         app.state.comfy_setup.on_ready = flatten.add_waiting
         unfinished = asyncio.create_task(flatten.add_waiting())  # from before the app was closed
+        threading.Thread(target=backs.cut_waiting, name="backs of clothes", daemon=True).start()
         yield
         unfinished.cancel()
         await app.state.updates.stop()

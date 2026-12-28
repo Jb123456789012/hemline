@@ -1,4 +1,25 @@
-import type { Category, ClothingTags, Formality, Season } from "./types";
+import { CATEGORY_LABELS, isOnePiece } from "./looks";
+import { CATEGORIES, type Category, type ClothingTags, type Formality, type Season } from "./types";
+
+/**
+ * What people choose from when they add clothes. Dresses and bodysuits have a place of their own there. They are kept
+ * as tops with a name that tells them apart, because that's where they are worn.
+ */
+export type Group = Category | "dress";
+export const GROUPS: Group[] = CATEGORIES.flatMap((category): Group[] => (category === "bottom" ? ["bottom", "dress"] : [category]));
+export const GROUP_LABELS: Record<Group, string> = { ...CATEGORY_LABELS, dress: "Dresses and bodysuits" };
+
+export const categoryOf = (group: Group): Category => (group === "dress" ? "top" : group);
+
+export function groupOf(item: Pick<ClothingTags, "category" | "subCategory">): Group {
+  return isOnePiece(item) || (item.category === "top" && /body ?suit|leotard/i.test(item.subCategory)) ? "dress" : item.category;
+}
+
+/** The name to keep for something from a group. "Maxi" alone would pass for a top. */
+export function nameIn(group: Group, name: string): string {
+  const typed = name.trim();
+  return group !== "dress" || groupOf({ category: "top", subCategory: typed }) === "dress" || /dress/i.test(typed) ? typed : `${typed} dress`.trim();
+}
 
 /** A kind of clothing people know by name, with what is usually true of it. */
 export interface Kind {
@@ -16,11 +37,15 @@ const NOT_SUMMER: Season[] = ["spring", "fall", "winter"];
 
 const kind = (name: string, warmth: number, season: Season[], formality: Formality = "casual"): Kind => ({ name, warmth, season, formality });
 
-export const KINDS: Record<Category, Kind[]> = {
+export const KINDS: Record<Group, Kind[]> = {
   top: [
     kind("t-shirt", 1, YEAR), kind("long-sleeve t-shirt", 2, NOT_SUMMER), kind("button-up shirt", 2, YEAR, "smart-casual"), kind("polo", 1, WARM, "smart-casual"),
-    kind("blouse", 2, YEAR, "smart-casual"), kind("tank top", 1, ["summer"]), kind("sweater", 4, COLD), kind("hoodie", 4, NOT_SUMMER), kind("dress", 1, WARM, "smart-casual"),
+    kind("blouse", 2, YEAR, "smart-casual"), kind("tank top", 1, ["summer"]), kind("sweater", 4, COLD), kind("hoodie", 4, NOT_SUMMER),
     kind("workout top", 1, YEAR, "athletic"),
+  ],
+  dress: [
+    kind("dress", 1, WARM, "smart-casual"), kind("maxi dress", 2, WARM, "smart-casual"), kind("jumpsuit", 2, YEAR, "smart-casual"), kind("romper", 1, WARM),
+    kind("overalls", 3, YEAR), kind("bodysuit", 1, YEAR),
   ],
   bottom: [
     kind("jeans", 3, YEAR), kind("chinos", 2, YEAR, "smart-casual"), kind("dress pants", 2, YEAR, "formal"), kind("shorts", 1, WARM), kind("skirt", 1, WARM, "smart-casual"),

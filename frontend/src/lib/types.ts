@@ -63,6 +63,10 @@ export interface Item extends ClothingTags {
   evenUrl: string;
   /** The way it hangs on a rail, or stands on a shelf. */
   hungUrl: string;
+  /** A photo of the back, or "" when there is none. */
+  backUrl: string;
+  /** False while the background of that photo is still being removed. */
+  backReady: boolean;
   hasFlat: boolean;
   /** Flattened by an earlier version, which showed the AI's drawing instead of the real photo. */
   flatIsDrawing: boolean;
@@ -119,6 +123,8 @@ export interface Draft {
   id: string;
   imageUrl: string;
   cutoutUrl: string;
+  /** The photo of the back as it was taken, if there is one. */
+  backUrl: string | null;
   cutoutOk: boolean;
   warning: string | null;
   tags: ClothingTags | null;

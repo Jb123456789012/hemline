@@ -56,6 +56,8 @@ def item_out(item: ClothingItem) -> ItemOut:
             "thumbUrl": storage_url(item.picture_path.removesuffix(".png") + "_thumb.webp"),
             "evenUrl": shown.url(item, "even"),
             "hungUrl": shown.url(item, "hung"),
+            "backUrl": storage_url(item.back_cutout_path or item.back_image_path) if item.back_image_path else "",
+            "backReady": bool(item.back_cutout_path),
             "hasFlat": bool(item.flat_path),
             "flatIsDrawing": item.flat_is_drawing,
             "flattenFailed": item.flatten_state == "failed",

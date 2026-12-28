@@ -95,8 +95,12 @@ export const api = {
   tagDraft: (id: string) => send<Draft>("POST", `/scan/${id}/tag`),
   /** A close-up of the label, for its brand and size. */
   addLabel: (id: string, photo: File) => upload<Draft>(`/scan/${id}/label`, photo),
+  /** The back of a scan. It's only stored, so this is quick. */
+  addDraftBack: (id: string, photo: File) => upload<Draft>(`/scan/${id}/back`, photo),
+  removeDraftBack: (id: string) => send<void>("DELETE", `/scan/${id}/back`),
   rotateDraft: (id: string, degrees: Turn) => send<Draft>("POST", `/scan/${id}/rotate`, { degrees }),
-  saveDraft: (id: string, tags: ClothingTags) => send<Item>("POST", `/scan/${id}/save`, tags),
+  /** `back` is another scan that shows the back of this one. */
+  saveDraft: (id: string, tags: ClothingTags, back?: string) => send<Item>("POST", `/scan/${id}/save${back ? `?back=${back}` : ""}`, tags),
   discardDraft: (id: string) => send<void>("DELETE", `/scan/${id}`),
 
   items: () => request<Item[]>("/items"),
@@ -126,7 +130,9 @@ export const api = {
   sayUnworn: (itemIds: number[]) => send<Item[]>("POST", "/items/unworn", { itemIds }),
   readPrint: (id: number) => send<Item>("POST", `/items/${id}/print`),
   readLabel: (id: number) => send<Item>("POST", `/items/${id}/label`),
-  rotateItem: (id: number, degrees: Turn) => send<Item>("POST", `/items/${id}/rotate`, { degrees }),
+  rotateItem: (id: number, degrees: Turn, side: "front" | "back" = "front") => send<Item>("POST", `/items/${id}/rotate`, { degrees, side }),
+  setBack: (id: number, photo: File) => upload<Item>(`/items/${id}/back`, photo),
+  removeBack: (id: number) => send<Item>("DELETE", `/items/${id}/back`),
   choosePicture: (id: number, showFlat: boolean) => send<Item>("POST", `/items/${id}/picture`, { showFlat }),
   flatten: (itemIds: number[]) => send<FlattenStatus>("POST", "/flatten", { itemIds }),
   flattenStatus: () => request<FlattenStatus>("/flatten"),

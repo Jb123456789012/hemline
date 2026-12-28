@@ -94,6 +94,9 @@ class ClothingItem(Base):
     # "waiting" for its turn, "failed" when it can't be flattened, "" when there is nothing to do.
     # "old" marks clothes from before flattening was automatic.
     flatten_state: Mapped[str] = mapped_column("flattenState", String(10), default="waiting", server_default="old")
+    # A photo of its back, if they took one, and the same without its background. "" for the second until that is done.
+    back_image_path: Mapped[str] = mapped_column("backImagePath", String(255), default="", server_default="")
+    back_cutout_path: Mapped[str] = mapped_column("backCutoutPath", String(255), default="", server_default="")
     season: Mapped[list[str]] = mapped_column(JSON, default=list)
     warmth_score: Mapped[int] = mapped_column("warmthScore", Integer, default=3)
     formality: Mapped[str] = mapped_column(String(20), default="casual")

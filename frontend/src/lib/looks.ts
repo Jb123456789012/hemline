@@ -6,10 +6,12 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   top: "Tops", bottom: "Bottoms", outerwear: "Outerwear", shoes: "Shoes", accessory: "Accessories", pajamas: "Pajamas",
 };
 
-/** Needs nothing below it. A dress shirt is a top, not a dress. */
+// The same words as in backend/app/wardrobe.py.
+const ONE_PIECE = /dress(es)?\b(?![ -](t-?shirt|shirt|blouse|top|tee|polo|sweater|vest))|jumpsuit|romper|overalls|dungarees|one[ -]piece|playsuit|catsuit|unitard|boiler ?suit|pinafore|gown/;
+
+/** Needs nothing below it. A dress shirt is a top, and a shirt dress is a dress. */
 export function isOnePiece(item: Pick<Item, "category" | "subCategory">): boolean {
-  const name = item.subCategory.toLowerCase();
-  return item.category === "top" && !name.includes("shirt") && /dress|jumpsuit|romper|overalls|one-piece|playsuit|gown/.test(name);
+  return item.category === "top" && ONE_PIECE.test(item.subCategory.toLowerCase());
 }
 
 /** What still has to be added before there is a whole outfit to wear. */

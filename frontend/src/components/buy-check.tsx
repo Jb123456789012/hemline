@@ -3,11 +3,10 @@
 import { Camera, CircleHelp, ThumbsDown, ThumbsUp } from "lucide-react";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
-import { KINDS } from "@/lib/clothes";
+import { categoryOf, GROUP_LABELS, groupOf, GROUPS, KINDS, type Group } from "@/lib/clothes";
 import { sentenceCase } from "@/lib/format";
-import { CATEGORY_LABELS } from "@/lib/looks";
 import { useStore } from "@/lib/store";
-import { CATEGORIES, type BuyOpinion, type Draft, type Item, type Wanted } from "@/lib/types";
+import { type BuyOpinion, type Draft, type Item, type Wanted } from "@/lib/types";
 import { useCamera } from "./camera";
 import { cloth, fullName, Garment } from "./garment";
 import { Swatches } from "./swatches";
@@ -23,11 +22,13 @@ export function BuyCheck({ onClose }: { onClose: () => void }) {
   const { fail } = useToast();
   const { data: status } = useStore("status");
   const [wanted, setWanted] = useState(NOTHING);
+  const [asDress, setAsDress] = useState(false); // while nothing in that group is chosen yet
   const [said, setSaid] = useState<{ about: Wanted; opinion: BuyOpinion } | null>(null);
   const [reading, setReading] = useState(false);
   const answer = useRef<HTMLDivElement>(null);
   const ready = wanted.subCategory !== "" && wanted.primaryColor !== "";
-  const kinds = KINDS[wanted.category];
+  const group: Group = asDress && !wanted.subCategory ? "dress" : groupOf(wanted);
+  const kinds = KINDS[group];
   const known = kinds.some((kind) => kind.name === wanted.subCategory);
   const opinion = ready ? said?.opinion : undefined;
 
@@ -74,8 +75,18 @@ export function BuyCheck({ onClose }: { onClose: () => void }) {
       <fieldset className="mt-6">
         <legend className="mb-2 text-sm font-medium">What is it?</legend>
         <div className={EDGE}>
-          {CATEGORIES.filter((category) => category !== "pajamas").map((category) => (
-            <Pill key={category} selected={category === wanted.category} onClick={() => category !== wanted.category && setWanted({ ...NOTHING, category, primaryColor: wanted.primaryColor })}>{CATEGORY_LABELS[category]}</Pill>
+          {GROUPS.filter((one) => one !== "pajamas").map((one) => (
+            <Pill
+              key={one}
+              selected={one === group}
+              onClick={() => {
+                if (one === group) return;
+                setAsDress(one === "dress");
+                setWanted({ ...NOTHING, category: categoryOf(one), primaryColor: wanted.primaryColor });
+              }}
+            >
+              {GROUP_LABELS[one]}
+            </Pill>
           ))}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">

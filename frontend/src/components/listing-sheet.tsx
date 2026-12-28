@@ -22,9 +22,10 @@ export function ListingSheet({ item, onClose }: { item: Item; onClose: () => voi
   const [price, setPrice] = useState(() => String(startPrice(item) || ""));
   const pictures = item.isBasic ? [] : [
     { name: "On white", url: `/api/items/${item.id}/listing.jpg?of=${encodeURIComponent(item.cutoutUrl)}` },
+    ...(item.backReady ? [{ name: "The back", url: `/api/items/${item.id}/listing.jpg?side=back&of=${encodeURIComponent(item.backUrl)}` }] : []),
     { name: "Your original photo", url: item.imageUrl },
   ];
-  const [chosen, setChosen] = useState<string[]>(pictures.slice(0, 1).map((picture) => picture.url));
+  const [chosen, setChosen] = useState<string[]>(pictures.slice(0, item.backReady ? 2 : 1).map((picture) => picture.url));
   const [busy, setBusy] = useState(false);
   const titleBox = useRef<HTMLInputElement>(null);
   const textBox = useRef<HTMLTextAreaElement>(null);
@@ -105,7 +106,7 @@ export function ListingSheet({ item, onClose }: { item: Item; onClose: () => voi
                   );
                 })}
               </ul>
-              <p className="mt-2 text-sm text-muted">The original shows the room behind it. Add photos of the back, the label{item.flaws.some((flaw) => flaw.state === "open") ? " and each flaw" : " and any flaws"}.</p>
+              <p className="mt-2 text-sm text-muted">The original shows the room behind it. Add photos of {item.backReady ? "" : "the back, "}the label{item.flaws.some((flaw) => flaw.state === "open") ? " and each flaw" : " and any flaws"}.</p>
               <Button className="mt-3" busy={busy} disabled={chosen.length === 0} icon={<Share className="size-4" aria-hidden />} onClick={() => void handOver()}>{chosen.length > 1 ? "Save or share photos" : "Save or share photo"}</Button>
             </>
           )}
