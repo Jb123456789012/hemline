@@ -3,7 +3,6 @@
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { errorText } from "@/lib/api";
-import { t } from "@/lib/i18n";
 
 interface Toast {
   id: number;
@@ -94,6 +93,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 export function useToast(): ToastApi {
   const value = useContext(ToastContext);
-  if (!value) throw new Error(t("useToast must be used inside ToastProvider"));
+  if (!value) throw new Error("useToast must be used inside ToastProvider");
   return value;
 }

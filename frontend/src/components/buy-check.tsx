@@ -17,7 +17,7 @@ import { useToast } from "./toast";
 import { Button, Pill, Sheet } from "./ui";
 
 const NOTHING: Wanted = { category: "top", subCategory: "", primaryColor: "", warmthScore: 3, formality: "casual", printText: "", secondaryColors: [] };
-const VERDICTS = { buy: { icon: ThumbsUp, get look() { return t("bg-good-soft text-good"); } }, maybe: { icon: CircleHelp, get look() { return t("bg-tile text-muted"); } }, skip: { icon: ThumbsDown, get look() { return t("bg-warn-soft text-warn"); } } } as const;
+const VERDICTS = { buy: { icon: ThumbsUp, look: "bg-good-soft text-good" }, maybe: { icon: CircleHelp, look: "bg-tile text-muted" }, skip: { icon: ThumbsDown, look: "bg-warn-soft text-warn" } } as const;
 const EDGE = "-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0";
 
 /** Tells whether something in a store is worth buying, as soon as it knows what it is and its color. */

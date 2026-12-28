@@ -150,7 +150,7 @@ function NewTrip({ onClose, onAdded }: { onClose: () => void; onAdded: (trip: Tr
   );
 }
 
-const degrees = (weather: DayWeather) => `${weather.usual ? "about " : ""}${weather.high}°`;
+const degrees = (weather: DayWeather) => (weather.usual ? t("about {degrees}°", { degrees: weather.high }) : `${weather.high}°`);
 
 function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
   const { notify, fail } = useToast();
@@ -232,7 +232,7 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
           </li>
         ))}
       </ul>
-      {guessed && !over && <p className="mt-3 text-sm text-muted">{t("&ldquo;About&rdquo; means it's based on last year's weather. You'll see the real forecast closer to your trip.")}</p>}
+      {guessed && !over && <p className="mt-3 text-sm text-muted">{t("“About” means it's based on last year's weather. You'll see the real forecast closer to your trip.")}</p>}
 
       <div className="mt-8 flex items-baseline justify-between gap-3">
         <h3 className="text-2xl font-medium">{t("Packing list")}</h3>

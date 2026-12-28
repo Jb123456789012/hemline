@@ -20,7 +20,7 @@ export function Planner() {
           value={view}
           onChange={setView}
           className="w-full sm:w-auto"
-          options={[{ value: "ahead", label: t("Coming up") }, { value: "trips", label: t("Trips") }, { value: "worn", label: t("Worn") }]}
+          options={[{ value: "ahead", label: t("Coming up") }, { value: "trips", label: t("Trips") }, { value: "worn", label: t("Worn|days in the past") }]}
         />
       </PageTitle>
       <Settled key={view}>{view === "ahead" ? <ComingUp /> : view === "trips" ? <Trips /> : <Worn />}</Settled>

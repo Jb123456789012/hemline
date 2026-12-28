@@ -109,7 +109,7 @@ export function TryOnProvider({ children }: { children: ReactNode }) {
 /** The state of one outfit's preview, and the newest picture of it. */
 export function useTryOn(outfit: Outfit) {
   const value = useContext(Context);
-  if (!value) throw new Error(t("useTryOn must be used inside TryOnProvider"));
+  if (!value) throw new Error("useTryOn must be used inside TryOnProvider");
   const job = value.jobs[outfit.id] ?? null;
   return {
     job,

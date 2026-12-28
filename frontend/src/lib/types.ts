@@ -518,7 +518,7 @@ export interface TryOnJob {
 }
 
 export const PROVIDER_LABELS: Record<Provider, string> = {
-  get gemini() { return t("Google Gemini"); },
-  get openrouter() { return t("OpenRouter"); },
+  gemini: "Google Gemini",
+  openrouter: "OpenRouter",
   get lmstudio() { return t("Local AI"); },
 };

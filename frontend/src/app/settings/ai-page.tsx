@@ -94,8 +94,8 @@ function Providers({ settings, onSettings, save }: CardProps) {
 }
 
 const TITLES: Record<Provider, string> = {
-  get gemini() { return t("Google Gemini"); },
-  get openrouter() { return t("OpenRouter"); },
+  gemini: "Google Gemini",
+  openrouter: "OpenRouter",
   get lmstudio() { return t("LM Studio on this computer"); },
 };
 
@@ -156,7 +156,7 @@ function ProviderSection({ provider, position, last, settings, onMove, onToggle,
             {result && (
               <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
                 <Badge tone={result.ok ? "good" : "bad"}>{result.ok ? t("Pass") : t("Fail")}</Badge>
-                {result.latencyMs !== null && <span className="tabular-nums">{t("{latencyMs} ms", { latencyMs: result.latencyMs })}</span>}
+                {result.latencyMs !== null && <span className="tabular-nums">{result.latencyMs} ms</span>}
                 {result.model && <span className="break-all text-muted">{result.model}</span>}
               </div>
             )}
@@ -388,7 +388,7 @@ function OpenRouterFields({ settings, onSettings, save }: CardProps) {
             className={inputClass}
             value={draft}
             list={listId}
-            placeholder={t("provider/model:free")}
+            placeholder="provider/model:free"
             spellCheck={false}
             autoCapitalize="none"
             onChange={(e) => setDraft(e.target.value)}

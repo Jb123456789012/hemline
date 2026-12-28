@@ -161,7 +161,7 @@ function Steps({ here = false }: { here?: boolean }) {
   const [kind, setKind] = useState<keyof typeof STEPS>(() => (navigator.userAgent.includes("Android") ? "android" : "iphone"));
   return (
     <div>
-      <Segmented label={t("Kind of phone")} value={kind} onChange={setKind} className="mb-5 max-w-72" options={[{ value: "iphone", label: t("iPhone") }, { value: "android", label: t("Android") }]} />
+      <Segmented label={t("Kind of phone")} value={kind} onChange={setKind} className="mb-5 max-w-72" options={[{ value: "iphone", label: "iPhone" }, { value: "android", label: "Android" }]} />
       <ol className="space-y-2">
         {STEPS[kind].map(({ icon, title, detail }, n) => {
           const done = here && n === 0;

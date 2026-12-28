@@ -125,7 +125,7 @@ function AddFlaw({ busy, onAdd, onCancel }: { busy: boolean; onAdd: (flaw: Flaw)
       <div role="group" aria-label={t("What is wrong")} className="flex flex-wrap gap-2">
         {(Object.keys(FLAWS) as FlawKind[]).map((option) => <Pill key={option} selected={kind === option} onClick={() => setKind(option)}>{FLAWS[option]}</Pill>)}
       </div>
-      <Segmented label={t("Size")} value={size} onChange={setSize} options={[{ value: "small", label: t("Small") }, { value: "large", label: t("Large") }]} />
+      <Segmented label={t("Size|of a flaw")} value={size} onChange={setSize} options={[{ value: "small", label: t("Small") }, { value: "large", label: t("Large") }]} />
       <input className={inputClass} aria-label={t("Where it is")} placeholder={t("Where? For example, left cuff")} maxLength={80} value={where} onChange={(event) => setWhere(event.target.value)} />
       <div className="flex gap-2">
         <Button variant="primary" busy={busy} onClick={() => onAdd({ kind, size, where: where.trim(), by: "you", state: "open" })}>{t("Add")}</Button>

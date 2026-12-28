@@ -135,6 +135,6 @@ export function ItemProvider({ children }: { children: ReactNode }) {
 
 export function useItems(): ItemsApi {
   const value = useContext(Context);
-  if (!value) throw new Error(t("useItems must be used inside ItemProvider"));
+  if (!value) throw new Error("useItems must be used inside ItemProvider");
   return value;
 }

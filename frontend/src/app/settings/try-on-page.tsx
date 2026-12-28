@@ -23,8 +23,8 @@ const MODES: Mode[] = [
   { value: "custom_workflow", get title() { return t("Realistic"); }, get detail() { return t("Shows you wearing the outfit. Needs ComfyUI, which you can set up above."); } },
 ];
 const OTHER_MODES: Mode[] = [
-  { value: "catvton", get title() { return t("CatVTON"); }, get detail() { return t("Fits one garment at a time. You add the CatVTON nodes yourself."); } },
-  { value: "leffa", get title() { return t("Leffa"); }, get detail() { return t("Fits one garment at a time. You add the Leffa, CatVTON and ControlNet Aux nodes yourself."); } },
+  { value: "catvton", title: "CatVTON", get detail() { return t("Fits one garment at a time. You add the CatVTON nodes yourself."); } },
+  { value: "leffa", title: "Leffa", get detail() { return t("Fits one garment at a time. You add the Leffa, CatVTON and ControlNet Aux nodes yourself."); } },
 ];
 
 export function TryOnPage() {
@@ -132,7 +132,7 @@ function TryOn({ settings, onSettings, save }: CardProps) {
               </div>
               <input ref={input} type="file" accept=".json,application/json" hidden onChange={upload} />
               <p className="mt-3 text-xs text-muted">
-                {t("For your own: in ComfyUI, title one Load Image node &ldquo;Person&rdquo; and the other &ldquo;Garment&rdquo;, then use Export (API).")}
+                {t("For your own: in ComfyUI, title one Load Image node “Person” and the other “Garment”, then use Export (API).")}
               </p>
             </div>
             <TextSetting label={t("ComfyUI address")} type="url" value={settings.comfyUiUrl} onSave={(comfyUiUrl) => save({ comfyUiUrl })} />
@@ -141,7 +141,7 @@ function TryOn({ settings, onSettings, save }: CardProps) {
               {result && (
                 <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
                   <Badge tone={result.ok ? "good" : "bad"}>{result.ok ? t("Pass") : t("Fail")}</Badge>
-                  {result.latencyMs !== undefined && <span className="tabular-nums">{t("{latencyMs} ms", { latencyMs: result.latencyMs })}</span>}
+                  {result.latencyMs !== undefined && <span className="tabular-nums">{result.latencyMs} ms</span>}
                   {result.device && <span className="text-muted">{t("{device}, {free} of {total} GB free", { device: result.device, free: result.vramFreeGb ?? "?", total: result.vramTotalGb ?? "?" })}</span>}
                 </div>
               )}
