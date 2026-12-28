@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.24",
+    "date": "2026-12-28",
+    "changes": [
+      "The camera takes photos by itself much more easily. You don't have to hold perfectly still, and your feet, a shadow or the edge of the surface no longer make it think an item is cut off",
+      "If ComfyUI closes while Hemline smooths out a photo or shows an outfit on you, Hemline opens it again and carries on, so you don't have to go to your computer"
+    ]
+  },
+  {
     "version": "1.23",
     "date": "2026-12-28",
     "changes": [
