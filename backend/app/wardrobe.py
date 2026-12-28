@@ -1,6 +1,7 @@
 """Facts about clothes that both the AI and the built-in stylist go by, and the diary of what was worn."""
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from datetime import date, datetime, timedelta
 
@@ -10,14 +11,15 @@ from sqlalchemy.orm import Session
 from .models import ClothingItem, Wear, utcnow
 
 RECENT_DAYS = 5
-ONE_PIECE_WORDS = ("dress", "jumpsuit", "romper", "overalls", "one-piece", "playsuit", "gown")
+# The same words as in frontend/src/lib/looks.ts. "dress shirt" is a top, and "shirt dress" is a dress.
+ONE_PIECE = re.compile(
+    r"dress(es)?\b(?![ -](t-?shirt|shirt|blouse|top|tee|polo|sweater|vest))|jumpsuit|romper|overalls|dungarees|one[ -]piece|playsuit|catsuit|unitard|boiler ?suit|pinafore|gown"
+)
 WEAR_ORDER = ("outerwear", "top", "bottom", "shoes", "accessory", "pajamas")
 
 
 def is_one_piece(item: ClothingItem) -> bool:
-    name = (item.sub_category or "").lower()
-    # "dress shirt" is a top, not a dress.
-    return item.category == "top" and "shirt" not in name and any(w in name for w in ONE_PIECE_WORDS)
+    return item.category == "top" and ONE_PIECE.search((item.sub_category or "").lower()) is not None
 
 
 def worn_recently(item: ClothingItem, now: datetime) -> bool:

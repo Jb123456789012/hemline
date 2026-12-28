@@ -13,12 +13,12 @@ from pydantic import Field, ValidationError
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from .. import condition, config, drafts, imaging, settings_store, shown
+from .. import backs, condition, config, drafts, imaging, settings_store, shown
 from ..ai.router import AiUnavailableError
 from ..ai.tasks import agreed_label, agreed_print, condition_task, has_screen, label_task, print_task, tag_task, text_task, value_task
 from ..models import BASIC_PREFIX, FLAT_PREFIX, ClothingItem, UserAvatar, Wear
 from ..schemas import (
-    ApiModel, AvatarOut, AvatarUpdate, ClothingTags, DraftOut, EstimateRequest, FitSays, FlattenRequest, Flaw, ItemOut, Leaving, PictureRequest, RotateRequest,
+    ApiModel, AvatarOut, AvatarUpdate, ClothingTags, DraftOut, EstimateRequest, FitSays, FlattenRequest, Flaw, ItemOut, Leaving, PictureRequest, RotateRequest, Side,
 )
 from ..serializers import avatar_out, item_out
 from ..comfyui_client import ComfyError
@@ -114,18 +114,49 @@ def rotate_draft(draft_id: str, body: RotateRequest, person_id: PersonId) -> Dra
     return draft
 
 
+@router.post("/scan/{draft_id}/back")
+async def add_draft_back(draft_id: str, file: UploadFile, person_id: PersonId) -> DraftOut:
+    """A photo of the back. It's only kept for now, so it never holds up a scan."""
+    _own_draft(draft_id, person_id)
+    image = await _decode(file)
+    draft = await asyncio.to_thread(drafts.set_back, draft_id, image)
+    if draft is None:
+        drafts.discard(draft_id)
+        raise HTTPException(404, "This scan has already been saved or discarded.")
+    return draft
+
+
+@router.delete("/scan/{draft_id}/back", status_code=204)
+def remove_draft_back(draft_id: str, person_id: PersonId) -> None:
+    _own_draft(draft_id, person_id)
+    drafts.set_back(draft_id, None)
+
+
 @router.post("/scan/{draft_id}/save", status_code=201)
 def save_draft(
-    draft_id: str, tags: ClothingTags, session: Db, person_id: PersonId, flatten: Flatten, later: BackgroundTasks
+    draft_id: str, tags: ClothingTags, session: Db, person_id: PersonId, flatten: Flatten, later: BackgroundTasks, back: str | None = None
 ) -> ItemOut:
-    """Add a scan to the closet. Flattening follows by itself, after the answer is sent."""
+    """Add a scan to the closet. Flattening follows by itself, after the answer is sent.
+
+    `back` is another scan that turned out to show the back of this item.
+    """
     _own_draft(draft_id, person_id)
+    if back:
+        if back == draft_id:
+            raise HTTPException(422, "Choose a different photo for the back.")
+        _own_draft(back, person_id)
+        drafts.set_back(draft_id, None)
+        back_image, back_cutout = drafts.promote(back)
+    else:
+        back_image, back_cutout = drafts.promote_back(draft_id), ""
     rotation, print_read = drafts.rotation(draft_id), drafts.print_was_read(draft_id)
     image_path, cutout_path = drafts.promote(draft_id)
     item = ClothingItem(
         person_id=person_id,
         image_path=image_path,
         cutout_path=cutout_path,
+        back_image_path=back_image,
+        back_cutout_path=back_cutout,
         rotation=rotation,
         wear_count=0,
         print_read=print_read or bool(tags.print_text or tags.print_about),
@@ -134,6 +165,8 @@ def save_draft(
     session.add(item)
     session.commit()
     later.add_task(flatten.add_waiting)
+    if back_image and not back_cutout:
+        later.add_task(backs.cut_waiting)
     return item_out(item)
 
 
@@ -336,6 +369,30 @@ async def replace_photo(
     return item_out(item)
 
 
+@router.post("/items/{item_id}/back")
+async def set_back(item_id: int, file: UploadFile, session: Db, person_id: PersonId, later: BackgroundTasks) -> ItemOut:
+    """Add a photo of the back, or take a new one."""
+    item = _item(session, item_id, person_id)
+    path = await asyncio.to_thread(backs.keep, await _decode(file))
+    session.refresh(item)
+    previous = item.back_image_path, item.back_cutout_path
+    item.back_image_path, item.back_cutout_path = path, ""
+    session.commit()
+    backs.delete(*previous)
+    later.add_task(backs.cut_waiting)
+    return item_out(item)
+
+
+@router.delete("/items/{item_id}/back")
+def remove_back(item_id: int, session: Db, person_id: PersonId) -> ItemOut:
+    item = _item(session, item_id, person_id)
+    previous = item.back_image_path, item.back_cutout_path
+    item.back_image_path = item.back_cutout_path = ""
+    session.commit()
+    backs.delete(*previous)
+    return item_out(item)
+
+
 @router.post("/items/{item_id}/recut")
 def recut_item(
     item_id: int, session: Db, person_id: PersonId, flatten: Flatten, later: BackgroundTasks
@@ -367,6 +424,8 @@ def rotate_item(
 ) -> ItemOut:
     """Turn an item's pictures clockwise. The original photo stays as it was taken."""
     item = _item(session, item_id, person_id)
+    if body.side == "back":
+        return _rotate_back(session, item, body.degrees)
     previous = [item.cutout_path, item.flat_path]
     turned = []
     for path, prefix in zip(previous, ("", "" if item.flat_is_drawing else FLAT_PREFIX)):
@@ -383,6 +442,17 @@ def rotate_item(
     session.commit()
     for path in previous:
         imaging.delete_picture(path)
+    return item_out(item)
+
+
+def _rotate_back(session: Session, item: ClothingItem, degrees: int) -> ItemOut:
+    previous = item.back_cutout_path
+    if not previous:
+        raise HTTPException(409, "The photo of the back isn't ready yet. Try again in a moment.")
+    with Image.open(config.STORAGE_DIR / previous) as image:
+        item.back_cutout_path = imaging.store_picture(imaging.turn(image, degrees))
+    session.commit()
+    imaging.delete_picture(previous)
     return item_out(item)
 
 
@@ -522,11 +592,14 @@ def write_flaws(item_id: int, body: FlawsRequest, session: Db, person_id: Person
 
 
 @router.get("/items/{item_id}/listing.jpg")
-async def listing_photo(item_id: int, session: Db, person_id: PersonId) -> Response:
+async def listing_photo(item_id: int, session: Db, person_id: PersonId, side: Side = "front") -> Response:
     """The item as photographed, on white. Never the smoothed picture: a buyer has to see the real thing."""
     item = _item(session, item_id, person_id)
+    picture = item.back_cutout_path if side == "back" else item.cutout_path
+    if not picture:
+        raise HTTPException(404, "This item's picture is missing.")
     try:
-        data = await asyncio.to_thread(imaging.square_jpeg, config.STORAGE_DIR / item.cutout_path)
+        data = await asyncio.to_thread(imaging.square_jpeg, config.STORAGE_DIR / picture)
     except FileNotFoundError as exc:
         raise HTTPException(404, "This item's picture is missing.") from exc
     return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
@@ -620,10 +693,12 @@ def bring_back(item_id: int, session: Db, person_id: PersonId) -> ItemOut:
 def delete_item(item_id: int, session: Db, person_id: PersonId) -> None:
     item = _item(session, item_id, person_id)
     photo, pictures = config.STORAGE_DIR / item.image_path, (item.cutout_path, item.flat_path)
+    back = item.back_image_path, item.back_cutout_path
     session.query(Wear).filter(Wear.item_id == item.id).delete()
     session.delete(item)
     session.commit()
     photo.unlink(missing_ok=True)
+    backs.delete(*back)
     for path in pictures:
         imaging.delete_picture(path)
 

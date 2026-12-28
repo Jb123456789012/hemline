@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Crosshair, Flashlight, FlashlightOff, Images, RotateCcw, Tag, X } from "lucide-react";
+import { Check, Crosshair, Flashlight, FlashlightOff, Repeat2, Images, RotateCcw, Tag, X } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import {
   askForLevel, checkPhoto, hasLiveCamera, isTouch, middle, mustAskForLevel, photoOf, remembered, sample, tiltOf, type Tilt,
@@ -15,8 +15,11 @@ import { useModal } from "./ui";
 interface CameraOptions {
   /** Gets each photo. The name it answers with is what the calls below use. */
   onPhoto: (photo: File) => string | void;
-  /** For several photos in a row. `onLabel` gets a close-up of the label, and is null when nothing could read it. */
-  series?: { onLabel: ((id: string, photo: File) => void) | null; onTakeBack: (id: string) => void };
+  /**
+   * For several photos in a row. `onLabel` gets a close-up of the label, and is null when nothing could read it.
+   * `onBack` gets a photo of the item's back, for whoever wants one.
+   */
+  series?: { onLabel: ((id: string, photo: File) => void) | null; onBack: (id: string, photo: File) => void; onTakeBack: (id: string) => void };
 }
 
 /**
@@ -127,6 +130,9 @@ interface Taken {
   id: string;
   url: string;
   hasLabel: boolean;
+  hasBack: boolean;
+  /** What was photographed last, which is what "Retake" is about. */
+  latest: "item" | "back";
 }
 
 interface LiveCameraProps extends CameraOptions {
@@ -145,7 +151,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
   const [light, setLight] = useState<boolean | null>(null); // null when the phone has none to switch on
   const [auto, setAuto] = useState(() => remembered.get("auto") !== "off");
   const [askLevel, setAskLevel] = useState(() => mustAskForLevel() && remembered.get("level") !== "on");
-  const [aim, setAim] = useState<"item" | "label">("item");
+  const [aim, setAim] = useState<"item" | "back" | "label">("item");
   const [view, setView] = useState(NOTHING);
   const [taken, setTaken] = useState<Taken[]>([]);
   const [flash, setFlash] = useState(0);
@@ -161,6 +167,8 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
     done: null as Shot | null, // the last item, which isn't taken twice
     doneAt: 0, // when it was last in view
     label: null as Float32Array | null, // the last label, which isn't an item
+    turned: false, // whether the item was picked up since its back was asked for
+    stirred: false, // whether anything moved since then
     busy: false,
   });
 
@@ -252,7 +260,14 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
     if (memory.label && difference(luma, memory.label) > MOVED_ON) memory.label = null;
     const now = performance.now();
     if (memory.done && sameItem(memory.done, shot)) memory.doneAt = now;
-    const again = memory.label !== null || (memory.done !== null && now - memory.doneAt < SAME_MS);
+    if (aim === "back" && !memory.turned) {
+      // The front is still lying there, and the back of a plain shirt looks just like it. So wait until it was picked up.
+      memory.stirred ||= moved !== null && moved > MOVED_ON;
+      memory.turned = memory.stirred && now - memory.doneAt >= SAME_MS;
+      memory.shutter.reset();
+      return say(auto ? "Turn it over" : "Turn it over, then tap", { box, cut: [], good: false, progress: 0 });
+    }
+    const again = aim === "item" && (memory.label !== null || (memory.done !== null && now - memory.doneAt < SAME_MS));
     if (again) {
       memory.shutter.reset();
       memory.goodAt = now;
@@ -260,7 +275,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
     }
     const held = tilt.current;
     const { good, moving, progress, take: ready } = memory.shutter.look(
-      { shot, moved, lean: held?.degrees ?? 0, wary: memory.done !== null && sameColor(memory.done, shot) }, now,
+      { shot, moved, lean: held?.degrees ?? 0, wary: aim === "item" && memory.done !== null && sameColor(memory.done, shot) }, now,
     );
     if (good) {
       say(auto ? "Good. Hold it there" : "Looks good. Tap to take it", { box, cut: [], good: true, progress: auto ? progress : 0 });
@@ -291,14 +306,14 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
     memory.busy = true;
     try {
       const whole = middle(element.videoWidth, element.videoHeight);
-      const frame = aim === "item" ? whole
+      const frame = aim !== "label" ? whole
         : { x: whole.x + LABEL.x * whole.width, y: whole.y + LABEL.y * whole.height, width: LABEL.width * whole.width, height: LABEL.height * whole.height };
       const { shape, focus } = sample(element, frame);
-      const saving = photoOf(element, frame, aim === "item" ? `photo-${taken.length + 1}.jpg` : "label.jpg");
+      const saving = photoOf(element, frame, aim === "item" ? `photo-${taken.length + 1}.jpg` : `${aim}.jpg`);
       setFlash((count) => count + 1);
       navigator.vibrate?.(25);
       const photo = await saving;
-      const shot = aim === "item" ? judge(shape, focus) : null;
+      const shot = aim !== "label" ? judge(shape, focus) : null;
       if (isBlurred(shot?.blur ?? blurOf(lumaOf(focus), focus.width, focus.height))) setDoubt({ photo, url: link(photo), shot });
       else keep(photo, shot);
     } catch (error) {
@@ -325,14 +340,29 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
       setTaken((all) => all.map((one) => (one === last ? { ...one, hasLabel: true } : one)));
       return setAim("item");
     }
+    if (aim === "back") {
+      if (last) series?.onBack(last.id, photo);
+      Object.assign(run.current, { done: shot, doneAt: performance.now() });
+      setTaken((all) => all.map((one) => (one === last ? { ...one, hasBack: true, latest: "back" } : one)));
+      return setAim("item");
+    }
     const id = onPhoto(photo);
     if (!series) return onClose();
     Object.assign(run.current, { done: shot, doneAt: performance.now() });
-    if (id) setTaken((all) => [...all, { id, url: link(photo), hasLabel: false }]);
+    if (id) setTaken((all) => [...all, { id, url: link(photo), hasLabel: false, hasBack: false, latest: "item" }]);
+  }
+
+  function turnOver() {
+    Object.assign(run.current, { turned: false, stirred: false, doneAt: performance.now(), goodAt: performance.now() });
+    setAim("back");
   }
 
   function takeBack() {
     if (!last) return;
+    if (last.latest === "back") {
+      Object.assign(run.current, { turned: true, goodAt: 0 }); // it was turned over already
+      return setAim("back");
+    }
     series?.onTakeBack(last.id);
     setTaken((all) => all.slice(0, -1));
     Object.assign(run.current, { done: null, goodAt: 0 });
@@ -357,7 +387,7 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
           <>
             {askLevel && <Round label="Turn on the level" onClick={() => void askForLevel().then((granted) => setAskLevel(!granted))}><Crosshair className="size-5" aria-hidden /></Round>}
             {light !== null && <Round label={light ? "Turn the light off" : "Turn the light on"} on={light} onClick={() => void switchLight()}>{light ? <Flashlight className="size-5" aria-hidden /> : <FlashlightOff className="size-5" aria-hidden />}</Round>}
-            {aim === "item" && (
+            {aim !== "label" && (
               <button
                 type="button"
                 aria-pressed={auto}
@@ -405,25 +435,24 @@ function LiveCamera({ onPhoto, series, onClose, onPick }: LiveCameraProps) {
             className="size-full object-cover"
           />
           <Brackets view={view} />
-          {view.tilt && view.tilt.degrees > 7 && aim === "item" && phase === "on" && <Level tilt={view.tilt} />}
+          {view.tilt && view.tilt.degrees > 7 && aim !== "label" && phase === "on" && <Level tilt={view.tilt} />}
           {flash > 0 && <span key={flash} className="flash pointer-events-none absolute inset-0 bg-white" aria-hidden />}
           <div role="status" className="absolute inset-x-3 top-3 flex flex-col items-center gap-1.5 text-center">
             <p className={`rounded-full px-4 py-2 text-[0.9375rem] font-semibold transition-colors ${view.good ? "bg-bar-on text-[#4d1525]" : "bg-[#15080c]/75 text-white"}`}>
               {phase === "starting" ? "Starting the camera" : view.tip || "Looking for your item"}
             </p>
-            {view.stuck && aim === "item" && <p className="rounded-full bg-[#15080c]/75 px-3 py-1 text-sm">You can take it anyway</p>}
+            {view.stuck && aim !== "label" && <p className="rounded-full bg-[#15080c]/75 px-3 py-1 text-sm">You can take it anyway</p>}
           </div>
         </Fitted>
 
         <div className="flex shrink-0 flex-col justify-end landscape:w-44">
           {series && (
             <div className="flex h-14 items-center justify-center gap-2 landscape:h-auto landscape:flex-col landscape:gap-1.5 landscape:pb-2">
-              {aim === "label" ? <Chip onClick={() => setAim("item")}>Skip the label</Chip> : last && (
+              {aim !== "item" ? <Chip onClick={() => setAim("item")}>{aim === "label" ? "Skip the label" : last?.hasBack ? "Keep the photo I have" : "Skip the back"}</Chip> : last && (
                 <>
-                  <Chip onClick={takeBack}><RotateCcw className="size-4" aria-hidden />Take it again</Chip>
-                  {series.onLabel && (last.hasLabel
-                    ? <span className="flex items-center gap-1.5 px-3 text-sm font-semibold text-bar-on"><Check className="size-4" aria-hidden />Label added</span>
-                    : <Chip onClick={() => setAim("label")}><Tag className="size-4" aria-hidden />Add the label</Chip>)}
+                  <Chip onClick={takeBack}><RotateCcw className="size-4" aria-hidden />Retake</Chip>
+                  {last.hasBack ? <Added>Back</Added> : <Chip onClick={turnOver}><Repeat2 className="size-4" aria-hidden />Add back</Chip>}
+                  {series.onLabel && (last.hasLabel ? <Added>Label</Added> : <Chip onClick={() => setAim("label")}><Tag className="size-4" aria-hidden />Add label</Chip>)}
                 </>
               )}
             </div>
@@ -536,8 +565,12 @@ function Round({ label, on = false, onClick, children }: { label: string; on?: b
   );
 }
 
+function Added({ children }: { children: ReactNode }) {
+  return <span className="flex items-center gap-1.5 px-2 text-sm font-semibold text-bar-on"><Check className="size-4" aria-hidden />{children}<span className="sr-only"> added</span></span>;
+}
+
 function Chip({ onClick, children }: { onClick: () => void; children: ReactNode }) {
-  return <button type="button" onClick={onClick} className="flex min-h-11 items-center gap-1.5 rounded-full bg-white/12 px-4 text-sm font-semibold whitespace-nowrap transition active:scale-95">{children}</button>;
+  return <button type="button" onClick={onClick} className="flex min-h-11 items-center gap-1.5 rounded-full bg-white/12 px-3 text-sm font-semibold whitespace-nowrap max-[22.4rem]:[&_svg]:hidden transition active:scale-95">{children}</button>;
 }
 
 function Choice({ main = false, onClick, children }: { main?: boolean; onClick: () => void; children: ReactNode }) {

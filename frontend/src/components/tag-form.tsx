@@ -2,9 +2,9 @@
 
 import { ChevronDown } from "lucide-react";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { fromKind, KINDS } from "@/lib/clothes";
+import { categoryOf, fromKind, groupOf, GROUPS, KINDS, nameIn, type Group } from "@/lib/clothes";
 import { sentenceCase, titleCase } from "@/lib/format";
-import { CATEGORIES, FORMALITIES, SEASONS, WARMTH, type ClothingTags } from "@/lib/types";
+import { FORMALITIES, SEASONS, WARMTH, type ClothingTags } from "@/lib/types";
 import { Swatches } from "./swatches";
 import { Field, inputClass, Pill, Switch } from "./ui";
 
@@ -29,11 +29,14 @@ const PINNED = {
 
 const EDGE = "-mx-5 flex gap-2 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0";
 
+const GROUP_NAMES: Record<Group, string> = { top: "Top", bottom: "Bottom", dress: "Dress or bodysuit", outerwear: "Outerwear", shoes: "Shoes", accessory: "Accessory", pajamas: "Pajamas" };
+
 const amount = (typed: string) => Math.max(0, Number(typed.replace(",", ".")) || 0);
 const digits = (typed: string) => typed.replace(/[^\d.,]/g, "");
 
 export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full = false }: TagFormProps) {
   const [tags, setTags] = useState(initial);
+  const [asDress, setAsDress] = useState(() => groupOf(initial) === "dress"); // also while its name is still being typed
   const [colors, setColors] = useState(initial.secondaryColors.join(", "));
   const [price, setPrice] = useState(initial.price ? String(initial.price) : "");
   const [worth, setWorth] = useState(initial.worth ? String(initial.worth) : "");
@@ -52,10 +55,22 @@ export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full 
     setTags((current) => ({ ...current, brand: current.brand || initial.brand, size: current.size || initial.size }));
   }
 
+  const group: Group = asDress ? "dress" : groupOf(tags);
+  const known = KINDS[group];
+
+  /** A name that belongs to another group would put it back there, so that goes. The one it came with returns. */
+  function choose(next: Group) {
+    const category = categoryOf(next);
+    const fits = (name: string) => (next === "dress") === (groupOf({ category, subCategory: name }) === "dress");
+    setAsDress(next === "dress");
+    set({ category, subCategory: [tags.subCategory, initial.subCategory].find((name) => name && fits(name)) ?? "" });
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     onSubmit({
       ...tags,
+      subCategory: nameIn(group, tags.subCategory),
       secondaryColors: colors.split(",").map((c) => c.trim()).filter(Boolean).slice(0, 8),
       price: amount(price),
       worth: amount(worth),
@@ -63,7 +78,6 @@ export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full 
     });
   }
 
-  const known = KINDS[tags.category];
   const typed = tags.subCategory.trim().toLowerCase();
   const summary = [tags.printText && `“${tags.printText}”`, tags.brand, tags.size && `size ${tags.size}`, tags.formality, WARMTH[tags.warmthScore - 1]?.toLowerCase(), tags.season.length === SEASONS.length ? "all year" : tags.season.join(", ")].filter(Boolean).join(", ");
 
@@ -72,7 +86,7 @@ export function TagForm({ initial, onSubmit, children, onEdit, pinned, id, full 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">What is it?</legend>
         <div className={EDGE}>
-          {CATEGORIES.map((category) => <Pill key={category} selected={tags.category === category} onClick={() => set({ category })}>{titleCase(category)}</Pill>)}
+          {GROUPS.map((one) => <Pill key={one} selected={group === one} onClick={() => one !== group && choose(one)}>{GROUP_NAMES[one]}</Pill>)}
         </div>
         <input aria-label="Type" className={`${inputClass} mt-3`} value={tags.subCategory} maxLength={80} placeholder={`For example, ${known[0]?.name}`} autoCapitalize="none" onChange={(e) => set({ subCategory: e.target.value })} />
         <div className={`${EDGE} mt-2`}>

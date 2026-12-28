@@ -1,7 +1,7 @@
 "use client";
 
-import { Archive, Camera, Check, Dices, Droplets, Lightbulb, LoaderCircle, Moon, Pencil, Ruler, Scissors, Sparkles, Tag, Trash2, WandSparkles, WashingMachine, Wind, type LucideIcon } from "lucide-react";
-import { useState, ViewTransition } from "react";
+import { Archive, Camera, Check, Dices, Droplets, Repeat2, Lightbulb, LoaderCircle, Moon, Pencil, Ruler, Scissors, Sparkles, Tag, Trash2, WandSparkles, WashingMachine, Wind, type LucideIcon } from "lucide-react";
+import { useEffect, useState, ViewTransition } from "react";
 import { api } from "@/lib/api";
 import { isToday, lastWorn, listed, sentenceCase, swatch } from "@/lib/format";
 import { careFor } from "@/lib/care";
@@ -20,7 +20,7 @@ import { TagForm } from "./tag-form";
 import { useToast } from "./toast";
 import { Button, Segmented, Sheet } from "./ui";
 
-type Action = "save" | "wear" | "delete" | "recut" | "label" | "rotate" | "picture" | "flatten" | "wash" | "fit" | "photo";
+type Action = "save" | "wear" | "delete" | "recut" | "label" | "rotate" | "picture" | "flatten" | "wash" | "fit" | "photo" | "back";
 
 interface ItemSheetProps {
   initial: Item;
@@ -37,7 +37,9 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
   const [busy, setBusy] = useState<Action | null>(null);
   const [editing, setEditing] = useState(false);
   const [edited, setEdited] = useState(false);
-  const [asking, setAsking] = useState<"leave" | "delete" | null>(null);
+  const [asking, setAsking] = useState<"leave" | "delete" | "back" | null>(null);
+  const [side, setSide] = useState<"front" | "back">("front");
+  const back = side === "back" && item.backUrl !== "";
   const wornToday = isToday(item.lastWornAt);
   const flattening = !flatten.running || !flatten.status?.itemIds.includes(item.id) ? null : flatten.status.currentId === item.id ? "now" : "waiting";
   const canFlatten = canBeFlat(item);
@@ -76,12 +78,33 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
         notify("Photo replaced");
       }),
   });
+  const backCamera = useCamera({
+    onPhoto: (photo) =>
+      void run("back", async () => {
+        putItem(await api.setBack(item.id, photo));
+        setSide("back");
+      }),
+  });
+  const removeBack = () =>
+    run("back", async () => {
+      putItem(await api.removeBack(item.id));
+      setAsking(null);
+      setSide("front");
+      notify("Photo of the back removed");
+    });
+  // Its background is removed after it was added. Until then the photo itself is shown.
+  const cutting = item.backUrl !== "" && !item.backReady;
+  useEffect(() => {
+    if (!cutting) return;
+    const timer = setInterval(() => void refresh("items"), 3000);
+    return () => clearInterval(timer);
+  }, [cutting]);
   const recut = () =>
     run("recut", async () => {
       putItem(await api.recutItem(item.id));
       notify("Background removed again");
     });
-  const rotate = (degrees: Turn) => run("rotate", async () => putItem(await api.rotateItem(item.id, degrees)));
+  const rotate = (degrees: Turn) => run("rotate", async () => putItem(await api.rotateItem(item.id, degrees, back ? "back" : "front")));
   const choose = (showFlat: boolean) => run("picture", async () => putItem(await api.choosePicture(item.id, showFlat)));
   const readLabel = () =>
     run("label", async () => {
@@ -107,14 +130,26 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
           <div className={`stage relative min-w-0 rounded-3xl max-sm:order-1 sm:aspect-[4/5] ${editing ? "max-sm:h-36" : "max-sm:h-[clamp(11rem,38svh,22rem)]"}`} style={cloth(item.primaryColor)}>
             <ViewTransition name={from} share={CARRY} default="none">
               {/* The small picture is already loaded, so it stands in until the sharp one is. */}
-              <div className="absolute inset-6 bg-contain bg-center bg-no-repeat" style={{ backgroundImage: `url("${item.thumbUrl}")` }}>
-                <Picture src={item.cutoutUrl} alt={`${item.primaryColor} ${item.subCategory || item.category}`.trim()} className="size-full object-contain" />
+              <div className="absolute inset-6 bg-contain bg-center bg-no-repeat" style={back ? undefined : { backgroundImage: `url("${item.thumbUrl}")` }}>
+                <Picture key={side} src={back ? item.backUrl : item.cutoutUrl} alt={`${item.primaryColor} ${item.subCategory || item.category}${back ? ", from the back" : ""}`.trim()} className="size-full object-contain" />
               </div>
             </ViewTransition>
-            {!item.isBasic && <RotateButtons disabled={busy !== null} onRotate={(degrees) => void rotate(degrees)} />}
-            {busy === "photo" && <p role="status" className="absolute inset-x-4 bottom-4 z-10 rounded-2xl bg-white/90 px-4 py-3 text-center text-sm font-semibold text-[#260d13]">Removing the background</p>}
+            {!item.isBasic && <RotateButtons disabled={busy !== null || (back && cutting)} onRotate={(degrees) => void rotate(degrees)} />}
+            {(busy === "photo" || (back && cutting)) && <p role="status" className="absolute inset-x-4 bottom-4 z-10 rounded-2xl bg-white/90 px-4 py-3 text-center text-sm font-semibold text-[#260d13]">Removing the background</p>}
           </div>
-          {item.hasFlat && (
+          {item.backUrl && (
+            <Segmented
+              label="Side"
+              className="max-sm:order-2 max-sm:-mt-2 sm:mt-3"
+              value={side}
+              onChange={(value) => {
+                setSide(value);
+                if (asking === "back") setAsking(null);
+              }}
+              options={[{ value: "front", label: "Front" }, { value: "back", label: "Back" }]}
+            />
+          )}
+          {item.hasFlat && !back && (
             <Segmented
               label="Picture"
               className="max-sm:order-2 max-sm:-mt-2 sm:mt-3"
@@ -127,15 +162,31 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
             <p className="text-sm text-muted max-sm:order-5 sm:mt-3">This one couldn&apos;t be smoothed out without changing how it looks. Try again, or take a new photo with it laid flat and the sleeves or legs spread out.</p>
           )}
           {/* These can change the details, so not while you are editing them. */}
-          {!editing && <div className="min-w-0 flex gap-1 max-sm:order-6 max-sm:rounded-3xl max-sm:bg-panel max-sm:p-1.5 sm:mt-2">
+          {!editing && back && (asking === "back" ? (
+            <div className="rounded-2xl bg-bad-soft p-4 max-sm:order-6 sm:mt-3" role="alert">
+              <p className="font-medium text-bad">Remove the photo of the back? This can&apos;t be undone.</p>
+              <div className="mt-3 flex gap-2">
+                <Button variant="danger" busy={busy === "back"} onClick={() => void removeBack()}>Remove photo</Button>
+                <Button onClick={() => setAsking(null)}>Keep it</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="min-w-0 flex gap-1 max-sm:order-6 max-sm:rounded-3xl max-sm:bg-panel max-sm:p-1.5 sm:mt-2">
+              <Tool label="New photo of the back" icon={Camera} busy={busy === "back"} disabled={busy !== null} onClick={backCamera.open} />
+              <Tool label="Remove the back" icon={Trash2} busy={false} disabled={busy !== null} onClick={() => setAsking("back")} />
+            </div>
+          ))}
+          {!editing && !back && <div className="min-w-0 flex gap-1 max-sm:order-6 max-sm:rounded-3xl max-sm:bg-panel max-sm:p-1.5 sm:mt-2">
             {canFlatten && (
               <Tool label={flattening === "now" ? "Smoothing" : flattening ? "Waiting" : item.hasFlat ? "Smooth again" : "Smooth out"} icon={Sparkles} busy={flattening === "now" || busy === "flatten"} disabled={busy !== null || flattening !== null} onClick={() => void run("flatten", () => flatten.start([item.id]))} />
             )}
             {!item.isBasic && <Tool label="Redo background" icon={Scissors} busy={busy === "recut"} disabled={busy !== null} onClick={() => void recut()} />}
             {!item.isBasic && <Tool label="Read text" icon={Tag} busy={busy === "label"} disabled={busy !== null} onClick={() => void readLabel()} />}
             <Tool label={item.isBasic ? "Use a real photo" : "New photo"} icon={Camera} busy={busy === "photo"} disabled={busy !== null || flattening === "now"} onClick={camera.open} />
+            {!item.isBasic && !item.backUrl && <Tool label="Add the back" icon={Repeat2} busy={busy === "back"} disabled={busy !== null} onClick={backCamera.open} />}
           </div>}
           {camera.screens}
+          {backCamera.screens}
         </div>
 
         {editing ? (

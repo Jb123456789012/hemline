@@ -16,6 +16,7 @@ CloudProviderName = Literal["gemini", "openrouter"]
 FitSays = Literal["", "yes", "no"]
 FlawKind = Literal["stain", "yellowing", "hole", "tear", "seam", "fastener", "pilling", "fading", "stretched", "scuff", "sole", "other"]
 Condition = Literal["", "excellent", "good", "fair"]
+Side = Literal["front", "back"]
 Leaving = Literal["", "sell", "donate", "recycle"]
 VtonMode = Literal["mock", "catvton", "leffa", "custom_workflow", "cloudflare"]
 
@@ -90,6 +91,8 @@ class ItemOut(ClothingTags):
     thumb_url: str
     even_url: str  # about as large as every other item, see shown.py
     hung_url: str  # the way it hangs on a rail, or stands on a shelf
+    back_url: str  # a photo of the back, or "" when there is none
+    back_ready: bool  # False while its background is still being removed
     has_flat: bool
     flat_is_drawing: bool
     flatten_failed: bool
@@ -120,6 +123,7 @@ class ItemOut(ClothingTags):
 
 class RotateRequest(ApiModel):
     degrees: Literal[90, 180, 270]  # clockwise
+    side: Side = "front"
 
 
 class EstimateRequest(ApiModel):
@@ -139,6 +143,7 @@ class DraftOut(ApiModel):
     id: str
     image_url: str
     cutout_url: str
+    back_url: str | None = None  # the photo of the back as it was taken, if there is one
     cutout_ok: bool
     warning: str | None = None
     tags: ClothingTags | None = None

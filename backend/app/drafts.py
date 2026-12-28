@@ -55,12 +55,13 @@ def get(draft_id: str) -> DraftOut | None:
     meta_path, photo, cutout = _paths(draft_id)
     if not (meta_path.exists() and photo.exists() and cutout.exists()):
         return None
-    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    meta, back = json.loads(meta_path.read_text(encoding="utf-8")), _back_file(draft_id)
     return DraftOut.model_validate(
         {
             "id": draft_id,
             "imageUrl": f"/storage/drafts/{photo.name}",
             "cutoutUrl": f"/storage/drafts/{cutout.name}?v={cutout.stat().st_mtime_ns}",  # it changes when turned
+            "backUrl": f"/storage/drafts/{back.name}?v={back.stat().st_mtime_ns}" if back.exists() else None,
             **meta,
         }
     )
@@ -88,6 +89,29 @@ def label_photo(draft_id: str) -> Path | None:
 
 def add_label_photo(draft_id: str, image: Image.Image) -> None:
     imaging.save_jpeg(image, _label_file(draft_id))
+
+
+def _back_file(draft_id: str) -> Path:
+    return config.DRAFTS_DIR / f"{draft_id}.back.jpg"
+
+
+def set_back(draft_id: str, image: Image.Image | None) -> DraftOut | None:
+    """Keep a photo of the back with a scan, or take it off again. Its background is removed after the item is saved."""
+    if image is None:
+        _back_file(draft_id).unlink(missing_ok=True)
+    else:
+        imaging.save_jpeg(image, _back_file(draft_id))
+    return get(draft_id)
+
+
+def promote_back(draft_id: str) -> str:
+    """Move the photo of the back into the closet, and return its stored path. "" when there is none."""
+    source = _back_file(draft_id)
+    if not source.exists():
+        return ""
+    name = f"{uuid.uuid4().hex}.jpg"
+    shutil.move(source, config.ITEMS_DIR / name)
+    return f"items/{name}"
 
 
 def rotation(draft_id: str) -> int:
@@ -160,7 +184,7 @@ def discard(draft_id: str) -> None:
     if not _ID.match(draft_id):
         return
     meta_path, photo, cutout = _paths(draft_id)
-    for path in (meta_path, photo, cutout, imaging.thumb_path(cutout), _label_file(draft_id)):
+    for path in (meta_path, photo, cutout, imaging.thumb_path(cutout), _label_file(draft_id), _back_file(draft_id)):
         path.unlink(missing_ok=True)
 
 

@@ -399,3 +399,84 @@ def test_flattening_explains_when_comfyui_is_off(client: TestClient) -> None:
     item = add_item(client, "top", "tee")
     response = client.post("/api/flatten", json={"itemIds": [item["id"]]})
     assert response.status_code == 503 and "ComfyUI" in response.json()["detail"]
+
+
+# --- The back of an item ---
+
+
+def _scan(client: TestClient, color: str = "navy") -> dict:
+    return client.post("/api/scan", files={"file": ("a.jpg", photo(color), "image/jpeg")}).json()
+
+
+def _files() -> set[str]:
+    return {path.name for path in config.ITEMS_DIR.iterdir()}
+
+
+def test_a_back_is_optional_and_is_cut_out_after_saving(client: TestClient) -> None:
+    assert add_item(client, "top", "tee")["backUrl"] == ""
+    before, draft = _files(), _scan(client)
+    assert draft["backUrl"] is None
+    with_back = client.post(f"/api/scan/{draft['id']}/back", files={"file": ("b.jpg", photo("red"), "image/jpeg")}).json()
+    assert client.get(with_back["backUrl"]).status_code == 200
+    assert client.get("/api/scan").json()[0]["backUrl"] == with_back["backUrl"]  # it survives a reload
+    saved = client.post(f"/api/scan/{draft['id']}/save", json={"category": "top", "subCategory": "tee"}).json()
+    assert saved["backUrl"].endswith(".jpg") and not saved["backReady"]  # the answer doesn't wait for the background
+    item = client.get("/api/items").json()[0]
+    assert item["backReady"] and item["backUrl"].endswith(".png") and client.get(item["backUrl"]).status_code == 200
+    assert client.get(f"/api/items/{item['id']}/listing.jpg?side=back").status_code == 200
+    assert not list(config.DRAFTS_DIR.iterdir())
+    client.delete(f"/api/items/{item['id']}")
+    assert _files() == before
+
+
+def test_another_scan_can_be_the_back(client: TestClient) -> None:
+    front, back = _scan(client), _scan(client, "red")
+    url, body = f"/api/scan/{front['id']}/save", {"category": "top", "subCategory": "tee"}
+    assert client.post(f"{url}?back={front['id']}", json=body).status_code == 422
+    assert client.post(f"{url}?back={'0' * 32}", json=body).status_code == 404
+    item = client.post(f"{url}?back={back['id']}", json=body).json()
+    assert item["backReady"] and client.get(item["backUrl"]).status_code == 200
+    assert client.get("/api/scan").json() == [] and len(client.get("/api/items").json()) == 1
+
+
+def test_a_back_can_be_added_turned_replaced_and_removed_later(client: TestClient) -> None:
+    item = add_item(client, "top", "tee")
+    before, url = _files(), f"/api/items/{item['id']}"
+    assert client.post(f"{url}/rotate", json={"degrees": 90, "side": "back"}).status_code == 409
+    assert client.get(f"{url}/listing.jpg?side=back").status_code == 404
+    client.post(f"{url}/back", files={"file": ("b.jpg", photo("red"), "image/jpeg")})
+    first = client.get("/api/items").json()[0]
+    width, height = _size(client, first["backUrl"])
+    turned = client.post(f"{url}/rotate", json={"degrees": 90, "side": "back"}).json()
+    assert _size(client, turned["backUrl"]) == (height, width) and turned["cutoutUrl"] == item["cutoutUrl"]
+    client.post(f"{url}/back", files={"file": ("b.jpg", photo("green"), "image/jpeg")})
+    assert client.get(turned["backUrl"]).status_code == 404
+    assert client.delete(f"{url}/back").json()["backUrl"] == ""
+    assert _files() == before
+
+
+def test_a_sideways_back_is_turned_like_the_front(client: TestClient) -> None:
+    draft = _scan(client)
+    client.post(f"/api/scan/{draft['id']}/back", files={"file": ("b.jpg", photo("red"), "image/jpeg")})
+    client.post(f"/api/scan/{draft['id']}/rotate", json={"degrees": 90})
+    client.post(f"/api/scan/{draft['id']}/save", json={"category": "top", "subCategory": "tee"})
+    item = client.get("/api/items").json()[0]
+    assert _size(client, item["backUrl"]) == _size(client, item["cutoutUrl"]) == (400, 300)
+
+
+@pytest.mark.parametrize(("name", "whole"), [
+    ("midi dress", True), ("dress", True), ("shirt dress", True), ("t-shirt dress", True), ("sundress", True), ("jumpsuit", True), ("overalls", True),
+    ("one piece", True), ("dress shirt", False), ("dress top", False), ("dressy blouse", False), ("bodysuit", False), ("", False),
+])
+def test_what_needs_nothing_below_it(name: str, whole: bool) -> None:
+    from app.models import ClothingItem
+    from app.wardrobe import is_one_piece
+
+    assert is_one_piece(ClothingItem(category="top", sub_category=name)) is whole
+
+
+def test_a_dress_keeps_its_name_when_ai_makes_it_a_category() -> None:
+    tags = parse_tags({"category": "dress", "subCategory": "maxi"})
+    assert (tags.category, tags.sub_category) == ("top", "maxi dress")
+    assert parse_tags({"category": "Bodysuit", "subCategory": ""}).sub_category == "bodysuit"
+    assert parse_tags({"category": "dresses", "subCategory": "midi dress"}).sub_category == "midi dress"

@@ -1,4 +1,4 @@
-import { EMPTY_TAGS, fromKind, KINDS } from "./clothes";
+import { categoryOf, EMPTY_TAGS, fromKind, KINDS, type Group } from "./clothes";
 import { swatch } from "./format";
 import type { Category, ClothingTags } from "./types";
 
@@ -18,6 +18,7 @@ interface Paint {
 }
 
 export interface Basic {
+  group: Group;
   category: Category;
   name: string;
   width: number;
@@ -136,11 +137,24 @@ Object.assign(DRAWINGS, {
   robe: ["pajamas", 400, 520, (p) => cloth("M144 26L200 230L256 26L300 44C322 52 334 72 340 100L384 330L326 342L304 210L322 488Q322 500 302 500H98Q78 500 78 488L96 210L74 342L16 330L60 100C66 72 78 52 100 44Z", p) + fill("M148 28Q200 44 252 28L200 230Z", p.deep) + folds("M136 330Q132 420 122 486M268 330Q272 420 280 486") + seams(ARMS, p, 1.6) + cloth("M144 26C124 30 118 40 120 60C128 130 160 200 200 262L214 236C182 170 160 100 158 32Z", p) + cloth("M256 26C276 30 282 40 280 60C272 130 240 200 200 262L186 236C218 170 240 100 242 32Z", p) + seams("M200 290V500", p) + cloth("M94 254H306V284H94Z", p) + cloth("M192 280L176 392H196L206 284Z", p) + cloth("M208 280L222 372H240L222 280Z", p) + cloth("M184 248H224V290H184Z", p) + seams("M18 316L72 328M382 316L328 328", p)],
 } satisfies typeof DRAWINGS);
 
+/** The top of a jumpsuit or romper, and legs that end at `hem`. */
+const suit = (hem: number, out: number, p: Paint) =>
+  cloth(`M112 22H128C134 66 186 66 192 22H208C210 66 222 88 238 100L222 196C236 240 ${242 + out} 300 ${246 + out} ${hem}H${176 + out / 2}L163 268H157L${144 - out / 2} ${hem}H${74 - out}C${78 - out} 300 84 240 98 196L82 100C98 88 110 66 112 22Z`, p) +
+  fill("M128 22C134 66 186 66 192 22Q160 52 128 22Z", p.deep) + folds(`M116 230Q108 270 ${104 - out} ${hem - 24}M204 230Q212 270 ${216 + out} ${hem - 24}`) + seams("M98 190Q160 204 222 190M98 202Q160 216 222 202M160 216V268", p);
+
+Object.assign(DRAWINGS, {
+  "maxi dress": ["top", 340, 600, (p) => cloth("M128 20H136C142 84 198 84 204 20H212C214 70 224 92 240 106L222 200C244 320 284 460 300 570Q170 604 40 570C56 460 96 320 118 200L100 106C116 92 126 70 128 20Z", p) + fill("M136 20C142 84 198 84 204 20Q170 66 136 20Z", p.deep) + folds("M146 230Q132 400 98 566M194 230Q208 400 242 566M170 240V576") + seams("M118 200Q170 214 222 200", p)],
+  jumpsuit: ["top", 320, 540, (p) => suit(520, 0, p)],
+  romper: ["top", 320, 370, (p) => suit(346, 14, p)],
+  overalls: ["top", 300, 540, (p) => cloth("M88 24H108L114 120H186L192 24H212L206 130V204C226 210 232 230 234 260L246 510Q246 518 238 518H176Q168 518 168 510L153 310H147L132 510Q132 518 124 518H62Q54 518 54 510L66 260C68 230 74 210 94 204V130Z", p) + folds("M92 290Q90 400 86 500M208 290Q210 400 214 500") + stitches("M100 128H200M74 226H226", p) + seams("M122 146H178V190H122ZM150 226V306M84 232C84 258 74 270 68 272M216 232C216 258 226 270 232 272", p) + buttons(108, 134, 134, 1, p.trim) + buttons(192, 134, 134, 1, p.trim)],
+  bodysuit: ["top", 300, 400, (p) => cloth("M84 22H104C110 92 190 92 196 22H216C216 76 226 104 246 122C238 180 236 220 240 262C212 286 186 320 176 366Q174 376 164 376H136Q126 376 124 366C114 320 88 286 60 262C64 220 62 180 54 122C74 104 84 76 84 22Z", p) + fill("M104 22C110 92 190 92 196 22Q150 68 104 22Z", p.deep) + folds("M108 150Q116 220 104 270M194 150Q184 220 196 270") + stitches("M68 266C96 288 120 322 132 368M232 266C204 288 180 322 168 368", p) + buttons(150, 366, 366, 1, p.trim)],
+} satisfies typeof DRAWINGS);
+
 /** Everything there is a drawing for, in the order people get dressed. */
-export const BASICS: Basic[] = (Object.keys(KINDS) as Category[]).flatMap((category) =>
-  KINDS[category].flatMap(({ name }) => {
+export const BASICS: Basic[] = (Object.keys(KINDS) as Group[]).flatMap((group) =>
+  KINDS[group].flatMap(({ name }) => {
     const [, width, height, draw] = DRAWINGS[name === "workout top" ? "t-shirt" : name] ?? [];
-    return width && height && draw ? [{ category, name, width, height, draw }] : [];
+    return width && height && draw ? [{ group, category: categoryOf(group), name, width, height, draw }] : [];
   }),
 );
 
@@ -152,7 +166,7 @@ export function basicSvg(basic: Basic, color: string): string {
 export const basicUrl = (basic: Basic, color: string) => `data:image/svg+xml,${encodeURIComponent(basicSvg(basic, color))}`;
 
 export function basicTags(basic: Basic, color: string): ClothingTags {
-  const kind = KINDS[basic.category].find(({ name }) => name === basic.name);
+  const kind = KINDS[basic.group].find(({ name }) => name === basic.name);
   return { ...EMPTY_TAGS, category: basic.category, primaryColor: color, ...(kind ? fromKind(kind) : {}) };
 }
 

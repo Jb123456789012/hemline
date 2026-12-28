@@ -1,6 +1,6 @@
 "use client";
 
-import { Camera, Check, CheckCheck, ChevronDown, Images, RefreshCw, ScanLine, Shirt, ShoppingBag, Trash2 } from "lucide-react";
+import { Camera, Check, CheckCheck, ChevronDown, Repeat2, Images, RefreshCw, ScanLine, Shirt, ShoppingBag, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { useBuyCheck } from "@/components/buy-check";
@@ -10,7 +10,7 @@ import { RotateButtons } from "@/components/rotate-buttons";
 import { TagForm } from "@/components/tag-form";
 import { ACTION_MS, useToast } from "@/components/toast";
 import { cloth, itemName } from "@/components/garment";
-import { Button, buttonClass, Notice, PageTitle, ProviderBadge, Row } from "@/components/ui";
+import { Button, buttonClass, Notice, PageTitle, ProviderBadge, Row, Sheet } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { hasLiveCamera, isTouch } from "@/lib/camera";
 import { EMPTY_TAGS } from "@/lib/clothes";
@@ -30,6 +30,10 @@ interface Entry {
   preview: string | null;
   draft: Draft | null;
   message: string | null;
+  /** A picture of its back, if there is one. */
+  back: string | null;
+  /** The other scan that picture is from. It's hidden, and becomes a part of this one when this one is saved. */
+  backOf: string | null;
 }
 
 const STAGE_TEXT: Partial<Record<Stage, string>> = {
@@ -54,6 +58,8 @@ const setEntries = scans.set;
 let queue: Promise<void> = Promise.resolve();
 const labels = new Map<string, File>(); // close-ups that still have to be read, by the scan they belong to
 const takenBack = new Set<string>();
+const backs = new Map<string, File>(); // photos of the back whose scan doesn't exist yet
+const sending = new Map<string, Promise<unknown>>(); // photos of the back on their way
 
 export function Scanner() {
   const { notify, fail } = useToast();
@@ -90,7 +96,7 @@ export function Scanner() {
           const known = new Set(list.map((e) => e.draft?.id));
           const restored = drafts
             .filter((d) => !known.has(d.id))
-            .map<Entry>((d) => ({ key: d.id, name: "Earlier scan", stage: "review", file: null, preview: null, draft: d, message: null }));
+            .map<Entry>((d) => ({ key: d.id, name: "Earlier scan", stage: "review", file: null, preview: null, draft: d, message: null, back: d.backUrl, backOf: null }));
           return [...list, ...restored];
         });
       })
@@ -120,6 +126,37 @@ export function Scanner() {
     [patch],
   );
 
+  /** Doesn't wait in the queue with the scans: the photo is only stored, and its background goes after saving. */
+  const sendBack = useCallback(
+    (key: string, draftId: string, photo: File) => {
+      const sent = (sending.get(key) ?? Promise.resolve()).catch(() => undefined).then(() => api.addDraftBack(draftId, photo));
+      sending.set(key, sent);
+      sent.catch((error: unknown) => {
+        if (sending.get(key) !== sent) return;
+        patch(key, { back: null });
+        fail(new Error(`The photo of the back couldn't be added. ${errorText(error)}`));
+      }).finally(() => {
+        if (sending.get(key) === sent) sending.delete(key);
+      });
+    },
+    [patch, fail],
+  );
+
+  function addBack(key: string, photo: File) {
+    const entry = scans.get().find((e) => e.key === key);
+    if (!entry) return;
+    patch(key, { back: URL.createObjectURL(photo), backOf: null });
+    if (entry.draft) sendBack(key, entry.draft.id, photo);
+    else backs.set(key, photo);
+  }
+
+  function removeBack(entry: Entry) {
+    patch(entry.key, { back: null, backOf: null });
+    const { draft } = entry;
+    if (backs.delete(entry.key) || entry.backOf || !draft) return;
+    void (sending.get(entry.key) ?? Promise.resolve()).catch(() => undefined).then(() => api.removeDraftBack(draft.id)).catch(fail);
+  }
+
   const process = useCallback(
     async (key: string, file: File) => {
       if (takenBack.has(key)) return;
@@ -132,6 +169,9 @@ export function Scanner() {
         return;
       }
       if (takenBack.has(key)) return void api.discardDraft(draft.id).catch(() => undefined);
+      patch(key, { draft });
+      const back = backs.get(key);
+      if (back && backs.delete(key)) sendBack(key, draft.id, back);
       // Check now rather than at page load, in case a key was added in another tab.
       const ready = await api.status().then((s) => s.aiReady).catch(() => false);
       setAiReady(ready);
@@ -140,7 +180,7 @@ export function Scanner() {
       if (ready) await tag(key, draft);
       else patch(key, { stage: "review", draft });
     },
-    [patch, tag],
+    [patch, tag, sendBack],
   );
 
   // One photo at a time: background removal uses every CPU core, and free tiers limit requests per minute.
@@ -169,6 +209,7 @@ export function Scanner() {
   function takeBack(key: string) {
     takenBack.add(key);
     labels.delete(key);
+    backs.delete(key);
     const draft = scans.get().find((e) => e.key === key)?.draft;
     setEntries((list) => list.filter((e) => e.key !== key));
     if (draft) void api.discardDraft(draft.id).catch(() => undefined);
@@ -177,8 +218,28 @@ export function Scanner() {
   const buyCheck = useBuyCheck();
   const camera = useCamera({
     onPhoto: (photo) => addFiles([photo])[0],
-    series: { onLabel: aiReady === false ? null : addLabel, onTakeBack: takeBack },
+    series: { onLabel: aiReady === false ? null : addLabel, onBack: addBack, onTakeBack: takeBack },
   });
+  const backFor = useRef<string | null>(null);
+  const [asking, setAsking] = useState<string | null>(null); // which item they are choosing the back of
+  const backCamera = useCamera({ onPhoto: (photo) => void (backFor.current && addBack(backFor.current, photo)) });
+
+  function takeBackPhoto(key: string) {
+    backFor.current = key;
+    setAsking(null);
+    backCamera.open();
+  }
+
+  /** When the front and back were uploaded together, the back is already here. */
+  function askForBack(key: string) {
+    if (othersFor(key).length > 0) startTransition(() => setAsking(key));
+    else takeBackPhoto(key);
+  }
+
+  function chooseBack(key: string, other: Entry) {
+    patch(key, { back: other.draft?.cutoutUrl ?? null, backOf: other.key });
+    startTransition(() => setAsking(null));
+  }
 
   function choose(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
@@ -203,6 +264,8 @@ export function Scanner() {
       preview: URL.createObjectURL(file),
       draft: null,
       message: null,
+      back: null,
+      backOf: null,
     }));
     setEntries((list) => [...list, ...added]);
     for (const entry of added) if (entry.file) enqueue(entry.key, entry.file);
@@ -213,8 +276,10 @@ export function Scanner() {
     if (!entry.draft) return;
     patch(entry.key, { stage: "saving" });
     try {
-      await api.saveDraft(entry.draft.id, tags);
-      setEntries((list) => list.filter((e) => e.key !== entry.key));
+      await sending.get(entry.key);
+      const other = scans.get().find((e) => e.key === entry.backOf);
+      await api.saveDraft(entry.draft.id, tags, other?.draft?.id);
+      setEntries((list) => list.filter((e) => e.key !== entry.key && e.key !== other?.key));
       savedCount.set((count) => count + 1);
       void refresh("items");
       void refresh("status");
@@ -282,12 +347,15 @@ export function Scanner() {
     });
   }
 
-  const reviewable = entries.filter((e) => e.draft && (e.stage === "review" || e.stage === "saving"));
+  const usedAsBack = new Set(entries.map((e) => e.backOf));
+  const visible = entries.filter((e) => !usedAsBack.has(e.key));
+  const reviewable = visible.filter((e) => e.draft && (e.stage === "review" || e.stage === "saving"));
   const current = reviewable.find((e) => e.key === openKey) ?? reviewable[0];
   // Only what the AI filled in without trouble. The rest deserves a look.
   const ready = reviewable.filter((e) => e.stage === "review" && e.draft?.tags && !e.draft.warning && !e.message);
   const busiest = entries.find((e) => e.stage === "cutting" || e.stage === "tagging");
   const working = entries.filter((e) => e.stage === "waiting" || e.stage === "cutting" || e.stage === "tagging").length;
+  const othersFor = (key: string) => reviewable.filter((e) => e.key !== key && e.stage === "review" && !e.back);
   const summary = [
     reviewable.length > 0 && `${reviewable.length} to check`,
     working > 0 && `${working} in progress`,
@@ -328,6 +396,22 @@ export function Scanner() {
         </button>
       </div>
       {camera.screens}
+      {asking && (
+        <Sheet title="Which photo shows the back?" onClose={() => setAsking(null)}>
+          <p className="text-muted">Tap it if you already added it, or use another photo.</p>
+          <ul className="mt-4 grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+            {othersFor(asking).map((other) => (
+              <li key={other.key}>
+                <button type="button" aria-label={other.draft?.tags?.subCategory ? itemName(other.draft.tags) : other.name} onClick={() => chooseBack(asking, other)} className="stage block aspect-square w-full rounded-3xl p-2.5 transition active:scale-95" style={cloth((other.draft?.tags ?? other.draft?.guess)?.primaryColor ?? "")}>
+                  <Picture src={other.draft?.cutoutUrl ?? ""} alt="" className="garment size-full object-contain" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Button className="mt-5 w-full" icon={<Camera className="size-4" aria-hidden />} onClick={() => takeBackPhoto(asking)}>Use another photo</Button>
+        </Sheet>
+      )}
+      {backCamera.screens}
       {buyCheck.sheet}
       <input ref={galleryInput} type="file" accept="image/*" multiple hidden onChange={choose} />
       {entries.length === 0 && (
@@ -383,7 +467,7 @@ export function Scanner() {
       )}
 
       <ul ref={list} className="mt-4 scroll-mt-4 space-y-5 md:scroll-mt-24">
-        {entries.map((entry) => (
+        {visible.map((entry) => (
           <li key={entry.key} className="rise">
             {entry.draft && (entry.stage === "review" || entry.stage === "saving") ? (
               <>
@@ -407,6 +491,8 @@ export function Scanner() {
                 canTag={aiReady === true}
                 onTag={(draft) => void tag(entry.key, draft)}
                 onRotate={(degrees) => rotate(entry, degrees)}
+                onAddBack={() => askForBack(entry.key)}
+                onRemoveBack={() => removeBack(entry)}
                 onSave={(tags) => void save(entry, tags)}
                 onDiscard={() => discard(entry)}
               />
@@ -427,6 +513,7 @@ export function Scanner() {
                     {entry.message ?? STAGE_TEXT[entry.stage]}
                   </p>
                   {!(entry === busiest && !current) && <p className="truncate text-sm text-muted">{entry.name}</p>}
+                  {entry.stage !== "failed" && <div className={entry === busiest && !current ? "flex justify-center" : ""}><Back url={entry.back} onAdd={() => askForBack(entry.key)} onRemove={() => removeBack(entry)} /></div>}
                 </div>
                 {entry.stage === "failed" && (
                   <div className="flex flex-wrap justify-end gap-2">
@@ -452,17 +539,37 @@ export function Scanner() {
   );
 }
 
+/** For whoever wants the back in their closet too. Everyone else can leave it alone. */
+function Back({ url, disabled = false, onAdd, onRemove }: { url: string | null; disabled?: boolean; onAdd: () => void; onRemove: () => void }) {
+  if (!url) {
+    return (
+      <button type="button" disabled={disabled} onClick={onAdd} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-accent">
+        <Repeat2 className="size-3.5" aria-hidden /> Add the back
+      </button>
+    );
+  }
+  return (
+    <span className="appear inline-flex min-h-9 items-center gap-2 text-sm">
+      <Picture src={url} alt="" onError={(event) => (event.currentTarget.hidden = true)} className="size-9 rounded-lg bg-tile object-cover" />
+      <span className="font-medium">Back added</span>
+      <button type="button" disabled={disabled} aria-label="Remove the photo of the back" onClick={onRemove} className="min-h-9 px-1 font-semibold text-accent">Remove</button>
+    </span>
+  );
+}
+
 interface ReviewProps {
   entry: Entry;
   draft: Draft;
   canTag: boolean;
   onTag: (draft: Draft) => void;
   onRotate: (degrees: Turn) => Promise<void>;
+  onAddBack: () => void;
+  onRemoveBack: () => void;
   onSave: (tags: ClothingTags) => void;
   onDiscard: () => void;
 }
 
-function Review({ entry, draft, canTag, onTag, onRotate, onSave, onDiscard }: ReviewProps) {
+function Review({ entry, draft, canTag, onTag, onRotate, onAddBack, onRemoveBack, onSave, onDiscard }: ReviewProps) {
   const [turning, setTurning] = useState(false);
 
   async function rotate(degrees: Turn) {
@@ -478,13 +585,14 @@ function Review({ entry, draft, canTag, onTag, onRotate, onSave, onDiscard }: Re
           <Picture src={draft.cutoutUrl} alt="Scanned item with the background removed" className="appear garment size-full object-contain" />
           <RotateButtons disabled={turning || entry.stage === "saving"} onRotate={(degrees) => void rotate(degrees)} />
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <ProviderBadge provider={draft.provider ?? ""} model={draft.model} />
           {canTag && (
             <button type="button" onClick={() => onTag(draft)} className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-accent">
               <RefreshCw className="size-3.5" aria-hidden /> {draft.tags ? "Fill in again" : "Fill in details"}
             </button>
           )}
+          <Back url={entry.back} disabled={entry.stage === "saving"} onAdd={onAddBack} onRemove={onRemoveBack} />
         </div>
       </div>
       <div className="space-y-4">
