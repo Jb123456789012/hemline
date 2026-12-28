@@ -15,16 +15,16 @@ from typing import Literal
 
 from PIL import Image
 
-from . import config, imaging
+from . import config, hanger, imaging
 from .db import session_scope
 from .hang import legs_together, sleeves_down
-from .models import ClothingItem
+from .models import FLAT_PREFIX, ClothingItem
 from .pajamas import worn_as
 
 Way = Literal["even", "hung"]
 Kind = Literal["top", "bottom", "other"]
 
-VERSION = 1  # raise it when the pictures come out differently, so phones ask for them again
+VERSION = 2  # raise it when the pictures come out differently, so phones ask for them again
 EVEN = (640, 800)
 HUNG = (640, 900)
 TOP_LINE = 150  # where clothes start below the rail in a hung picture; also in frontend/src/lib/cloth-rail.ts
@@ -78,6 +78,8 @@ def _placed(piece: Image.Image, axis: float, way: Way, kind: Kind) -> Image.Imag
         scale = min(scale, wide / 2 / max(axis, piece.width - axis))
     piece = piece.resize((max(1, round(piece.width * scale)), max(1, round(piece.height * scale))), Image.Resampling.LANCZOS)
     axis *= scale
+    if way == "hung" and kind == "top":
+        return _on_hanger(piece, axis)
     if way == "even":
         canvas, at = Image.new("RGBA", EVEN), ((EVEN[0] - piece.width) // 2, (EVEN[1] - piece.height) // 2)
     elif kind == "other":  # stands on a shelf
@@ -86,6 +88,23 @@ def _placed(piece: Image.Image, axis: float, way: Way, kind: Kind) -> Image.Imag
         canvas, at = Image.new("RGBA", HUNG), (round(HUNG[0] / 2 - axis), TOP_LINE)
     canvas.paste(piece, at)
     return canvas
+
+
+def _on_hanger(piece: Image.Image, axis: float) -> Image.Image:
+    wide, high = HUNG[0], HUNG[1] - TOP_LINE
+    hold = hanger.find(piece, axis)
+    # Where the hanger moves it down or aside, a large piece needs to be a little smaller to fit.
+    scale = min(1.0, (high - hold.drop) / piece.height, wide / 2 / max(hold.middle, piece.width - hold.middle))
+    if scale < 1:
+        piece = piece.resize((max(1, round(piece.width * scale)), max(1, round(piece.height * scale))), Image.Resampling.LANCZOS)
+        hold = hanger.find(piece, axis * scale)
+    behind, front = hanger.draw(HUNG, TOP_LINE, hold)
+    cloth = Image.new("RGBA", HUNG)
+    cloth.paste(piece, (round(wide / 2 - hold.middle), round(TOP_LINE + hold.drop)))
+    behind.alpha_composite(cloth)
+    if front:
+        behind.alpha_composite(front)
+    return behind
 
 
 def picture(way: Way, kind: Kind, name: str) -> Path | None:
@@ -107,7 +126,8 @@ def _make(kind: Kind, name: str) -> bool:
         try:
             # Read first, because Windows can't delete a file that is open.
             with Image.open(io.BytesIO(source.read_bytes())) as image:
-                piece, axis = _posed(image, kind)
+                image.load()
+            piece, axis = _posed(_with_straps(image, name) if kind == "top" else image, kind)
         except FileNotFoundError:
             return False
         for way in missing:
@@ -120,6 +140,20 @@ def _make(kind: Kind, name: str) -> bool:
         for way in ways:  # the item was deleted meanwhile
             _path(way, kind, name).unlink(missing_ok=True)
         return False
+
+
+def _with_straps(image: Image.Image, name: str) -> Image.Image:
+    """The photo itself instead, when this is a smoothed picture that lost its straps."""
+    if not name.startswith(FLAT_PREFIX):
+        return image
+    with session_scope() as session:
+        item = session.query(ClothingItem).filter(ClothingItem.flat_path == f"items/{name}.png").first()
+        path = config.STORAGE_DIR / item.cutout_path if item else None
+    if path is None or not path.exists():
+        return image
+    with Image.open(io.BytesIO(path.read_bytes())) as photo:
+        photo = photo.convert("RGBA")
+    return photo if hanger.straps_lost(photo, image.convert("RGBA")) else image
 
 
 # --- Ahead of time, so the closet never has to wait for them ---
