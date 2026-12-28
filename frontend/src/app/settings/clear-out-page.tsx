@@ -1,13 +1,14 @@
 "use client";
 
-import { ScanSearch } from "lucide-react";
+import { ScanSearch, Shirt } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { startTransition, useState, type ReactNode } from "react";
 import { cloth, Garment, itemName } from "@/components/garment";
+import { ItemGrid } from "@/components/item-grid";
 import { useItems } from "@/components/item-provider";
 import { ListingSheet } from "@/components/listing-sheet";
 import { useToast } from "@/components/toast";
-import { Button, inputClass, Loading, Sheet } from "@/components/ui";
+import { Button, inputClass, Loading, Row, Sheet, SheetFoot } from "@/components/ui";
 import { api } from "@/lib/api";
 import { checking } from "@/lib/checking";
 import { adviceFor, flawText, LEAVING, openFlaws, warningFor } from "@/lib/condition";
@@ -32,15 +33,28 @@ export function ClearOutPage() {
 }
 
 function Lists({ items }: { items: Item[] }) {
-  const { fail } = useToast();
-  const advised = items.filter((item) => !item.leaving).flatMap((item) => { const advice = adviceFor(item); return advice ? [{ item, advice }] : []; });
+  const { fail, notify } = useToast();
+  const { data: buying } = useStore("buying");
+  const [listing, setListing] = useState<Item | null>(null);
+  const advised = items.filter((item) => !item.leaving).flatMap((item) => { const advice = adviceFor(item, buying?.plenty); return advice ? [{ item, advice }] : []; });
   const fix = advised.filter(({ advice }) => advice.action === "fix");
   const letGo = advised.filter(({ advice }) => PILES.some((way) => way === advice.action));
   const empty = fix.length + letGo.length === 0 && items.every((item) => !item.leaving);
 
   async function leave(item: Item, leaving: Leaving) {
     try {
-      putItem(await api.planToLeave(item.id, leaving));
+      const next = await api.planToLeave(item.id, leaving);
+      putItem(next);
+      if (leaving === "sell") startTransition(() => setListing(next));
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  async function keep(item: Item) {
+    try {
+      putItem(await api.keepItem(item.id));
+      notify("Okay, it stays. Hemline won't bring it up for a year");
     } catch (error) {
       fail(error);
     }
@@ -48,7 +62,10 @@ function Lists({ items }: { items: Item[] }) {
 
   return (
     <div className="space-y-10">
-      <CheckAll items={items} />
+      <div className="space-y-3">
+        <CheckAll items={items} />
+        <Unworn items={items} />
+      </div>
       {empty && <p className="text-muted">Nothing on your lists yet. Open any item and choose Sell it, Donate it or Recycle it.</p>}
       {fix.length > 0 && (
         <Group title="Worth fixing" note="Tap an item to see how.">
@@ -56,17 +73,58 @@ function Lists({ items }: { items: Item[] }) {
         </Group>
       )}
       {letGo.length > 0 && (
-        <Group title="You could let these go" note="These don't fit, haven't been worn in months or are too damaged to fix.">
+        <Group title="You could let these go" note="Tap Sell it for a listing you can copy, or keep what you still want.">
           {letGo.map(({ item, advice }) => (
             <Line key={item.id} item={item} place="advice" text={advice.why}>
               <Button className="px-4" onClick={() => void leave(item, advice.action as Leaving)}>{LEAVING[advice.action as keyof typeof LEAVING].button}</Button>
+              <Button variant="quiet" className="px-3" onClick={() => void keep(item)}>Keep</Button>
             </Line>
           ))}
         </Group>
       )}
       {PILES.map((way) => <Pile key={way} way={way} items={items.filter((item) => item.leaving === way)} onKeep={(item) => void leave(item, "")} />)}
       <Gone />
+      {listing && <ListingSheet item={listing} onClose={() => startTransition(() => setListing(null))} />}
     </div>
+  );
+}
+
+/** Hemline has only seen what was worn since it was installed, so it asks about the time before. */
+function Unworn({ items }: { items: Item[] }) {
+  const [open, setOpen] = useState(false);
+  const show = (next: boolean) => startTransition(() => setOpen(next));
+  const unknown = items.filter((item) => !item.leaving && !item.lastWornAt && item.category !== "pajamas");
+  if (unknown.length === 0) return null;
+  return (
+    <div className="rounded-3xl bg-panel p-2">
+      <Row icon={Shirt} title="What haven't you worn in a year?" detail="Tap those clothes, and see which to sell or donate" onClick={() => show(true)} />
+      {open && <UnwornSheet items={unknown} onClose={() => show(false)} />}
+    </div>
+  );
+}
+
+function UnwornSheet({ items, onClose }: { items: Item[]; onClose: () => void }) {
+  const { fail } = useToast();
+  const [chosen, setChosen] = useState(() => new Set(items.filter((item) => item.idleSince).map((item) => item.id)));
+  const [busy, setBusy] = useState(false);
+
+  async function save() {
+    setBusy(true);
+    try {
+      put("items", await api.sayUnworn([...chosen]));
+      onClose();
+    } catch (error) {
+      fail(error);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Sheet title="Not worn in a year" onClose={onClose}>
+      <p className="mb-4 text-muted">Tap everything you haven&apos;t worn in the last year. These are the clothes you haven&apos;t marked as worn yet.</p>
+      <ItemGrid items={items} chosen={chosen} onChange={setChosen} />
+      <SheetFoot><Button variant="primary" className="w-full" busy={busy} onClick={() => void save()}>{chosen.size === 0 ? "I've worn everything" : `I haven't worn ${chosen.size === 1 ? "this one" : `these ${chosen.size}`}`}</Button></SheetFoot>
+    </Sheet>
   );
 }
 

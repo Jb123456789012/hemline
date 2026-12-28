@@ -1,8 +1,9 @@
 "use client";
 
-import { Camera, Check, CheckCheck, ChevronDown, Images, RefreshCw, ScanLine, Shirt, Trash2 } from "lucide-react";
+import { Camera, Check, CheckCheck, ChevronDown, Images, RefreshCw, ScanLine, Shirt, ShoppingBag, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from "react";
+import { useBuyCheck } from "@/components/buy-check";
 import { useCamera } from "@/components/camera";
 import { Picture } from "@/components/picture";
 import { RotateButtons } from "@/components/rotate-buttons";
@@ -173,6 +174,7 @@ export function Scanner() {
     if (draft) void api.discardDraft(draft.id).catch(() => undefined);
   }
 
+  const buyCheck = useBuyCheck();
   const camera = useCamera({
     onPhoto: (photo) => addFiles([photo])[0],
     series: { onLabel: aiReady === false ? null : addLabel, onTakeBack: takeBack },
@@ -326,11 +328,13 @@ export function Scanner() {
         </button>
       </div>
       {camera.screens}
+      {buyCheck.sheet}
       <input ref={galleryInput} type="file" accept="image/*" multiple hidden onChange={choose} />
       {entries.length === 0 && (
         <div className="mt-3 rounded-[1.75rem] bg-panel p-2">
           {plainCamera && <Row icon={ScanLine} title="Get the guided camera" detail="It gives you tips and takes the photo for you" href="/settings/phone" />}
           <Row icon={Shirt} title="Add basics without a photo" detail="Tap the tees, jeans and sneakers you own" onClick={() => startTransition(() => setBasics(true))} />
+          {items && items.length > 0 && <Row icon={ShoppingBag} title="Thinking of buying something?" detail="See if it goes with your clothes" onClick={buyCheck.open} />}
         </div>
       )}
       {basics && (

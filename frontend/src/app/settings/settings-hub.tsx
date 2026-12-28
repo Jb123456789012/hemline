@@ -9,6 +9,7 @@ import { Button, buttonClass, Row, Sheet } from "@/components/ui";
 import { SpreadsheetRow } from "@/components/spreadsheet-button";
 import { LookForUpdate, UpdateCard } from "@/components/update";
 import { PersonDot, useWardrobe } from "@/components/wardrobe-gate";
+import { unwornForAYear } from "@/lib/condition";
 import { fromKey, listed } from "@/lib/format";
 import releases from "@/lib/releases.json";
 import { useStore } from "@/lib/store";
@@ -39,6 +40,7 @@ export function SettingsHub() {
   const leftOut = items?.filter((item) => item.leftOut).length ?? 0;
 
   const leaving = items?.filter((item) => item.leaving).length ?? 0;
+  const unworn = items?.filter(unwornForAYear).length ?? 0;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -55,7 +57,7 @@ export function SettingsHub() {
       <div className={`mt-7 ${GROUP}`}>
         <Row href="/settings/style" icon={Heart} title="My style" detail={person.style?.line || (person.taste.styles.length ? listed(person.taste.styles) : "Pick some outfits you like")} />
         <Row href="/settings/fit" icon={Ruler} title="My measurements" detail={!fit || !items ? "\u00a0" : leftOut > 0 ? `${count(leftOut, "item doesn't fit", "items don't fit")} right now` : measured ? "Nothing is left out" : "Hide clothes that don't fit right now"} />
-        <Row href="/settings/clearout" icon={Tag} title="Clear out" detail={!items ? "\u00a0" : leaving > 0 ? `${count(leaving, "item", "items")} to sell, donate or recycle` : "Check for stains and damage, and sell or donate clothes"} />
+        <Row href="/settings/clearout" icon={Tag} title="Clear out" detail={!items ? "\u00a0" : leaving > 0 ? `${count(leaving, "item", "items")} to sell, donate or recycle` : unworn > 0 ? `${count(unworn, "item", "items")} you haven't worn in a year` : "Check for stains and damage, and sell or donate clothes"} />
         <Row href="/settings/photos" icon={Images} title="My photos" detail={!photos ? "\u00a0" : photos.length ? `${count(photos.length, "photo", "photos")} for trying on outfits` : "Add a photo to see outfits on you"} />
       </div>
 

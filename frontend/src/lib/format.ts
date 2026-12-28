@@ -65,6 +65,12 @@ export function lastWorn(iso: string | null): string {
   return `Last worn ${new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
 }
 
+/** Inside a sentence: "since March", or "since March 2025" when that isn't this year. */
+export function sinceMonth(date: Date): string {
+  const thisYear = date.getFullYear() === new Date().getFullYear();
+  return `since ${date.toLocaleDateString(undefined, { month: "long", ...(thisYear ? {} : { year: "numeric" }) })}`;
+}
+
 /** Heading for a set of outfits, such as "Picked yesterday". */
 export function pickedOn(iso: string): string {
   const days = dayNumber(new Date()) - dayNumber(new Date(iso));
@@ -117,3 +123,6 @@ export function listed(parts: string[]): string {
 export function sentenceCase(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+/** Jeans and shoes are "them". A dress is "it". */
+export const itOrThem = (item: { subCategory: string }) => (/[^s]s$/i.test(item.subCategory.trim()) ? "them" : "it");

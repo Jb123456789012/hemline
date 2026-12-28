@@ -53,11 +53,11 @@ def likeness(item: ClothingItem) -> tuple[str, str, str, bool]:
     return item.category, _kind(item), color.name if color else item.primary_color.lower(), bool(item.print_text or item.print_about)
 
 
-_CALLED = {"tees": "T-shirts", "outerwear": "jackets", "top": "tops", "bottom": "bottoms", "accessory": "accessories"}
+_CALLED = {"tees": "t-shirts", "outerwear": "jackets", "top": "tops", "bottom": "bottoms", "accessory": "accessories"}
 
 
 def called(item: ClothingItem) -> str:
-    """Several of an item, such as "black T-shirts"."""
+    """Several of an item, such as "black t-shirts"."""
     _, kind, color, printed = likeness(item)
     name = _CALLED.get(kind, kind)
     several = name if name.endswith("s") and not name.endswith("ss") else f"{name}es" if name.endswith(("ch", "sh", "ss", "x")) else f"{name}s"

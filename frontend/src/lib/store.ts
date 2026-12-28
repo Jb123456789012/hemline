@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { api, errorText } from "./api";
-import { dayKey } from "./format";
-import type { Avatar, FitProfile, Item, Outfit, PlanDay, Settings, Status, Trip, Update, Weather } from "./types";
+import { addDays, dayKey } from "./format";
+import type { Again, Avatar, Buying, DiaryDay, FitProfile, Item, Outfit, PlanDay, Settings, Status, Trip, Update, Weather } from "./types";
 
 /** How far ahead looks can be planned. */
 export const PLAN_DAYS = 14;
@@ -22,6 +22,10 @@ interface Data {
   fit: FitProfile;
   /** Today and the days after it. */
   plan: PlanDay[];
+  /** What was worn yesterday and today. */
+  lately: DiaryDay[];
+  again: Again | null;
+  buying: Buying;
   trips: Trip[];
   update: Update;
 }
@@ -38,6 +42,9 @@ const LOAD: { [K in Key]: () => Promise<Data[K]> } = {
   avatars: api.avatars,
   fit: api.fit,
   plan: () => api.plan(dayKey(new Date()), PLAN_DAYS),
+  lately: () => api.diary(dayKey(addDays(new Date(), -1)), dayKey(new Date())),
+  again: api.again,
+  buying: api.buying,
   trips: api.trips,
   update: () => api.update(),
 };
@@ -116,7 +123,7 @@ export function useStore<K extends Key>(key: K): Entry<Data[K]> {
 
 /** Loads the other screens in the background, so the first visit to them is instant too. */
 export function warmUp() {
-  for (const key of ["status", "outfits", "weather", "items", "plan", "favorites", "settings", "avatars", "fit", "trips"] as const) void refresh(key);
+  for (const key of ["status", "outfits", "weather", "items", "plan", "lately", "again", "favorites", "settings", "avatars", "fit", "trips"] as const) void refresh(key);
 }
 
 /** Changes a look everywhere it is shown. */

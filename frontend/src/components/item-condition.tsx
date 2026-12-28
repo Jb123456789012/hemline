@@ -22,7 +22,8 @@ export function ItemCondition({ item }: { item: Item }) {
   const [listing, setListing] = useState(false);
   const spot = useRef<HTMLInputElement>(null);
   const flaws = openFlaws(item);
-  const advice = item.leaving ? null : adviceFor(item);
+  const { data: buying } = useStore("buying");
+  const advice = item.leaving ? null : adviceFor(item, buying?.plenty);
   const warning = warningFor(item);
 
   async function run(kind: NonNullable<typeof busy>, action: () => Promise<Item>): Promise<Item | null> {

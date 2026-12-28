@@ -1,6 +1,6 @@
-import { listed, sentenceCase } from "./format";
+import { fromKey, itOrThem, listed, sentenceCase, sinceMonth } from "./format";
 import { materialOf } from "./material";
-import type { Condition, Flaw, FlawKind, Item, Leaving } from "./types";
+import type { Condition, Flaw, FlawKind, Item, Leaving, Plenty } from "./types";
 import { middle, undamaged } from "./value";
 
 const DAY = 86_400_000;
@@ -78,12 +78,35 @@ export interface Advice {
 /** From here on, a repair by a professional usually costs less than the item is worth. */
 const WORTH_REPAIRING = 60;
 const WORTH_SELLING = 15;
-const LONG_AGO = 180;
+export const YEAR = 365;
+/** Soon enough when they own several like it. */
+const HALF_A_YEAR = 180;
 
-/** What makes sense for an item, going by its damage, what it's worth, how it fits and how long it hasn't been worn. Null when there is nothing to do. */
-export function adviceFor(item: Item): Advice | null {
+/** The last time they wore it, as far as anyone knows. */
+const lastSeen = (item: Item) => (item.lastWornAt ? new Date(item.lastWornAt) : item.idleSince ? fromKey(item.idleSince) : new Date(item.createdAt));
+
+/** For how many days they haven't worn it. */
+export const idleDays = (item: Item) => Math.floor((Date.now() - lastSeen(item).getTime()) / DAY);
+
+const isKept = (item: Item) => item.keptOn !== "" && Date.now() - fromKey(item.keptOn).getTime() < YEAR * DAY;
+
+/** Worth pointing out: still in the closet for no reason they gave. */
+export const unwornForAYear = (item: Item) => !item.leaving && item.category !== "pajamas" && !isKept(item) && idleDays(item) >= YEAR;
+
+/** After "You haven't worn it": "since March", "in over a year" or "since you added it in October". */
+export function notWorn(item: Item): string {
+  if (item.lastWornAt) return sinceMonth(lastSeen(item));
+  return item.idleSince ? "in over a year" : `since you added ${itOrThem(item)} ${sinceMonth(lastSeen(item)).replace("since", "in")}`;
+}
+
+/** What makes sense for an item, going by its damage, what it's worth, how it fits and how long it hasn't been worn. Null when there is nothing to do. `plenty` are the groups of clothes that do the same job. */
+export function adviceFor(item: Item, plenty: Plenty[] = []): Advice | null {
   const flaws = openFlaws(item);
   const worth = middle(undamaged(item));
+  const kept = isKept(item);
+  if (flaws.length > 0 && worth < WORTH_REPAIRING && unwornForAYear(item)) {
+    return { action: "recycle", title: `You could recycle ${itOrThem(item)}`, why: `You haven't worn ${itOrThem(item)} ${notWorn(item)}, and most places won't take clothes with stains or damage.` };
+  }
   if (flaws.length > 0) {
     const large = flaws.filter((flaw) => flaw.size === "large");
     if (large.length === 0) {
@@ -93,14 +116,19 @@ export function adviceFor(item: Item): Advice | null {
     if (large.every(({ kind }) => kind === "stain" || kind === "yellowing")) return { action: "fix", title: "Try to clean it first", why: "If the stain doesn't come out, recycle it. Most places won't take stained clothes." };
     if (large.every(({ kind }) => ["seam", "fastener", "pilling", "scuff"].includes(kind))) return { action: "fix", title: "Worth fixing", why: "This can usually be fixed without spending much." };
     if (worth >= WORTH_REPAIRING && large.every(({ kind }) => !["fading", "other"].includes(kind))) return { action: "fix", title: "Ask what a repair costs", why: "It's worth enough that a repair can make sense." };
+    if (kept) return null;
     return { action: "recycle", title: "Time to let it go", why: "A repair would probably cost more than it's worth, and most places won't take damaged clothes. Cut it up for cleaning cloths, or take it to a textile recycling bin." };
   }
-  const idle = (Date.now() - new Date(item.lastWornAt ?? item.createdAt).getTime()) / DAY;
-  const why = item.fit === "no" ? "It doesn't fit you right now" : idle > LONG_AGO && item.category !== "pajamas" ? `You haven't worn it in ${Math.floor(idle / 30)} months` : "";
+  if (kept) return null;
+  const idle = item.category === "pajamas" ? 0 : idleDays(item);
+  const alike = plenty.find((group) => group.itemIds.includes(item.id));
+  const why = item.fit === "no" ? `${itOrThem(item) === "them" ? "They don't" : "It doesn't"} fit you right now`
+    : alike && idle >= HALF_A_YEAR ? `You haven't worn ${itOrThem(item)} ${notWorn(item)} and you own ${alike.itemIds.length} ${alike.name}`
+    : idle >= YEAR ? `You haven't worn ${itOrThem(item)} ${notWorn(item)}` : "";
   if (!why) return null;
   return worth >= WORTH_SELLING
-    ? { action: "sell", title: "You could sell it", why: `${why}, and it should still be worth something.` }
-    : { action: "donate", title: "You could donate it", why: `${why}, and it probably wouldn't sell for much.` };
+    ? { action: "sell", title: `You could sell ${itOrThem(item)}`, why: `${why}. ${itOrThem(item) === "them" ? "They" : "It"} should still be worth something.` }
+    : { action: "donate", title: `You could donate ${itOrThem(item)}`, why: `${why}. ${itOrThem(item) === "them" ? "They" : "It"} probably wouldn't sell for much.` };
 }
 
 /** What to know before it goes where they want it to go, or nothing. */

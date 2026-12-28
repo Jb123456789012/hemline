@@ -32,11 +32,18 @@ export function fullName(item: Item): string {
   return !color || name.toLowerCase().includes(color.toLowerCase()) ? name : `${color} ${name}`;
 }
 
+/** Inside a sentence: "green puffer jacket". */
+export function colorName(item: Item): string {
+  const color = item.primaryColor.trim().toLowerCase();
+  const name = nameInText(item);
+  return !color || name.includes(color) ? name : `${color} ${name}`;
+}
+
 /** Sets the color of a .stage. */
 export const cloth = (color: string) => ({ "--cloth": backdrop(color) }) as CSSProperties;
 
 /** A look takes its color from its most visible piece. */
-export function lookColor(outfit: Outfit): string {
+export function lookColor(outfit: Pick<Outfit, "items">): string {
   return pieces(outfit, "top", "outerwear", "bottom", "shoes", "accessory")[0]?.primaryColor ?? "";
 }
 

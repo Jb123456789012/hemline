@@ -94,6 +94,10 @@ export interface Item extends ClothingTags {
   /** The day it was sold, donated or recycled, or "". */
   goneOn: string;
   soldFor: number;
+  /** The day from which they say they haven't worn it, or "". Hemline only knows about wears since it was installed. */
+  idleSince: string;
+  /** The day they said to keep it although it's hardly worn, or "". */
+  keptOn: string;
   wearCount: number;
   lastWornAt: string | null;
   createdAt: string;
@@ -216,10 +220,63 @@ export interface PlanDay {
   looks: PlannedLook[];
 }
 
+/** How a day's outfit was. */
+export interface Felt {
+  warmth: "" | "cold" | "good" | "warm";
+  loved: boolean;
+  /** The question was closed without an answer. */
+  skipped: boolean;
+}
+
 export interface DiaryDay {
   day: string;
   looks: Outfit[];
   items: Item[];
+  /** Null until they were asked. */
+  felt: Felt | null;
+}
+
+/** An outfit with something they forgot about, or one they loved. */
+export interface Again {
+  /** The next one without a plan. */
+  day: string;
+  name: string;
+  reasoning: string;
+  items: Item[];
+  itemId: number | null;
+  lovedDay: string | null;
+}
+
+/** Several items that do the same job, such as "black t-shirts". */
+export interface Plenty {
+  name: string;
+  itemIds: number[];
+}
+
+export interface Buying {
+  /** Tops and bottoms that go well together, and dresses. */
+  outfits: number;
+  add: { category: Category; name: string; color: string; outfits: number }[];
+  plenty: Plenty[];
+}
+
+/** Something they are thinking of buying. */
+export interface Wanted {
+  category: Category;
+  subCategory: string;
+  primaryColor: string;
+  warmthScore: number;
+  formality: Formality;
+  printText: string;
+}
+
+/** Whether something is worth buying. */
+export interface BuyOpinion {
+  verdict: "buy" | "maybe" | "skip";
+  title: string;
+  text: string;
+  alike: Item[];
+  goesWith: Item[];
 }
 
 export interface Extra {

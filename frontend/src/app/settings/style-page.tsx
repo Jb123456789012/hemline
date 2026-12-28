@@ -63,7 +63,7 @@ export function StylePage() {
 
   const { style } = person;
   return (
-    <Section title={style?.line || "My style"} intro="Hemline uses this to pick your outfits. It also learns from the ones you save, wear or mark as Not for me.">
+    <Section title={style?.line || "My style"} intro="Hemline uses this to pick your outfits. It also learns from the ones you save, wear or mark as Not for me, and from how warm they were.">
       {style ? (
         <>
           <StyleFacts style={style} />

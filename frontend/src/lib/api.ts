@@ -1,7 +1,7 @@
 import type {
-  Avatar, ClothingTags, CloudProvider, ComfySetup, ComfyTest, DiaryDay, Draft, Extra, FitProfile, FitSays, FlattenStatus, Flaw, GenerateResult, Item, Leaving, LookReview, NewTrip,
+  Again, Avatar, Buying, BuyOpinion, ClothingTags, CloudProvider, ComfySetup, ComfyTest, DiaryDay, Draft, Extra, Felt, FitProfile, FitSays, FlattenStatus, Flaw, GenerateResult, Item, Leaving, LookReview, NewTrip,
   Outfit, OutfitPatch, Person, PersonPatch, PhoneAddress, Pick, Place, PlanDay, PlannedLook, Provider, ProviderTest, SecureAnswer, Session, Settings, SettingsPatch,
-  Status, StyleRound, Trip, TryOnJob, Turn, Update, Weather, Who,
+  Status, StyleRound, Trip, TryOnJob, Turn, Update, Wanted, Weather, Who,
 } from "./types";
 
 /** Sent when the server wants the password, or a choice of person, again. */
@@ -120,6 +120,10 @@ export const api = {
   gone: () => request<Item[]>("/gone"),
   markGone: (itemIds: number[], soldFor = 0) => send<Item[]>("POST", "/gone", { itemIds, soldFor }),
   bringBack: (id: number) => send<Item>("DELETE", `/gone/${id}`),
+  /** They want it although they hardly wear it, so it isn't pointed out for a year. */
+  keepItem: (id: number) => send<Item>("POST", `/items/${id}/keep`),
+  /** Everything they haven't worn in a year, out of what was never marked as worn. */
+  sayUnworn: (itemIds: number[]) => send<Item[]>("POST", "/items/unworn", { itemIds }),
   readPrint: (id: number) => send<Item>("POST", `/items/${id}/print`),
   readLabel: (id: number) => send<Item>("POST", `/items/${id}/label`),
   rotateItem: (id: number, degrees: Turn) => send<Item>("POST", `/items/${id}/rotate`, { degrees }),
@@ -148,6 +152,13 @@ export const api = {
   planAnother: (id: number) => send<{ planned: number; notice: string | null }>("POST", `/plan/${id}/another`),
   fillPlan: (days: string[], mood: string) => send<{ planned: number; notice: string | null }>("POST", "/plan/fill", { days, mood }),
   diary: (start: string, end: string) => request<DiaryDay[]>(`/diary?start=${start}&end=${end}`),
+  sayHowItWas: (day: string, felt: Felt) => send<Felt>("PUT", `/diary/${day}/felt`, felt),
+  again: () => request<Again | null>("/again"),
+  /** Plans it for its day, or leaves it for now. */
+  answerAgain: ({ itemId, lovedDay, day, items }: Again, plan: boolean) =>
+    send<PlannedLook | null>("POST", "/again", { itemId, lovedDay, ...(plan && { day, itemIds: items.map((item) => item.id) }) }),
+  buying: () => request<Buying>("/buying"),
+  checkBuying: (item: Wanted) => send<BuyOpinion>("POST", "/buying/check", item),
   trips: () => request<Trip[]>("/trips"),
   addTrip: (trip: NewTrip) => send<Trip>("POST", "/trips", trip),
   updateTrip: (id: number, patch: { packedIds?: number[]; pajamaIds?: number[]; extras?: Extra[] }) => send<Trip>("PATCH", `/trips/${id}`, patch),

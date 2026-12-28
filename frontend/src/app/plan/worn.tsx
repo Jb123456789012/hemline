@@ -1,17 +1,19 @@
 "use client";
 
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { startTransition, useCallback, useEffect, useState, type CSSProperties } from "react";
 import { cloth, fullName, Garment, lookColor } from "@/components/garment";
+import { FeltPicker } from "@/components/how-was-it";
+import { ItemGrid } from "@/components/item-grid";
 import { useItems } from "@/components/item-provider";
 import { FlatLay } from "@/components/outfit-card";
 import { useToast } from "@/components/toast";
 import { Button, IconButton, Notice, Sheet, SheetFoot } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { addDays, dayKey, dayName, daysUntil, fromKey, shortDate } from "@/lib/format";
-import { CATEGORY_LABELS, pieces } from "@/lib/looks";
+import { pieces, wornOn } from "@/lib/looks";
 import { refresh, useStore } from "@/lib/store";
-import { CATEGORIES, type DiaryDay, type Item } from "@/lib/types";
+import type { DiaryDay, Felt } from "@/lib/types";
 import { LookGrid } from "./coming-up";
 
 /** 0 for Sunday. Calendars start on the day people expect where they live. */
@@ -19,11 +21,6 @@ function firstDayOfWeek(): number {
   const locale = new Intl.Locale(navigator.language) as Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } };
   return ((locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay ?? 7) % 7;
 }
-
-const wornOn = (day: DiaryDay): Item[] => {
-  const all = [...day.looks.flatMap((look) => look.items), ...day.items];
-  return CATEGORIES.flatMap((category) => all.filter((item) => item.category === category));
-};
 
 export function Worn() {
   const [month, setMonth] = useState<Date | null>(null); // the first of the month
@@ -107,12 +104,12 @@ export function Worn() {
       <p className="mt-5 text-muted">
         {diary === null ? "\u00a0" : diary.size === 0 ? "Nothing here yet this month. Tap Wear today on an outfit, or tap a day to add what you wore." : `${diary.size} ${diary.size === 1 ? "day" : "days"} logged, ${pieces} different ${pieces === 1 ? "item" : "items"} worn.`}
       </p>
-      {open && <WornDay day={open} entry={diary?.get(open)} onChanged={load} onClose={() => startTransition(() => setOpen(null))} />}
+      {open && <WornDay day={open} entry={diary?.get(open)} onFelt={(felt) => setDiary((now) => { const entry = now?.get(open); return now && entry ? new Map(now).set(open, { ...entry, felt }) : now; })} onChanged={load} onClose={() => startTransition(() => setOpen(null))} />}
     </div>
   );
 }
 
-function WornDay({ day, entry, onChanged, onClose }: { day: string; entry: DiaryDay | undefined; onChanged: () => Promise<void>; onClose: () => void }) {
+function WornDay({ day, entry, onFelt, onChanged, onClose }: { day: string; entry: DiaryDay | undefined; onFelt: (felt: Felt | null) => void; onChanged: () => Promise<void>; onClose: () => void }) {
   const { fail } = useToast();
   const { open } = useItems();
   const [adding, setAdding] = useState(!entry);
@@ -124,7 +121,7 @@ function WornDay({ day, entry, onChanged, onClose }: { day: string; entry: Diary
       await action();
       await onChanged();
       setAdding(false);
-      for (const key of ["items", "outfits", "favorites", "plan"] as const) void refresh(key);
+      for (const key of ["items", "outfits", "favorites", "plan", "lately"] as const) void refresh(key);
     } catch (error) {
       fail(error);
     } finally {
@@ -157,6 +154,12 @@ function WornDay({ day, entry, onChanged, onClose }: { day: string; entry: Diary
               {removeButton(`Remove ${fullName(item)}`, () => api.unwearItem(item.id, day))}
             </div>
           ))}
+          {entry && (
+            <div className="pt-1">
+              <h3 className="mb-2.5 text-xl font-medium">How was it?</h3>
+              <FeltPicker day={day} felt={entry.felt} onChange={onFelt} />
+            </div>
+          )}
           {!entry && <p className="text-muted">Nothing added for this day.</p>}
           <Button className="w-full" icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>{entry ? "Add something else" : "Add clothes"}</Button>
         </div>
@@ -171,12 +174,6 @@ function WearPicker({ day, busy, onBack, onSave }: { day: string; busy: boolean;
   const [chosen, setChosen] = useState<Set<number>>(new Set());
   const [fromLooks, setFromLooks] = useState(false);
 
-  function toggle(id: number) {
-    const next = new Set(chosen);
-    if (!next.delete(id)) next.add(id);
-    setChosen(next);
-  }
-
   return (
     <>
       {(onBack || fromLooks) && <Button variant="quiet" className="-mt-2 mb-2 -ml-3 px-3" icon={<ArrowLeft className="size-4" aria-hidden />} onClick={() => (fromLooks ? setFromLooks(false) : onBack?.())}>Back</Button>}
@@ -185,24 +182,7 @@ function WearPicker({ day, busy, onBack, onSave }: { day: string; busy: boolean;
       ) : (
         <>
           <p className="mb-4 text-muted">{shortDate(day)}. Tap everything you wore{looks.length > 0 && <>, or <button type="button" onClick={() => setFromLooks(true)} className="font-semibold text-accent underline underline-offset-4">choose a saved outfit</button></>}.</p>
-          {CATEGORIES.map((category) => {
-            const mine = items.filter((item) => item.category === category);
-            return mine.length > 0 && (
-              <section key={category} className="mb-5">
-                <h3 className="mb-2 font-sans text-sm font-semibold tracking-normal text-muted">{CATEGORY_LABELS[category]}</h3>
-                <ul className="grid grid-cols-4 gap-2 sm:grid-cols-5">
-                  {mine.map((item) => (
-                    <li key={item.id}>
-                      <button type="button" aria-label={fullName(item)} aria-pressed={chosen.has(item.id)} onClick={() => toggle(item.id)} className={`stage relative block aspect-square w-full rounded-2xl p-2 transition active:scale-95 ${chosen.has(item.id) ? "outline-3 outline-accent" : ""}`} style={cloth(item.primaryColor)}>
-                        <Garment item={item} />
-                        {chosen.has(item.id) && <span className="absolute -top-1.5 -right-1.5 flex size-6 items-center justify-center rounded-full bg-accent text-accent-ink"><Check className="size-3.5" strokeWidth={3} aria-hidden /></span>}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            );
-          })}
+          <ItemGrid items={items} chosen={chosen} onChange={setChosen} />
           <SheetFoot>
             <Button variant="primary" className="w-full" busy={busy} disabled={chosen.size === 0} onClick={() => void onSave(() => Promise.all([...chosen].map((id) => api.wearItem(id, day))))}>
               {chosen.size === 0 ? "Nothing selected" : `I wore ${chosen.size === 1 ? "this" : `these ${chosen.size}`}`}

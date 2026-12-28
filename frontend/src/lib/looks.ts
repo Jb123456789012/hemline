@@ -1,4 +1,4 @@
-import type { Category, Item, Outfit } from "./types";
+import { CATEGORIES, type Category, type DiaryDay, type Item, type Outfit } from "./types";
 
 export const MOODS = ["Relaxed", "Work", "Date Night", "Cozy", "Sharp", "Outdoors", "Workout"] as const;
 
@@ -40,6 +40,12 @@ export function canFlatten(item: Item): boolean {
 /** The pieces of a look by where they are worn. */
 export function pieces(outfit: Pick<Outfit, "items">, ...categories: Category[]): Item[] {
   return categories.flatMap((category) => outfit.items.filter((item) => wornAs(item) === category));
+}
+
+/** Everything someone wore on a day, each item once. */
+export function wornOn(day: DiaryDay): Item[] {
+  const all = new Map([...day.looks.flatMap((look) => look.items), ...day.items].map((item) => [item.id, item]));
+  return CATEGORIES.flatMap((category) => [...all.values()].filter((item) => item.category === category));
 }
 
 const CURRENCIES: Record<string, string> = {

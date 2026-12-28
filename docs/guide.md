@@ -42,6 +42,8 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 
 - Tap the three dots on an outfit to plan it for a day, edit it, share it as a picture or say it's not for you. Hemline learns from what you save, wear and say no to, and from the outfits you picked under **You > My style**.
 - **Wear today** keeps track of what you wore. You'll see those clothes less for a while.
+- **How was today's outfit?** appears at the top in the evening, or the next morning, if you marked something as worn. Tap **Too cold**, **Just right** or **Too warm**, and **Loved it** if you did. Hemline compares your answer with the weather that day, so it needs your city. After "too cold", outfits for days with similar weather get a bit warmer. You can answer for any earlier day, or change an answer, under **Plan > Worn**.
+- **You haven't worn...** at the bottom shows an item you haven't worn for at least six weeks, in an outfit for the next day without a plan. Some days it's an outfit you loved a few weeks ago instead. **Plan for tomorrow** puts it in your plan, and **Not now** hides that one for a month. You need at least eight items, and you'll see one a day at most.
 - **Try it on** shows the outfit on your own photo. **On you** and **Clothes** switch between the two pictures.
 - **Mix and match** has a rail each for hats, tops, bottoms and shoes. Swipe them, and what stops in the middle is your outfit. You can add a layer or an accessory, lock what you like and shuffle the rest. It also tells you how well the clothes go together.
 
@@ -53,12 +55,14 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 
 **Add** takes photos of your clothes, or adds basics without one. You can replace a drawing with a real photo at any time.
 
+- **Thinking of buying something?** tells you if it's worth it. Take a photo of it in the store, or choose what it is and its color. You'll see how many new outfits it would give you, what it goes with, and whether you already own something like it. The photo isn't kept. An outfit here means a top with a bottom, or a dress. Shoes and jackets count the outfits that nothing you own goes well with yet.
+
 **Closet** has your clothes and saved outfits. Your clothes hang close together on a rail, sorted by kind and then by color. Swipe to slide through them, drag along the color strip, or tap a kind to go straight to it. Tap the item in the middle to open it, or press **Make an outfit** to start one with it. The button next to **Find** switches to tiles, and each device remembers which one you chose.
 
 - **Doesn't fit** shows the clothes that are left out because of your measurements (see **You** below). You only see this button when there are any.
 - **Pajamas** are only for trips. Hemline puts them on your packing list and leaves them out of outfits. If you use something for both, file it under tops or bottoms instead.
 - **In the wash** keeps an item out of new outfits. **Mark all clean** under the Wash filter brings everything back.
-- **Insights** shows what you wear most, what you haven't worn in a while, your colors, what your closet is worth and, if you enter prices, what each wear has cost you.
+- **Insights** shows what you wear most, what you haven't worn in a while, what to buy and what to skip, your colors, what your closet is worth and, if you enter prices, what each wear has cost you.
 - **Edit details** on an item is where you add its material, what you paid, what it's worth today, and whether it was a gift and who gave it to you. **Find** can search by material and by who gave it to you.
 - **What it's worth** is your own number if you enter one under **Worth today**. Otherwise it's a rough range for what the item would sell for used, worked out on your computer from its type, brand, material and price. With an AI helper connected, a button under **Insights** asks it for better estimates. None of these are official appraisals, so ask an appraiser about anything valuable or for insurance.
 - **Get a spreadsheet** under **Insights**, or **Closet spreadsheet** under **You**, gives you an Excel file with one row for each item: brand, size, color, material, what you paid, what it's worth, gifts, how often you wore it and your notes. It opens in Excel, Numbers and Google Sheets. It has only your own closet in it, without photos.
@@ -75,7 +79,8 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
   - Clothes without a size, with a collar or children's size, and accessories are never left out automatically.
   - Saved outfits with clothes that don't fit move to the end, under **Outfits that don't fit right now**. Outfits you've already planned stay in your plan.
   - The measurements stay on your computer and are never sent to the AI helper. A backup includes them.
-- **Clear out** checks all your clothes for stains and damage, and shows what's worth fixing and what you could let go: clothes that don't fit, that you haven't worn in months or that are too damaged.
+- **Clear out** checks all your clothes for stains and damage, and shows what's worth fixing and what you could let go: clothes that don't fit, that you haven't worn in a year or that are too damaged. If you own three or more of the same kind and color, it points out the ones you haven't worn in six months.
+  - **What haven't you worn in a year?** is there because Hemline only knows what you wore since you started using it. Tap those clothes, and each one gets a suggestion to sell, donate or recycle it. **Keep** hides an item from these suggestions for a year.
   - **Listing** writes the title and description for something you want to sell, with its flaws, and suggests a price. It also gives you a photo on a white background. Copy the text and photo to eBay, Facebook Marketplace, Poshmark or Vinted. Hemline doesn't post anything for you, and the price is a rough guess, so look at what similar items sold for.
   - Press **Sold**, **Donated** or **Recycled** when an item is gone. It leaves your closet and your saved outfits, but stays in the calendar of what you wore. **Bring back** undoes it. The page also adds up what you made.
 - **Version** at the bottom shows which version you have and what changed in each one. If there's a newer version on the computer, it asks you to restart the app.

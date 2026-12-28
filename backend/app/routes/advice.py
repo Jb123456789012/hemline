@@ -125,7 +125,7 @@ class AdditionOut(ApiModel):
 
 
 class PlentyOut(ApiModel):
-    name: str  # such as "black T-shirts"
+    name: str  # such as "black t-shirts"
     item_ids: list[int]
 
 

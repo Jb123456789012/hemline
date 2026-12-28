@@ -1,44 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { Sparkles, Tag } from "lucide-react";
+import { ShoppingBag, Sparkles, Tag } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { BasicTile } from "@/components/basic-tile";
+import { useBuyCheck } from "@/components/buy-check";
 import { cloth, fullName, Garment, itemName } from "@/components/garment";
 import { useItems } from "@/components/item-provider";
 import { SpreadsheetButton } from "@/components/spreadsheet-button";
 import { useToast } from "@/components/toast";
 import { Button, buttonClass, Loading } from "@/components/ui";
 import { api } from "@/lib/api";
-import { lastWorn, plainColor, swatch, titleCase } from "@/lib/format";
-import { CATEGORY_LABELS, currencyCode, isOnePiece, money } from "@/lib/looks";
+import { unwornForAYear } from "@/lib/condition";
+import { lastWorn, plainColor, sentenceCase, swatch, titleCase } from "@/lib/format";
+import { CATEGORY_LABELS, currencyCode, money } from "@/lib/looks";
 import { keep, putItem, useStore } from "@/lib/store";
-import { CATEGORIES, type Category, type Item } from "@/lib/types";
+import { CATEGORIES, type Buying, type Category, type Item } from "@/lib/types";
 import { hasAiEstimate, middle, range, total, valueOf } from "@/lib/value";
 
 const DAY = 86_400_000;
 const daysSince = (iso: string) => (Date.now() - new Date(iso).getTime()) / DAY;
 
-/** How many different outfits these clothes make: something for the whole body, with each pair of shoes. */
-function combinations(items: Item[]): number {
-  const count = (category: Category) => items.filter((item) => item.category === category && !isOnePiece(item)).length;
-  return (count("top") * count("bottom") + items.filter(isOnePiece).length) * Math.max(1, count("shoes"));
-}
-
-/** What one more piece of each kind would add, for the kind that adds the most. */
-function bestAddition(items: Item[]): { category: Category; more: number } | null {
-  const now = combinations(items);
-  const options = (["top", "bottom", "shoes"] as const).map((category) => ({
-    category,
-    more: combinations([...items, { ...(items[0] as Item), category, subCategory: "" }]) - now,
-  }));
-  const [best] = options.sort((a, b) => b.more - a.more);
-  return best && best.more > 1 ? best : null;
-}
-
-const ONE: Partial<Record<Category, string>> = { top: "One more top", bottom: "One more bottom", shoes: "One more pair of shoes" };
-
 export function Insights({ onShow }: { onShow: () => void }) {
   const { data: items, error } = useStore("items");
+  const { data: buying } = useStore("buying");
   if (!items) return <Loading error={error} />;
   if (items.length < 3) {
     return (
@@ -57,9 +42,8 @@ export function Insights({ onShow }: { onShow: () => void }) {
     .filter((item) => !item.inWash && !item.leftOut && !item.leaving && item.category !== "pajamas" && !favorites.has(item.id) && (!item.lastWornAt || daysSince(item.lastWornAt) > 21))
     .sort((a, b) => (a.lastWornAt ?? "").localeCompare(b.lastWornAt ?? "") || a.id - b.id)
     .slice(0, 5);
-  const fitting = items.filter((item) => !item.leftOut);
-  const total = combinations(fitting);
-  const addition = total > 0 ? bestAddition(fitting) : null;
+
+  const overAYear = items.filter(unwornForAYear).length;
 
   const show = (category: Category) => {
     keep("closet.category", category);
@@ -73,14 +57,15 @@ export function Insights({ onShow }: { onShow: () => void }) {
           {recent === 0 ? `You have ${items.length} items in your closet.` : `You wore ${recent} of your ${items.length} items in the last 30 days.`}
         </p>
         <div className="mt-5 h-2 max-w-xl overflow-hidden rounded-full bg-tile" aria-hidden><div className="h-full rounded-full bg-accent" style={{ width: `${(recent / items.length) * 100}%` }} /></div>
-        {total > 0 && (
-          <p className="mt-4 max-w-prose text-muted">
-            You can make {total.toLocaleString()} different {total === 1 ? "outfit" : "outfits"}, not counting layers.{addition && ` ${ONE[addition.category]} would add ${addition.more.toLocaleString()}.`}
-          </p>
-        )}
+        <p className="mt-4 min-h-[1.5em] max-w-prose text-muted">
+          {buying && buying.outfits > 0 && `Your tops and bottoms make ${buying.outfits.toLocaleString()} ${buying.outfits === 1 ? "outfit that goes" : "different outfits that go"} well together.`}
+        </p>
       </section>
       <Shelf title="Most worn" items={most} empty="Tap Wear today on an outfit and your favorites will show up here." note={(item) => `${item.wearCount} ${item.wearCount === 1 ? "wear" : "wears"}`} />
-      <Shelf title="Not worn in a while" items={waiting} empty="You've worn everything lately." note={(item) => (item.lastWornAt ? lastWorn(item.lastWornAt).replace(/^Last worn /, "").replace(/^Worn /, "") : "Never worn")} />
+      <Shelf title="Not worn in a while" items={waiting} empty="You've worn everything lately." note={(item) => (item.lastWornAt ? lastWorn(item.lastWornAt).replace(/^Last worn /, "").replace(/^Worn /, "") : item.idleSince ? "Not in a year" : "Never worn")}>
+        {overAYear > 0 && <Link href="/settings/clearout" transitionTypes={["forward"]} className={buttonClass("secondary", "mt-4")}><Tag className="size-4" aria-hidden /> {overAYear === 1 ? "Sell or donate one" : `Sell or donate ${overAYear}`} not worn in a year</Link>}
+      </Shelf>
+      <ToBuy items={items} buying={buying} />
       <Colors items={items} />
       <Kinds items={items} onShow={show} />
       <Worth items={items} />
@@ -98,7 +83,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Shelf({ title, items, note, empty }: { title: string; items: Item[]; note: (item: Item) => string; empty: string }) {
+function Shelf({ title, items, note, empty, children }: { title: string; items: Item[]; note: (item: Item) => string; empty: string; children?: ReactNode }) {
   const { open, openFrom } = useItems();
   return (
     <Section title={title}>
@@ -118,7 +103,57 @@ function Shelf({ title, items, note, empty }: { title: string; items: Item[]; no
           })}
         </ul>
       )}
+      {children}
     </Section>
+  );
+}
+
+const several = (name: string) => /[^s]s$/.test(name);
+
+/** What would add new outfits, what they have enough of, and a way to ask about anything else. */
+function ToBuy({ items, buying }: { items: Item[]; buying: Buying | undefined }) {
+  const check = useBuyCheck();
+  const button = <Button variant="primary" className="mt-5" icon={<ShoppingBag className="size-4" aria-hidden />} onClick={check.open}>Check something before you buy it</Button>;
+  return (
+    <section className="min-w-0 lg:col-span-2">
+      <h2 className="mb-2 text-2xl font-medium">What to buy and what to skip</h2>
+      {buying && (
+        <div className="grid gap-x-10 gap-y-7 lg:grid-cols-2">
+          {buying.add.length > 0 && (
+            <div>
+              <p className="text-muted">These would go best with the clothes you own.</p>
+              <ul className="mt-4 grid grid-cols-3 gap-2.5">
+                {buying.add.slice(0, 3).map(({ name, color, outfits }) => (
+                  <li key={name}>
+                    <BasicTile name={name} color={color} className="aspect-[4/5] rounded-2xl! p-2.5" />
+                    <span className="mt-1.5 block text-sm leading-snug font-semibold">{sentenceCase(`${several(name) ? "" : "a "}${color} ${name}`)}</span>
+                    <span className="block text-sm text-muted">{outfits} new outfits</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {buying.plenty.length > 0 && (
+            <div>
+              <p className="text-muted">You have enough of these.</p>
+              <ul className="mt-4 space-y-3">
+                {buying.plenty.slice(0, 3).map(({ name, itemIds }) => (
+                  <li key={name} className="flex items-center gap-3.5">
+                    <span className="flex -space-x-5" aria-hidden>
+                      {items.filter((item) => itemIds.includes(item.id)).slice(0, 3).map((item) => <span key={item.id} className="stage block size-14 rounded-2xl border-2 border-canvas p-1.5" style={cloth(item.primaryColor)}><Garment item={item} /></span>)}
+                    </span>
+                    <span className="min-w-0 font-semibold">You own {itemIds.length} {name}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+      )}
+      {buying && buying.add.length + buying.plenty.length === 0 && <p className="text-muted">Nothing stands out right now. You can still check anything you see in a store.</p>}
+      {button}
+      {check.sheet}
+    </section>
   );
 }
 

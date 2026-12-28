@@ -2,20 +2,22 @@
 
 import { Camera, ChevronRight, Dices, MapPin, Shirt, WandSparkles, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { BasicTile } from "@/components/basic-tile";
 import { Mark } from "@/components/brand";
 import { FirstSteps, useGuided } from "@/components/first-steps";
 import { cloth, Garment, nameInText } from "@/components/garment";
+import { HowWasIt } from "@/components/how-was-it";
 import { OutfitCard, type Planned } from "@/components/outfit-card";
 import { Button, buttonClass, inputClass, Notice, Pill } from "@/components/ui";
 import { UpdateCard } from "@/components/update";
+import { WearAgain } from "@/components/wear-again";
 import { Picture } from "@/components/picture";
 import { PersonButton, useWardrobe } from "@/components/wardrobe-gate";
-import { daysUntil, isToday, lastWorn, pickedOn } from "@/lib/format";
+import { dayKey, daysUntil, isToday, pickedOn } from "@/lib/format";
 import { MOODS, stillNeeded } from "@/lib/looks";
 import { clearAround, pickLooks, useKept, usePicking, useStore } from "@/lib/store";
-import type { Item, Outfit, Weather } from "@/lib/types";
+import type { Outfit, Weather } from "@/lib/types";
 
 /** Side by side on a wide screen. Narrower ones swipe, with the next look peeking in. */
 const LOOKS =
@@ -31,6 +33,7 @@ export function Stylist() {
   const weather = useStore("weather");
   const plan = useStore("plan");
   const { data: outfits } = useStore("outfits");
+  const lately = useStore("lately");
   const picking = usePicking();
   const top = useRef<HTMLDivElement>(null);
   const first = outfits?.[0];
@@ -50,6 +53,7 @@ export function Stylist() {
     if (picking.busy) top.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [picking.busy]);
 
+  const question = lately.data && !picking.busy && <HowWasIt key={dayKey(new Date())} lately={lately.data} className="mb-7 md:max-w-xl" />;
   const looks = picking.busy ? (
     <Choosing key="choosing" />
   ) : shown.length > 0 ? (
@@ -67,14 +71,14 @@ export function Stylist() {
       </div>
       <UpdateCard canWait className="mb-6 md:max-w-3xl" />
       {error && <div className="mb-5"><Notice tone="bad">{error}</Notice></div>}
-      {(outfits === undefined || needed === undefined || (plan.data === undefined && !plan.error)) && !picking.busy ? (
+      {(outfits === undefined || needed === undefined || (plan.data === undefined && !plan.error) || (lately.data === undefined && !lately.error)) && !picking.busy ? (
         !error && <div className="h-[clamp(20rem,100svh-var(--bar-top)-16rem,33rem)]" aria-busy />
       ) : needed && needed.length > 0 ? (
         <FirstClothes missing={needed} />
       ) : current || picking.busy ? (
-        <>{looks}<Composer again={shown.length > 0} mood={first?.mood} /><FirstSteps className="mt-12" /><Ideas items={items.data ?? []} /></>
+        <>{question}{looks}<Composer again={shown.length > 0} mood={first?.mood} /><FirstSteps className="mt-12" /><Ideas /></>
       ) : (
-        <><Composer mood={first?.mood} />{looks && <div className="mt-12">{looks}</div>}<FirstSteps className="mt-12" /><Ideas items={items.data ?? []} /></>
+        <>{question}<Composer mood={first?.mood} />{looks && <div className="mt-12">{looks}</div>}<FirstSteps className="mt-12" /><Ideas /></>
       )}
     </>
   );
@@ -102,33 +106,15 @@ function FirstClothes({ missing }: { missing: ("top" | "bottom")[] }) {
   );
 }
 
-const DAY = 86_400_000;
-
-/** Something that has been waiting for a while. The same one all day, so it doesn't nag. */
-function useForgotten(items: Item[]): Item | undefined {
-  return useMemo(() => {
-    if (items.length < 8) return undefined;
-    const waiting = items.filter((item) => !item.inWash && !item.leftOut && !item.leaving && item.category !== "accessory" && item.category !== "pajamas" && Date.now() - new Date(item.lastWornAt ?? item.createdAt).getTime() > 30 * DAY);
-    return waiting[Math.floor(Date.now() / DAY) % waiting.length];
-  }, [items]);
-}
-
 /** Other ways in, for when none of the looks is right. */
-function Ideas({ items }: { items: Item[] }) {
+function Ideas() {
   const picking = usePicking();
-  const forgotten = useForgotten(items);
+  const { data: again } = useStore("again");
   if (picking.busy) return null;
   return (
     <section aria-label="More ideas" className="mt-12 grid gap-3 sm:grid-cols-2">
+      {again && <WearAgain key={again.itemId ?? again.lovedDay} again={again} className="sm:col-span-2" />}
       <PickOutfits />
-      {forgotten && (
-        <Idea
-          onClick={() => void pickLooks("", "", forgotten)}
-          picture={<span className="stage block size-20 shrink-0 rounded-2xl p-2" style={cloth(forgotten.primaryColor)}><Garment item={forgotten} /></span>}
-          title={`Wear your ${nameInText(forgotten)} again`}
-          detail={`${lastWorn(forgotten.lastWornAt)}. Get outfits with it.`}
-        />
-      )}
       <Idea
         href="/create"
         picture={<span className="flex size-20 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-accent"><Dices className="size-8" strokeWidth={1.7} aria-hidden /></span>}

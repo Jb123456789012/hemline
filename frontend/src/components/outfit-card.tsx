@@ -5,7 +5,7 @@ import { startTransition, useState, ViewTransition, type CSSProperties } from "r
 import { api } from "@/lib/api";
 import { isToday, listed, onDay } from "@/lib/format";
 import { pieces } from "@/lib/looks";
-import { putLook } from "@/lib/store";
+import { putLook, reload } from "@/lib/store";
 import type { Item, Outfit } from "@/lib/types";
 import { cloth, Garment, itemName, lookColor } from "./garment";
 import { useItems } from "./item-provider";
@@ -66,6 +66,7 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
   const setWorn = (next: boolean): Promise<void> =>
     run(async () => {
       putLook(await (next ? api.wearOutfit(outfit.id) : api.unwearOutfit(outfit.id)));
+      void reload("lately");
       if (next) notify("Marked as worn today", { label: "Undo", run: () => void setWorn(false) });
       else notify("No longer marked as worn today");
     });
@@ -159,7 +160,7 @@ export function OutfitCard({ outfit, wait = 0, planned, onSwap }: OutfitCardProp
 }
 
 /** The whole look laid out: what goes on top on the left, the rest on the right. */
-export function FlatLay({ outfit, raised = false, still = false }: { outfit: Outfit; raised?: boolean; still?: boolean }) {
+export function FlatLay({ outfit, raised = false, still = false }: { outfit: Pick<Outfit, "id" | "items">; raised?: boolean; still?: boolean }) {
   const upper = pieces(outfit, "outerwear", "top");
   const lower = pieces(outfit, "bottom");
   const small = pieces(outfit, "shoes", "accessory");
@@ -191,7 +192,7 @@ export function FlatLay({ outfit, raised = false, still = false }: { outfit: Out
 }
 
 /** A piece of a look that opens when it's tapped. */
-function OpenPiece({ outfit, item, large }: { outfit: Outfit; item: Item; large: boolean }) {
+function OpenPiece({ outfit, item, large }: { outfit: Pick<Outfit, "id">; item: Item; large: boolean }) {
   const { open, openFrom } = useItems();
   const from = `look-${outfit.id}-${item.id}`;
   return (

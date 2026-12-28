@@ -6,7 +6,7 @@ import { api } from "@/lib/api";
 import { isToday, lastWorn, listed, sentenceCase, swatch } from "@/lib/format";
 import { careFor } from "@/lib/care";
 import { canFlatten as canBeFlat, money } from "@/lib/looks";
-import { dropItem, putItem, refresh, useStore } from "@/lib/store";
+import { dropItem, putItem, refresh, reload, useStore } from "@/lib/store";
 import { SEASONS, WARMTH, type ClothingTags, type FitSays, type Item, type Turn } from "@/lib/types";
 import { range, valueOf } from "@/lib/value";
 import { useCamera } from "./camera";
@@ -62,7 +62,11 @@ export function ItemSheet({ initial, from, onClose, onStyle, onMix }: ItemSheetP
       setEditing(false);
       if (asking === "leave") onClose();
     });
-  const wear = () => run("wear", async () => putItem(await (wornToday ? api.unwearItem(item.id) : api.wearItem(item.id))));
+  const wear = () =>
+    run("wear", async () => {
+      putItem(await (wornToday ? api.unwearItem(item.id) : api.wearItem(item.id)));
+      void reload("lately");
+    });
   const wash = () => run("wash", async () => putItem(await api.washItem(item.id, !item.inWash)));
   const sayFit = (says: FitSays) => run("fit", async () => putItem(await api.sayFit(item.id, says)));
   const camera = useCamera({

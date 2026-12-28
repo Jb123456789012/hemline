@@ -87,7 +87,7 @@ def basics() -> list[ClothingItem]:
 
 def test_enough_of_the_same_is_said_plainly() -> None:
     closet = Closet(basics(), Taste(), "men")
-    assert [called(g[0]) for g in closet.enough()] == ["black T-shirts"]
+    assert [called(g[0]) for g in closet.enough()] == ["black t-shirts"]
     said = closet.opinion(imagined("top", "T-Shirt", "Black", 1, "casual"))
     assert said.verdict == "skip" and said.title == "You already own four like this" and len(said.alike) == 4
 
@@ -121,7 +121,7 @@ def test_buying_over_the_api(client: TestClient) -> None:
     for color in ("blue", "gray"):
         add_item(client, "bottom", "jeans", primaryColor=color)
     said = client.get("/api/buying").json()
-    assert said["outfits"] > 0 and said["plenty"][0]["name"] == "black T-shirts" and len(said["plenty"][0]["itemIds"]) == 3
+    assert said["outfits"] > 0 and said["plenty"][0]["name"] == "black t-shirts" and len(said["plenty"][0]["itemIds"]) == 3
     checked = client.post("/api/buying/check", json={"category": "top", "subCategory": "t-shirt", "primaryColor": "black", "warmthScore": 1}).json()
     assert checked["verdict"] == "skip" and len(checked["alike"]) == 3
 
