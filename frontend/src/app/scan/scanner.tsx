@@ -333,8 +333,8 @@ export function Scanner() {
       {entries.length === 0 && (
         <div className="mt-3 rounded-[1.75rem] bg-panel p-2">
           {plainCamera && <Row icon={ScanLine} title="Get the guided camera" detail="It gives you tips and takes the photo for you" href="/settings/phone" />}
-          <Row icon={Shirt} title="Add basics without a photo" detail="Tap the tees, jeans and sneakers you own" onClick={() => startTransition(() => setBasics(true))} />
-          {items && items.length > 0 && <Row icon={ShoppingBag} title="Thinking of buying something?" detail="See if it goes with your clothes" onClick={buyCheck.open} />}
+          <Row icon={Shirt} title="Add basics without a photo" opens detail="Tap the tees, jeans and sneakers you own" onClick={() => startTransition(() => setBasics(true))} />
+          {items && items.length > 0 && <Row icon={ShoppingBag} title="Thinking of buying something?" opens detail="See if it goes with your clothes" onClick={buyCheck.open} />}
         </div>
       )}
       {basics && (

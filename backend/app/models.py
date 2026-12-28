@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from sqlalchemy import JSON, Boolean, DateTime, Float, Integer, String, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, validates
 from sqlalchemy.types import TypeDecorator
 
 from .db import Base
@@ -60,6 +60,11 @@ class Person(Base):
 
 FLAT_PREFIX = "flat-"  # file names of photos that were straightened, not drawn
 BASIC_PREFIX = "basic-"  # file names of pictures that came with the app instead of from a photo
+
+
+def one_gray(color: str) -> str:
+    """AI helpers write both "grey" and "gray", which would split one color in two."""
+    return color.replace("grey", "gray").replace("Grey", "Gray")
 
 
 class ClothingItem(Base):
@@ -144,6 +149,14 @@ class ClothingItem(Base):
     def is_basic(self) -> bool:
         """True for a basic added without a photo."""
         return self.image_path.startswith(f"items/{BASIC_PREFIX}")
+
+    @validates("primary_color")
+    def _one_primary(self, _key: str, color: str) -> str:
+        return one_gray(color or "")
+
+    @validates("secondary_colors")
+    def _one_secondary(self, _key: str, colors: list[str]) -> list[str]:
+        return [one_gray(color) for color in colors or []]
 
 
 class UserAvatar(Base):

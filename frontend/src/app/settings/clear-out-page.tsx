@@ -2,13 +2,13 @@
 
 import { ScanSearch, Shirt } from "lucide-react";
 import Link from "next/link";
-import { startTransition, useState, type ReactNode } from "react";
+import { Children, startTransition, useState, type ReactNode } from "react";
 import { cloth, Garment, itemName } from "@/components/garment";
 import { ItemGrid } from "@/components/item-grid";
 import { useItems } from "@/components/item-provider";
 import { ListingSheet } from "@/components/listing-sheet";
 import { useToast } from "@/components/toast";
-import { Button, inputClass, Loading, Row, Sheet, SheetFoot } from "@/components/ui";
+import { Button, buttonClass, inputClass, Loading, Row, Sheet, SheetFoot } from "@/components/ui";
 import { api } from "@/lib/api";
 import { checking } from "@/lib/checking";
 import { adviceFor, flawText, LEAVING, openFlaws, warningFor } from "@/lib/condition";
@@ -26,7 +26,7 @@ const PILES = ["sell", "donate", "recycle"] as const;
 export function ClearOutPage() {
   const { data: items, error } = useStore("items");
   return (
-    <Section title="Clear out" intro="Find stains and damage, and decide what to fix, sell, donate or recycle. Clothes stay in your closet until you say they're gone.">
+    <Section title="Clear out" intro="Decide what to sell, donate, recycle or fix. Clothes stay in your closet until you say they're gone.">
       {items ? <Lists items={items} /> : <Loading error={error} />}
     </Section>
   );
@@ -60,18 +60,24 @@ function Lists({ items }: { items: Item[] }) {
     }
   }
 
+  if (items.length === 0) {
+    return (
+      <div className="space-y-10">
+        <div className="stage rounded-[1.75rem] px-6 py-16 text-center text-[#260d13] short:py-10" style={cloth("tan")}>
+          <h2 className="text-3xl font-medium">Nothing to clear out yet</h2>
+          <p className="mx-auto mt-2 mb-6 max-w-sm">Once your clothes are in Hemline, you&apos;ll see here what you could sell, donate or fix.</p>
+          <Link href="/scan" transitionTypes={["forward"]} className={buttonClass("primary")}>Add clothes</Link>
+        </div>
+        <Gone />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-10">
-      <div className="space-y-3">
-        <CheckAll items={items} />
-        <Unworn items={items} />
-      </div>
+      <Unworn items={items} />
       {empty && <p className="text-muted">Nothing on your lists yet. Open any item and choose Sell it, Donate it or Recycle it.</p>}
-      {fix.length > 0 && (
-        <Group title="Worth fixing" note="Tap an item to see how.">
-          {fix.map(({ item, advice }) => <Line key={item.id} item={item} place="fix" text={`${openFlaws(item).map(flawText).join(". ")}. ${advice.title}.`} />)}
-        </Group>
-      )}
+      {PILES.map((way) => <Pile key={way} way={way} items={items.filter((item) => item.leaving === way)} onKeep={(item) => void leave(item, "")} />)}
       {letGo.length > 0 && (
         <Group title="You could let these go" note="Tap Sell it for a listing you can copy, or keep what you still want.">
           {letGo.map(({ item, advice }) => (
@@ -82,7 +88,14 @@ function Lists({ items }: { items: Item[] }) {
           ))}
         </Group>
       )}
-      {PILES.map((way) => <Pile key={way} way={way} items={items.filter((item) => item.leaving === way)} onKeep={(item) => void leave(item, "")} />)}
+      <section className="space-y-5">
+        {fix.length > 0 && (
+          <Group title="Worth fixing" note="Tap an item to see how.">
+            {fix.map(({ item, advice }) => <Line key={item.id} item={item} place="fix" text={`${openFlaws(item).map(flawText).join(". ")}.${advice.title === "Worth fixing" ? "" : ` ${advice.title}.`}`} />)}
+          </Group>
+        )}
+        <CheckAll items={items} />
+      </section>
       <Gone />
       {listing && <ListingSheet item={listing} onClose={() => startTransition(() => setListing(null))} />}
     </div>
@@ -97,7 +110,7 @@ function Unworn({ items }: { items: Item[] }) {
   if (unknown.length === 0) return null;
   return (
     <div className="rounded-3xl bg-panel p-2">
-      <Row icon={Shirt} title="What haven't you worn in a year?" detail="Tap those clothes, and see which to sell or donate" onClick={() => show(true)} />
+      <Row icon={Shirt} title="What haven't you worn in a year?" opens detail="Tap those clothes, and see which to sell or donate" onClick={() => show(true)} />
       {open && <UnwornSheet items={unknown} onClose={() => show(false)} />}
     </div>
   );
@@ -156,12 +169,21 @@ function CheckAll({ items }: { items: Item[] }) {
   );
 }
 
-function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+/** How many of a long list are there at first, so the next list is never far away. */
+const AT_FIRST = 4;
+
+function Group({ title, note, foot, children }: { title: string; note?: string; foot?: ReactNode; children: ReactNode }) {
+  const [all, setAll] = useState(false);
+  const lines = Children.toArray(children);
+  // Hiding just one would take as much room as showing it.
+  const shown = all || lines.length <= AT_FIRST + 1 ? lines : lines.slice(0, AT_FIRST);
   return (
     <section>
       <h2 className="text-2xl font-medium">{title}</h2>
       {note && <p className="mt-1 text-muted">{note}</p>}
-      <ul className="mt-4 space-y-5">{children}</ul>
+      <ul className="mt-4 space-y-5">{shown}</ul>
+      {shown.length < lines.length && <Button className="mt-5 w-full sm:w-auto" onClick={() => setAll(true)}>Show all {lines.length}</Button>}
+      {foot}
     </section>
   );
 }
@@ -210,8 +232,15 @@ function Pile({ way, items, onKeep }: { way: (typeof PILES)[number]; items: Item
     return warningFor(item) || (openFlaws(item).length ? openFlaws(item).map(flawText).join(". ") : item.size ? `Size ${item.size}` : "Ready to go");
   };
 
+  const foot = (
+    <>
+      {way !== "sell" && items.length > 1 && <Button variant="primary" className="mt-5 w-full sm:w-auto" busy={busy} onClick={() => void gone(items)}>{`All ${items.length} are ${LEAVING[way].done.toLowerCase()}`}</Button>}
+      {listing && <ListingSheet item={listing} onClose={() => setListing(null)} />}
+      {selling && <SoldSheet item={selling} busy={busy} onClose={() => setSelling(null)} onSold={(amount) => void gone([selling], amount)} />}
+    </>
+  );
   return (
-    <Group title={LEAVING[way].list} note={way === "donate" ? "Wash them first. Each place has its own rules, so check what yours takes." : way === "recycle" ? "Many towns and some clothing stores have bins for old textiles. They have to be clean and dry." : undefined}>
+    <Group title={LEAVING[way].list} note={way === "donate" ? "Wash them first. Each place has its own rules, so check what yours takes." : way === "recycle" ? "Many towns and some clothing stores have bins for old textiles. They have to be clean and dry." : undefined} foot={foot}>
       {items.map((item) => (
         <Line key={item.id} item={item} place={way} text={about(item)}>
           {way === "sell" && <Button className="px-4" onClick={() => setListing(item)}>Listing</Button>}
@@ -220,9 +249,6 @@ function Pile({ way, items, onKeep }: { way: (typeof PILES)[number]; items: Item
           <Button variant="quiet" className="px-3" onClick={() => onKeep(item)}>Keep</Button>
         </Line>
       ))}
-      {way !== "sell" && items.length > 1 && <li><Button variant="primary" busy={busy} onClick={() => void gone(items)}>{`All ${items.length} are ${LEAVING[way].done.toLowerCase()}`}</Button></li>}
-      {listing && <ListingSheet item={listing} onClose={() => setListing(null)} />}
-      {selling && <SoldSheet item={selling} busy={busy} onClose={() => setSelling(null)} onSold={(amount) => void gone([selling], amount)} />}
     </Group>
   );
 }

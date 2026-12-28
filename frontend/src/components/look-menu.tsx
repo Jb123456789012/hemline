@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CalendarPlus, CalendarX, Pencil, Share2, Shirt, ThumbsDown, Trash2 } from "lucide-react";
+import { CalendarPlus, CalendarX, Pencil, Share2, Shirt, ThumbsDown, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { addTransitionType, startTransition, useState, type FormEvent } from "react";
 import { api } from "@/lib/api";
@@ -11,7 +11,7 @@ import type { Outfit } from "@/lib/types";
 import { lookColor } from "./garment";
 import type { Planned } from "./outfit-card";
 import { useToast } from "./toast";
-import { Button, Field, inputClass, Loading, Row, Sheet } from "./ui";
+import { BackButton, Button, Field, inputClass, Loading, Row, Sheet } from "./ui";
 import { WeatherIcon } from "./weather-icon";
 
 type Step = "all" | "day" | "name";
@@ -85,14 +85,14 @@ export function LookMenu({ outfit, planned, onClose }: { outfit: Outfit; planned
   return (
     <Sheet title={TITLES[step] || outfit.name} onClose={onClose}>
       {step !== "all" && (
-        <Button variant="quiet" className="-mt-1 mb-2 -ml-3 px-3" icon={<ArrowLeft className="size-4" aria-hidden />} onClick={() => setStep("all")}>Back</Button>
+        <BackButton className="-mt-1 mb-2" onClick={() => setStep("all")} />
       )}
       {step === "all" && (
         <div className="-mx-3 space-y-1 pt-1">
-          <Row icon={CalendarPlus} title={ahead ? "Move to another day" : "Plan for a day"} detail="The next two weeks" onClick={() => setStep("day")} />
-          <Row icon={Shirt} title="Edit outfit" detail="Swap, add or remove clothes" onClick={change} />
+          <Row icon={CalendarPlus} title={ahead ? "Move to another day" : "Plan for a day"} opens detail="The next two weeks" onClick={() => setStep("day")} />
+          <Row icon={Shirt} title="Edit outfit" opens detail="Swap, add or remove clothes" onClick={change} />
           <Row icon={Share2} title="Share as a picture" detail="Send it to a friend or save it" busy={sharing} disabled={!outfit.items.length} onClick={() => void share()} />
-          <Row icon={Pencil} title="Rename" onClick={() => setStep("name")} />
+          <Row icon={Pencil} title="Rename" opens onClick={() => setStep("name")} />
           {ahead && <Row icon={CalendarX} title={`Remove from the plan for ${onDay(planned.day)}`} onClick={() => void unplan(planned)} />}
           {own ? (
             <Row icon={Trash2} tone="bad" title="Delete this outfit" detail="Your clothes stay in your closet" onClick={reject} />

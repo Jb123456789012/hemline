@@ -62,7 +62,7 @@ export function Insights({ onShow }: { onShow: () => void }) {
         </p>
       </section>
       <Shelf title="Most worn" items={most} empty="Tap Wear today on an outfit and your favorites will show up here." note={(item) => `${item.wearCount} ${item.wearCount === 1 ? "wear" : "wears"}`} />
-      <Shelf title="Not worn in a while" items={waiting} empty="You've worn everything lately." note={(item) => (item.lastWornAt ? lastWorn(item.lastWornAt).replace(/^Last worn /, "").replace(/^Worn /, "") : item.idleSince ? "Not in a year" : "Never worn")}>
+      <Shelf title="Not worn in a while" items={waiting} empty="You've worn everything lately." note={(item) => (item.lastWornAt ? lastWorn(item.lastWornAt).replace(/^Last worn /, "").replace(/^Worn /, "") : item.idleSince ? "Not in a year" : "Not worn yet")}>
         {overAYear > 0 && <Link href="/settings/clearout" transitionTypes={["forward"]} className={buttonClass("secondary", "mt-4")}><Tag className="size-4" aria-hidden /> {overAYear === 1 ? "Sell or donate one" : `Sell or donate ${overAYear}`} not worn in a year</Link>}
       </Shelf>
       <ToBuy items={items} buying={buying} />

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Dices, Lock, LockOpen, Plus, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Dices, Lock, LockOpen, Plus, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { addTransitionType, startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -103,8 +103,8 @@ function Title({ look }: { look: Outfit | null }) {
   return (
     // On one line on a phone, which needs the room for the clothes.
     <div className="mb-3 -mt-2 flex items-center gap-1 md:mb-6 md:block">
-      <button type="button" onClick={() => startTransition(() => { addTransitionType("back"); if (window.history.length > 1) router.back(); else router.push("/"); })} className="-ml-3 inline-flex size-11 items-center justify-center gap-2 rounded-full font-semibold text-accent hover:text-ink md:mb-1 md:-ml-2 md:w-auto md:px-2 md:text-muted">
-        <ArrowLeft className="size-5 md:size-4" aria-hidden /> <span className="max-md:sr-only">Back</span>
+      <button type="button" onClick={() => startTransition(() => { addTransitionType("back"); if (window.history.length > 1) router.back(); else router.push("/"); })} className="-ml-3 inline-flex size-11 items-center justify-center gap-2 rounded-full font-semibold text-accent hover:text-ink md:mb-1 md:-ml-2 md:w-auto md:gap-1 md:px-0 md:pr-3">
+        <ChevronLeft className="size-6 md:size-5" aria-hidden /> <span className="max-md:sr-only">Back</span>
       </button>
       <h1 className="text-[2rem] leading-[1.05] font-medium md:text-6xl">{look ? "Edit outfit" : "Mix and match"}</h1>
     </div>

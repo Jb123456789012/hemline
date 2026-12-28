@@ -1,12 +1,11 @@
 "use client";
 
-import { ChevronLeft } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { StyleFacts, StylePicker } from "@/components/style-picker";
 import { TasteForm } from "@/components/taste-form";
 import { Picture } from "@/components/picture";
 import { useToast } from "@/components/toast";
-import { Button } from "@/components/ui";
+import { BackButton, Button } from "@/components/ui";
 import { useWardrobe } from "@/components/wardrobe-gate";
 import { api } from "@/lib/api";
 import type { Taste } from "@/lib/types";
@@ -53,9 +52,7 @@ export function StylePage() {
   if (picking) {
     return (
       <div className="mx-auto max-w-xl">
-        <button type="button" onClick={() => undo.current?.() || setPicking(null)} className="mb-3 -ml-2 inline-flex min-h-11 items-center gap-1 pr-3 font-semibold text-accent">
-          <ChevronLeft className="size-5" aria-hidden /> Back
-        </button>
+        <BackButton className="mb-3" onClick={() => undo.current?.() || setPicking(null)} />
         <StylePicker taste={taste} more={picking === "more"} undo={undo} doneLabel="Save" busy={busy} onDone={(next) => void save(next)} onQuit={(next) => (next ? void save(next) : setPicking(null))} />
       </div>
     );
@@ -63,9 +60,10 @@ export function StylePage() {
 
   const { style } = person;
   return (
-    <Section title={style?.line || "My style"} intro="Hemline uses this to pick your outfits. It also learns from the ones you save, wear or mark as Not for me, and from how warm they were.">
+    <Section title="My style" intro="Hemline uses this to pick your outfits. It also learns from the ones you save, wear or mark as Not for me, and from how warm they were.">
       {style ? (
         <>
+          {style.line && <h2 className="mb-4 text-3xl leading-tight font-medium">{style.line}</h2>}
           <StyleFacts style={style} />
           <div className="mt-6 flex flex-col gap-2 sm:flex-row">
             {style.more && <Button variant="primary" onClick={() => setPicking("more")}>Pick a few more</Button>}

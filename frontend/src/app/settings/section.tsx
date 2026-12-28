@@ -2,10 +2,12 @@
 
 import { ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import { useCallback, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { addTransitionType, startTransition, useCallback, useLayoutEffect, useState, type ReactNode } from "react";
 import { useToast } from "@/components/toast";
-import { Loading } from "@/components/ui";
+import { BackButton, Loading } from "@/components/ui";
 import { api } from "@/lib/api";
+import { cameFrom, visit } from "@/lib/came-from";
 import { put, refresh, useStore } from "@/lib/store";
 import type { Settings, SettingsPatch } from "@/lib/types";
 
@@ -16,13 +18,29 @@ export interface CardProps {
   save: (patch: SettingsPatch) => Promise<boolean>;
 }
 
+/** Back to You, or to the screen that led straight to this page. */
+export function WayBack({ className = "" }: { className?: string }) {
+  const path = usePathname();
+  const router = useRouter();
+  const [from, setFrom] = useState<string | null>(null);
+  useLayoutEffect(() => {
+    visit(path);
+    setFrom(cameFrom());
+  }, [path]);
+  const look = `max-md:-mt-2 ${className}`;
+  if (from) return <BackButton label={from} className={look} onClick={() => startTransition(() => { addTransitionType("back"); router.back(); })} />;
+  return (
+    <Link href="/settings" transitionTypes={["back"]} className={`-ml-2 inline-flex min-h-11 items-center gap-1 pr-3 font-semibold text-accent ${look}`}>
+      <ChevronLeft className="size-5" aria-hidden /> You
+    </Link>
+  );
+}
+
 /** One subject on its own page, with the way back above it. */
 export function Section({ title, intro, children }: { title: string; intro?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href="/settings" transitionTypes={["back"]} className="-ml-2 inline-flex min-h-11 max-md:-mt-2 items-center gap-1 pr-3 font-semibold text-accent">
-        <ChevronLeft className="size-5" aria-hidden /> You
-      </Link>
+      <WayBack />
       <h1 className="mt-1 text-[2.75rem] leading-[1.05] font-medium md:text-6xl">{title}</h1>
       {intro && <p className="mt-3 max-w-prose text-muted">{intro}</p>}
       <div className="mt-6">{children}</div>

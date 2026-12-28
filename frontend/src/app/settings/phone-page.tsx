@@ -58,7 +58,7 @@ export function PhonePage() {
     }
   }
 
-  if (!addresses) return <Section title="On your phone"><Loading error={error} /></Section>;
+  if (!addresses) return <Section title="Open on your phone"><Loading error={error} /></Section>;
   const best = (["wifi", "secure", "tailscale"] as const).flatMap((k) => addresses.filter((address) => address.kind === k).slice(0, 1));
   // The secure address makes the other one from Tailscale unnecessary.
   const choices = best.filter((address) => address.kind !== "tailscale" || !best.some((other) => other.kind === "secure"));
@@ -83,7 +83,7 @@ export function PhonePage() {
   );
 
   return (
-    <Section title="On your phone" intro={!shown ? undefined : hasIcon ? `${NAME} is on your Home Screen. Keep the computer on while you use it.` : `Add ${NAME} to your Home Screen and it opens like any other app. Keep the computer on while you use it.`}>
+    <Section title="Open on your phone" intro={!shown ? undefined : hasIcon ? `${NAME} is on your Home Screen. Keep the computer on while you use it.` : `Add ${NAME} to your Home Screen and it opens like any other app. Keep the computer on while you use it.`}>
       {!shown ? (
         status?.phonesOff ? <LetPhonesIn mac={status.mac} onDone={load} /> : <p className="text-muted">This computer isn&apos;t connected to a network right now.</p>
       ) : (

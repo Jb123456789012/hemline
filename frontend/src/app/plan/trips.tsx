@@ -57,7 +57,7 @@ export function Trips() {
                 <li key={trip.id}>
                   <button type="button" onClick={() => startTransition(() => setOpenId(trip.id))} className={`stage block w-full overflow-hidden rounded-[1.75rem] p-5 text-left text-[#260d13] transition active:scale-[0.98] sm:p-6 ${daysUntil(trip.endDay) < 0 ? "opacity-70" : ""}`} style={cloth(trip.items[0]?.primaryColor ?? "tan")}>
                     <span className="flex items-baseline justify-between gap-3">
-                      <span className="truncate font-display text-3xl font-medium">{city(trip)}</span>
+                      <span className="-my-1 truncate py-1 font-display text-3xl font-medium">{city(trip)}</span>
                       <span className="shrink-0 text-sm font-semibold">{countdown(trip)}</span>
                     </span>
                     <span className="mt-1 block text-sm">{dateRange(trip.startDay, trip.endDay)}, {trip.items.length} items</span>

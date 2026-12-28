@@ -205,3 +205,25 @@ def test_keeping_and_marking_what_was_not_worn(client: TestClient) -> None:
     assert again[ids[0]]["keptOn"] == day(0) and again[ids[1]]["idleSince"] == ""
 
 
+
+
+def test_grey_and_gray_are_one_color(tmp_path):
+    from sqlalchemy import create_engine, text
+    from sqlalchemy.orm import Session
+
+    from app.db import bring_up_to_date
+    from app.models import ClothingItem
+
+    engine = create_engine(f"sqlite:///{(tmp_path / 'old.db').as_posix()}")
+    bring_up_to_date(engine)
+    with Session(engine) as session:
+        session.add(ClothingItem(image_path="a", cutout_path="a", category="top", primary_color="dark grey", secondary_colors=["grey", "red"]))
+        session.commit()
+        assert session.query(ClothingItem).one().primary_color == "dark gray"
+        session.execute(text("UPDATE ClothingItem SET primaryColor = 'grey', secondaryColors = '[\"red\", \"grey\"]'"))
+        session.commit()
+    bring_up_to_date(engine)
+    with Session(engine) as session:
+        item = session.query(ClothingItem).one()
+        assert (item.primary_color, item.secondary_colors) == ("gray", ["red", "gray"])
+    engine.dispose()

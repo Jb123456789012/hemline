@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import { Logo } from "@/components/brand";
 import { PersonButton } from "@/components/wardrobe-gate";
+import { visit } from "@/lib/came-from";
 
 const LINKS = [
   { href: "/", label: "Today", icon: Sparkles },
@@ -15,9 +16,8 @@ const LINKS = [
   { href: "/settings", label: "You", icon: CircleUserRound },
 ] as const;
 
-/** The tab a page belongs to. A page inside one, such as /settings/weather, keeps its tab lit. */
+/** The tab a page belongs to, or -1. A page inside one, such as /settings/weather, keeps its tab lit. */
 function tabOf(pathname: string): number {
-  if (pathname === "/create") return 0;
   return LINKS.findIndex(({ href }) => href === pathname || (href !== "/" && pathname.startsWith(`${href}/`)));
 }
 
@@ -47,9 +47,18 @@ function useScrollMemory(pathname: string) {
 export function Navigation() {
   const pathname = usePathname();
   const go = useScrollMemory(pathname);
-  // The highlight answers the tap, even when the page takes a moment to come from the PC.
-  const [tapped, setTapped] = useState({ index: 0, from: "" });
-  const here = tapped.from === pathname ? tapped.index : tabOf(pathname);
+  // The highlight answers the tap, even when the page takes a moment to come from the computer.
+  const [tapped, setTapped] = useState<number | null>(null);
+  const [seen, setSeen] = useState(pathname);
+  // Mix and match can be opened from several tabs, and belongs to the one it was opened from.
+  const [home, setHome] = useState(Math.max(0, tabOf(pathname)));
+  if (seen !== pathname) {
+    setSeen(pathname);
+    setTapped(null);
+    if (tabOf(pathname) >= 0) setHome(tabOf(pathname));
+  }
+  const here = tapped ?? (pathname === "/create" ? home : tabOf(pathname));
+  useLayoutEffect(() => visit(pathname), [pathname]);
 
   return (
     <header className="bar pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-(--under-bar) md:pointer-events-auto md:sticky md:top-0 md:bottom-auto md:bg-canvas md:px-0 md:pb-0">
@@ -73,7 +82,7 @@ export function Navigation() {
                 scroll={false}
                 transitionTypes={["tab"]}
                 onClick={(event) => {
-                  if (go(event, href)) setTapped({ index, from: pathname });
+                  if (go(event, href)) setTapped(index);
                 }}
                 aria-current={href === pathname ? "page" : index === here ? "true" : undefined}
                 className={`relative flex min-h-13 flex-col items-center justify-center gap-0.5 rounded-full text-xs font-semibold transition-colors duration-300 md:min-h-10 md:flex-row md:gap-2 md:text-sm ${

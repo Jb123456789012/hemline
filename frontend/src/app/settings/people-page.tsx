@@ -34,7 +34,7 @@ export function PeoplePage() {
   }
 
   return (
-    <Section title="People" intro="Each person has their own closet, photos, outfits and plans. Everyone shares the same city, AI helper and try-on settings.">
+    <Section title="People and password" intro="Each person has their own closet, photos, outfits and plans. Everyone shares the same city, AI helper and try-on settings.">
       <ul className="divide-y divide-line">
         {session.people.map((person) => {
           const current = person.id === session.person?.id;

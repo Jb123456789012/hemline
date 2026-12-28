@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import Engine, create_engine, event, inspect, text
+from sqlalchemy import Engine, String, cast, create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from . import config
@@ -59,6 +59,7 @@ def bring_up_to_date(target: Engine) -> None:
         if ("Trip", "pajamaIds") in added:
             _sort_out_pajamas(session)
         _start_diary(session)
+        _one_gray(session)
         session.commit()
 
 
@@ -70,6 +71,15 @@ def _sort_out_pajamas(session: Session) -> None:
     for item in session.query(ClothingItem).filter(ClothingItem.category.in_(("top", "bottom"))):
         if NAMED.search(item.sub_category or ""):
             item.category = PAJAMAS
+
+
+def _one_gray(session: Session) -> None:
+    """Clothes from earlier versions can be "grey" or "gray". Writing the color again settles it."""
+    from .models import ClothingItem
+
+    grey = ClothingItem.primary_color.ilike("%grey%") | cast(ClothingItem.secondary_colors, String).ilike("%grey%")
+    for item in session.query(ClothingItem).filter(grey):
+        item.primary_color, item.secondary_colors = item.primary_color, item.secondary_colors
 
 
 def _start_diary(session: Session) -> None:

@@ -12,7 +12,7 @@ import { Button, buttonClass, inputClass, Loading, PageTitle, Pill, Segmented, S
 import { api } from "@/lib/api";
 import { LEAVING } from "@/lib/condition";
 import { lastWorn, titleCase } from "@/lib/format";
-import { canFlatten, CATEGORY_LABELS } from "@/lib/looks";
+import { canFlatten, CATEGORY_LABELS, stillNeeded } from "@/lib/looks";
 import { firstPictures, keepOnRail, ON_SCREEN, onRail, useAllReady } from "@/lib/pictures";
 import { railOrder, railStart } from "@/lib/rails";
 import { readPrints, stopReading, useReading } from "@/lib/reading";
@@ -197,16 +197,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
 
   return (
     <>
-      {(!hangs || shown.length === 0) && (
-        <Pills>
-          {!hangs && <Pill selected={category === null} onClick={() => rearrange(() => setCategory(null))}>All</Pill>}
-          {!hangs && CATEGORIES.filter((c) => items.some((i) => i.category === c)).map((c) => (
-            <Pill key={c} selected={category === c} onClick={() => rearrange(() => setCategory(category === c ? null : c))}>{CATEGORY_LABELS[c]}</Pill>
-          ))}
-          {special}
-        </Pills>
-      )}
-      <div className="mt-2 mb-2 flex min-h-12 items-center gap-1">
+      <div className="-mt-1 mb-2 flex min-h-12 items-center gap-1">
         <span className="mr-auto min-w-0 text-muted" role="status">
           {flatten.running && flatten.status
             ? flatten.status.message || `Smoothing ${Math.min(flatten.status.done + 1, flatten.status.total)} of ${flatten.status.total}`
@@ -262,8 +253,17 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
           {reading.running ? <Button variant="quiet" onClick={stopReading}>Stop</Button> : <Button icon={<ScanText className="size-4" aria-hidden />} onClick={() => void readAll()}>Check them</Button>}
         </div>
       )}
+      {(!hangs || shown.length === 0) && (
+        <div className="mb-4"><Pills>
+          {!hangs && <Pill selected={category === null} onClick={() => rearrange(() => setCategory(null))}>All</Pill>}
+          {!hangs && CATEGORIES.filter((c) => items.some((i) => i.category === c)).map((c) => (
+            <Pill key={c} selected={category === c} onClick={() => rearrange(() => setCategory(category === c ? null : c))}>{CATEGORY_LABELS[c]}</Pill>
+          ))}
+          {special}
+        </Pills></div>
+      )}
       {hidden > 0 && shown.length > 0 && (picked > 0 || search.trim() !== "") && (
-        <p className="appear -mt-2 mb-4 text-sm text-muted">
+        <p className="appear mb-4 text-sm text-muted">
           {hidden === 1 ? "1 more match doesn't fit right now." : `${hidden} more matches don't fit right now.`}{" "}
           <button type="button" className="min-h-11 font-semibold text-accent underline underline-offset-4" onClick={() => rearrange(() => setMisfits(true))}>Show {hidden === 1 ? "it" : "them"}</button>
         </p>
@@ -330,8 +330,16 @@ function Empty({ title, text, children }: { title: string; text: string; childre
 
 function SavedLooks() {
   const { data, error } = useStore("favorites");
+  const { data: items } = useStore("items");
   // A look whose heart is taken off stays until you leave, so a slip is easy to fix.
-  if (!data) return <Loading error={error} />;
+  if (!data || !items) return <Loading error={error} />;
+  if (data.length === 0 && stillNeeded(items).length > 0) {
+    return (
+      <Empty title="No saved outfits yet" text="Add at least a top and a bottom, or a dress. Then you can make outfits and save the ones you like.">
+        <Link href="/scan" transitionTypes={["back"]} className={buttonClass("primary")}>Add clothes</Link>
+      </Empty>
+    );
+  }
   const mix = (
     <Link href="/create" transitionTypes={["forward"]} className={buttonClass("primary", data.length ? "w-full sm:w-auto" : "")}>
       <Dices className="size-5" aria-hidden /> Mix and match

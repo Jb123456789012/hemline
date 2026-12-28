@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { startTransition, useCallback, useEffect, useState, type CSSProperties } from "react";
 import { cloth, fullName, Garment, lookColor } from "@/components/garment";
 import { FeltPicker } from "@/components/how-was-it";
@@ -8,7 +8,7 @@ import { ItemGrid } from "@/components/item-grid";
 import { useItems } from "@/components/item-provider";
 import { FlatLay } from "@/components/outfit-card";
 import { useToast } from "@/components/toast";
-import { Button, IconButton, Notice, Sheet, SheetFoot } from "@/components/ui";
+import { BackButton, Button, IconButton, Notice, Sheet, SheetFoot } from "@/components/ui";
 import { api, errorText } from "@/lib/api";
 import { addDays, dayKey, dayName, daysUntil, fromKey, shortDate } from "@/lib/format";
 import { pieces, wornOn } from "@/lib/looks";
@@ -102,7 +102,7 @@ export function Worn() {
         })}
       </ul>
       <p className="mt-5 text-muted">
-        {diary === null ? "\u00a0" : diary.size === 0 ? "Nothing here yet this month. Tap Wear today on an outfit, or tap a day to add what you wore." : `${diary.size} ${diary.size === 1 ? "day" : "days"} logged, ${pieces} different ${pieces === 1 ? "item" : "items"} worn.`}
+        {diary === null ? "\u00a0" : diary.size === 0 ? "Nothing here yet this month. Tap Wear today on an outfit, or tap a day to add what you wore." : `You wore ${pieces} different ${pieces === 1 ? "item" : "items"} on ${diary.size} ${diary.size === 1 ? "day" : "days"}.`}
       </p>
       {open && <WornDay day={open} entry={diary?.get(open)} onFelt={(felt) => setDiary((now) => { const entry = now?.get(open); return now && entry ? new Map(now).set(open, { ...entry, felt }) : now; })} onChanged={load} onClose={() => startTransition(() => setOpen(null))} />}
     </div>
@@ -176,7 +176,7 @@ function WearPicker({ day, busy, onBack, onSave }: { day: string; busy: boolean;
 
   return (
     <>
-      {(onBack || fromLooks) && <Button variant="quiet" className="-mt-2 mb-2 -ml-3 px-3" icon={<ArrowLeft className="size-4" aria-hidden />} onClick={() => (fromLooks ? setFromLooks(false) : onBack?.())}>Back</Button>}
+      {(onBack || fromLooks) && <BackButton className="-mt-1 mb-2" onClick={() => (fromLooks ? setFromLooks(false) : onBack?.())} />}
       {fromLooks ? (
         <LookGrid looks={looks} disabled={busy} onChoose={(look) => void onSave(() => api.wearOutfit(look.id, day))} />
       ) : (

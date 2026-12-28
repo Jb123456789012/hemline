@@ -219,7 +219,7 @@ export function SlidingRail({ ref, label, items, none = "", index, onStop, onPas
         {items.map((item, n) => <span key={item?.id ?? `none-${n}`} className="h-full shrink-0 snap-center" style={{ width: PITCH }} />)}
         <span className="shrink-0" style={{ width: `calc(50% - ${PITCH / 2}px)` }} />
       </div>
-      {none && !current && <span aria-hidden className="absolute top-1/2 right-[calc(50%-0.75rem)] -translate-y-1/2 text-sm font-semibold text-[#5c1226]">{none}</span>}
+      {none && !current && <span aria-hidden className="absolute top-1/2 right-[calc(50%+0.5rem)] -translate-y-1/2 text-sm font-semibold text-[#5c1226]">{none}</span>}
     </div>
   );
 }

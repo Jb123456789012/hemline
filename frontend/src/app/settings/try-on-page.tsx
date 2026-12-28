@@ -28,7 +28,7 @@ const OTHER_MODES: Mode[] = [
 
 export function TryOnPage() {
   return (
-    <Section title="Try-on" intro="See outfits on your own photo, and smooth out the photos of your clothes. Both run on this computer's graphics card, unless you turn on Cloudflare for try-on below.">
+    <Section title="Try-on and smoothing" intro="See outfits on your own photo, and smooth out the photos of your clothes. Both run on this computer's graphics card, unless you turn on Cloudflare for try-on below.">
       <WithSettings>{(props) => <TryOn {...props} />}</WithSettings>
     </Section>
   );

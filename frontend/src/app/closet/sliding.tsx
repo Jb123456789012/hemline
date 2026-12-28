@@ -58,11 +58,11 @@ export function SlidingCloset({ items, start, onPlace, note, atWork, arriving, r
           <button type="button" onClick={() => open(current, "rail")} className="min-h-11 min-w-0 flex-1 text-left">
             <span className="block truncate font-display text-[1.375rem] leading-tight font-medium">{itemName(current)}</span>
             <span className="block truncate text-sm text-[#5f4a4e]">
-              {atWork === current.id ? <><LoaderCircle className="mr-1.5 inline size-3.5 animate-spin" aria-hidden />Smoothing</> : `${alike.indexOf(current) + 1} of ${alike.length} · ${note(current)}`}
+              {atWork === current.id ? <><LoaderCircle className="mr-1.5 inline size-3.5 animate-spin" aria-hidden />Smoothing</> : `${alike.indexOf(current) + 1} of ${alike.length} · ${note(current).replace(/^Last worn/, "Worn")}`}
             </span>
           </button>
           {current.category !== "pajamas" && (
-            <Link href={`/create?item=${current.id}`} transitionTypes={["forward"]} className={buttonClass("primary", "shrink-0")}>
+            <Link href={`/create?item=${current.id}`} transitionTypes={["forward"]} className={buttonClass("primary", "shrink-0 max-[374px]:gap-1.5 max-[374px]:px-3.5")}>
               <Dices className="size-5" aria-hidden /> Make an outfit
             </Link>
           )}

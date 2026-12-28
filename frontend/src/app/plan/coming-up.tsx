@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowLeft, CalendarHeart, Plus, Shirt, WandSparkles } from "lucide-react";
+import { CalendarHeart, Plus, Shirt, WandSparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { addTransitionType, startTransition, useEffect, useState } from "react";
 import { cloth, lookColor } from "@/components/garment";
 import { FlatLay, OutfitCard } from "@/components/outfit-card";
 import { useToast } from "@/components/toast";
-import { Button, buttonClass, Loading, Pill, Row, Sheet, SheetFoot } from "@/components/ui";
+import { BackButton, Button, buttonClass, Loading, Pill, Row, Sheet, SheetFoot } from "@/components/ui";
 import { WeatherIcon } from "@/components/weather-icon";
 import { api } from "@/lib/api";
 import { dayName, daysUntil, fromKey, onDay, sentenceCase, shortDate } from "@/lib/format";
@@ -213,18 +213,18 @@ function AddLook({ day, empty, onBack, onDone, onLeave }: AddLookProps) {
   if (choosing) {
     return (
       <>
-        <Button variant="quiet" className="-mt-2 mb-2 -ml-3 px-3" icon={<ArrowLeft className="size-4" aria-hidden />} onClick={() => setChoosing(false)}>Back</Button>
+        <BackButton className="-mt-1 mb-2" onClick={() => setChoosing(false)} />
         <LookGrid looks={saved} disabled={busy} onChoose={(look) => void run(async () => void (await api.planLook(day, look.id)))} />
       </>
     );
   }
   return (
     <>
-      {onBack && <Button variant="quiet" className="-mt-2 mb-2 -ml-3 px-3" icon={<ArrowLeft className="size-4" aria-hidden />} onClick={onBack}>Back</Button>}
+      {onBack && <BackButton className="-mt-1 mb-2" onClick={onBack} />}
       <div className="-mx-3 space-y-1">
         {empty && <Row icon={WandSparkles} title="Choose for me" detail="An outfit for the forecast" busy={busy} onClick={() => void run(async () => (await api.fillPlan([day], isWeekend(day) ? usualMoods().weekend : usualMoods().week)).notice)} />}
-        <Row icon={CalendarHeart} title="Use a saved outfit" detail={saved.length === 0 ? "To save an outfit, tap its heart" : `${saved.length} to choose from`} disabled={busy || saved.length === 0} onClick={() => setChoosing(true)} />
-        <Row icon={Shirt} title="Make my own" detail="Mix and match your clothes" disabled={busy} onClick={() => startTransition(() => {
+        <Row icon={CalendarHeart} title="Use a saved outfit" opens detail={saved.length === 0 ? "To save an outfit, tap its heart" : `${saved.length} to choose from`} disabled={busy || saved.length === 0} onClick={() => setChoosing(true)} />
+        <Row icon={Shirt} title="Make my own" opens detail="Mix and match your clothes" disabled={busy} onClick={() => startTransition(() => {
           addTransitionType("back");
           onLeave();
           router.push(`/create?day=${day}`);

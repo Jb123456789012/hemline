@@ -47,7 +47,7 @@ export function SettingsHub() {
       <header className="flex items-center gap-4">
         <PersonDot name={person.name} className="size-16 text-2xl md:size-20 md:text-3xl" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[2.75rem] leading-[1.05] font-medium md:text-6xl">{person.name}</h1>
+          <h1 className="-my-2 truncate py-2 text-[2.75rem] leading-[1.05] font-medium md:text-6xl">{person.name}</h1>
           <p className="mt-1 min-h-[1.5em] text-muted">{items && saved && `${count(items.length, "item", "items")}, ${count(saved.length, "saved outfit", "saved outfits")}`}</p>
         </div>
       </header>

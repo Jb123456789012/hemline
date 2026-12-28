@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Check, ChevronLeft, CirclePlus, CircleUserRound, Heart, Smartphone, Sparkles, type LucideIcon } from "lucide-react";
+import { CalendarDays, Check, CirclePlus, CircleUserRound, Heart, Smartphone, Sparkles, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -14,6 +14,7 @@ import { basicUrl, BASICS } from "@/lib/basics";
 import { NAME } from "@/lib/brand";
 import { useStore } from "@/lib/store";
 import type { WeatherIcon as Weather } from "@/lib/types";
+import { WayBack } from "./section";
 
 const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const onPhone = () => window.matchMedia("(pointer: coarse)").matches && window.innerWidth < 1024;
@@ -207,7 +208,7 @@ export function TourPage() {
   return (
     // As high as the room between the top and the tab bar, so nothing needs scrolling.
     <div className="mx-auto max-w-5xl max-md:flex max-md:h-[max(100svh-2.75rem-env(safe-area-inset-top)-var(--bar-top),26rem)] max-md:flex-col">
-      <Link href="/settings" transitionTypes={["back"]} className="-ml-2 inline-flex max-md:-mt-2 min-h-11 items-center gap-1 pr-3 font-semibold text-accent"><ChevronLeft className="size-5" aria-hidden /> You</Link>
+      <WayBack className="self-start" />
       <h1 className="sr-only">How {NAME} works</h1>
       <div
         // Relative, or hidden text on a page further on would make the whole screen wide.

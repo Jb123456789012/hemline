@@ -57,12 +57,14 @@ export function isToday(iso: string | null): boolean {
 }
 
 export function lastWorn(iso: string | null): string {
-  if (!iso) return "Never worn";
+  if (!iso) return "Not worn yet";
   const days = dayNumber(new Date()) - dayNumber(new Date(iso));
   if (days <= 0) return "Worn today";
   if (days === 1) return "Worn yesterday";
   if (days < 30) return `Worn ${days} days ago`;
-  return `Last worn ${new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}`;
+  const date = new Date(iso);
+  const thisYear = date.getFullYear() === new Date().getFullYear();
+  return `Last worn ${date.toLocaleDateString(undefined, { month: "short", day: "numeric", ...(thisYear ? {} : { year: "numeric" }) })}`;
 }
 
 /** Inside a sentence: "since March", or "since March 2025" when that isn't this year. */

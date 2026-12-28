@@ -11,12 +11,12 @@ const WARNING = "Windows may show a blue warning because it doesn't recognize th
 const SEND = { title: "Send them the file", detail: "Use Google Drive, OneDrive or a USB stick. Email often blocks this kind of file." };
 const SETUP = [
   SEND,
-  { title: "They open it on their Windows PC", detail: WARNING },
+  { title: "They open it on their Windows computer", detail: WARNING },
   { title: "They press Install", detail: "This takes 5 to 10 minutes. After that, they open Hemline with the hanger icon on their desktop." },
 ];
 const ZIP = [
   SEND,
-  { title: "They unzip it on a Windows PC", detail: "Right-click the file and choose Extract All." },
+  { title: "They unzip it on a Windows computer", detail: "Right-click the file and choose Extract All." },
   { title: "They open start.bat", detail: `${WARNING} The first time takes a few minutes while everything gets set up.` },
 ];
 
@@ -44,7 +44,7 @@ export function SharePage() {
           ))}
         </ol>
       )}
-      <p className="mt-9 max-w-prose text-sm text-muted">If you live together, you don&apos;t need this. Add them under People and they can open Hemline on their phone.</p>
+      <p className="mt-9 max-w-prose text-sm text-muted">If you live together, you don&apos;t need this. Add them under People and password, and they can open Hemline on their phone.</p>
     </Section>
   );
 }
