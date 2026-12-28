@@ -20,6 +20,7 @@ from .db import session_scope
 from .hang import legs_together, sleeves_down
 from .models import FLAT_PREFIX, ClothingItem
 from .pajamas import worn_as
+from .straps import straps_lost
 
 Way = Literal["even", "hung"]
 Kind = Literal["top", "bottom", "other"]
@@ -153,7 +154,7 @@ def _with_straps(image: Image.Image, name: str) -> Image.Image:
         return image
     with Image.open(io.BytesIO(path.read_bytes())) as photo:
         photo = photo.convert("RGBA")
-    return photo if hanger.straps_lost(photo, image.convert("RGBA")) else image
+    return photo if straps_lost(photo, image.convert("RGBA")) else image
 
 
 # --- Ahead of time, so the closet never has to wait for them ---

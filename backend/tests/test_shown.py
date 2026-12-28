@@ -11,6 +11,7 @@ from app import config, hanger, shown
 from app.db import session_scope
 from app.hang import legs_together, sleeves_down
 from app.models import FLAT_PREFIX, ClothingItem
+from app.straps import straps_lost
 
 
 
@@ -102,8 +103,8 @@ def test_only_what_has_no_straps_hangs_from_clips() -> None:
 def test_a_smoothed_picture_without_its_straps_gives_way_to_the_photo(client: TestClient) -> None:
     cut = CAMI.copy()
     cut.paste((0, 0, 0, 0), (0, 0, 600, 170))
-    assert hanger.straps_lost(CAMI, cut)
-    assert not hanger.straps_lost(CAMI, CAMI) and not hanger.straps_lost(JACKET, JACKET)
+    assert straps_lost(CAMI, cut)
+    assert not straps_lost(CAMI, CAMI) and not straps_lost(JACKET, JACKET)
     item = add_item(client, "top", "camisole")
     name = f"{FLAT_PREFIX}straps"
     cut.save(config.ITEMS_DIR / f"{name}.png")

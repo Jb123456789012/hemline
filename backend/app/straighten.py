@@ -7,6 +7,8 @@ from PIL import Image
 from scipy.interpolate import RBFInterpolator
 from scipy.ndimage import gaussian_filter1d
 
+from .straps import find_straps, strap_size, straps_lost
+
 _WORK = 1024  # longest side while matching
 _POINTS = 240  # along each outline
 _INSET = 6  # sample slightly inside the photo's outline, so no background shows at the edge
@@ -129,13 +131,97 @@ def _match_details(flat: Image.Image, photo: Image.Image, warp: RBFInterpolator)
 
 def straighten(photo: Image.Image, flat: Image.Image, longest: int = 1600) -> Image.Image:
     """Bend the photo's cutout into the outline of `flat`, a neat drawing of the same garment."""
+    try:
+        whole = _bend(photo, photo, flat, longest)[0]
+    except CannotStraighten:
+        if not strap_size(photo):
+            raise
+        whole = None
+    if whole and not straps_lost(photo, whole):
+        return whole
+    # Thin straps never lie quite where the drawing has them, so they were cut off. Bend only the rest instead.
+    straps, drawn = (find_straps(np.asarray(picture.getchannel("A"))) for picture in (photo, flat))
+    try:
+        bent, places = _bend(photo, _without(photo, straps), _without(flat, drawn), longest)
+    except CannotStraighten:
+        if whole is None:
+            raise
+        return whole
+    kept = _straps_back(bent, places, photo, straps)
+    return whole if whole and strap_size(whole) >= strap_size(kept) else kept
+
+
+def _without(picture: Image.Image, straps: np.ndarray) -> Image.Image:
+    """The garment without its straps, or loose bits of them."""
+    alpha = np.where(straps > 0, 0, np.asarray(picture.getchannel("A"))).astype(np.uint8)
+    count, parts, stats, _ = cv2.connectedComponentsWithStats((alpha > 24).astype(np.uint8))
+    if count > 1:
+        alpha[parts != 1 + int(stats[1:, cv2.CC_STAT_AREA].argmax())] = 0
+    bare = picture.copy()
+    bare.putalpha(Image.fromarray(alpha))
+    return bare
+
+
+def _straps_back(bent: Image.Image, places: np.ndarray, photo: Image.Image, straps: np.ndarray) -> Image.Image:
+    """Puts the photo's straps behind the bent garment, each in its own shape and fixed where it was sewn on.
+
+    `places` says where in the photo each pixel of `bent` came from.
+    """
+    alpha = np.asarray(photo.getchannel("A"))
+    body = ((alpha > 127) & (straps == 0)).astype(np.uint8)
+    shown = np.asarray(bent.getchannel("A")) > 127
+    scale = float(np.sqrt(shown.sum() / max(1, body.sum())))
+    ys, xs = np.where(shown)
+    came_from = places[ys, xs]
+    pixels = np.asarray(photo).astype(np.float32)
+    pixels = np.dstack([pixels[..., :3] * (pixels[..., 3:] / 255), pixels[..., 3]])
+    overlap = round(photo.width * 0.035)  # how far a strap goes on behind the garment
+
+    room = round(max(photo.size) * scale * 0.3)
+    height, width = bent.height + 2 * room, bent.width + 2 * room
+    layer = np.zeros((height, width, 4), np.float32)
+    gx, gy = np.meshgrid(np.arange(width, dtype=np.float32) - room, np.arange(height, dtype=np.float32) - room)
+    near_body = cv2.dilate(body, np.ones((5, 5), np.uint8))
+    several, parts = cv2.connectedComponents(straps)
+    for number in range(1, several):
+        strap = (parts == number).astype(np.uint8)
+        count, _, _, ends = cv2.connectedComponentsWithStats(strap & near_body)
+        if count < 2:
+            continue
+        total = np.zeros((height, width), np.float32)
+        source_x, source_y = np.zeros_like(total), np.zeros_like(total)
+        for end in ends[1:]:
+            nearest = int(((came_from - end) ** 2).sum(axis=1).argmin())
+            x, y = float(xs[nearest]), float(ys[nearest])
+            weight = 1 / ((gx - x) ** 2 + (gy - y) ** 2 + 1)
+            total += weight
+            source_x += weight * (float(end[0]) + (gx - x) / scale)
+            source_y += weight * (float(end[1]) + (gy - y) / scale)
+        # Soft edges are included, and below its ends the strap keeps its width.
+        soft = cv2.dilate(strap, np.ones((3, 3), np.uint8)) & (body ^ 1)
+        down = np.zeros((2 * overlap + 1, 1), np.uint8)
+        down[overlap:] = 1
+        behind = cv2.dilate(strap & near_body, down[::-1]) & body
+        piece = pixels * (soft | behind)[..., None].astype(np.float32)
+        moved = cv2.remap(piece, source_x / total, source_y / total, cv2.INTER_AREA if scale < 0.7 else cv2.INTER_LINEAR)
+        layer = moved + layer * (1 - moved[..., 3:] / 255)
+    front = np.pad(np.asarray(bent).astype(np.float32), ((room, room), (room, room), (0, 0)))
+    cover = front[..., 3:] / 255
+    opacity = front[..., 3:] + layer[..., 3:] * (1 - cover)
+    color = (front[..., :3] * cover + layer[..., :3] * (1 - cover)) * 255 / np.maximum(opacity, 1)
+    result = Image.fromarray(np.dstack([color, opacity]).round().clip(0, 255).astype(np.uint8), "RGBA")
+    return result.crop(result.getchannel("A").point(lambda a: 255 if a > 24 else 0).getbbox())
+
+
+def _bend(photo: Image.Image, body: Image.Image, flat: Image.Image, longest: int) -> tuple[Image.Image, np.ndarray]:
+    """`body` is the part of the photo to match with `flat`. Also tells where in the photo each pixel came from."""
 
     def working(picture: Image.Image) -> tuple[Image.Image, float]:
         scale = _WORK / max(picture.size)
         size = (max(1, round(picture.width * scale)), max(1, round(picture.height * scale)))
         return picture.resize(size, Image.Resampling.LANCZOS), scale
 
-    (small_photo, photo_scale), (small_flat, flat_scale) = working(photo), working(flat)
+    (small_photo, photo_scale), (small_flat, flat_scale) = working(body), working(flat)
     outline = _outline(np.asarray(small_flat.getchannel("A")))
     real = _outline(np.asarray(small_photo.getchannel("A")))
     along, mismatch = _match_outlines(outline, real)
@@ -180,7 +266,7 @@ def straighten(photo: Image.Image, flat: Image.Image, longest: int = 1600) -> Im
     color = color.round().clip(0, 255).astype(np.uint8)
     opacity = sampled[..., 3].clip(0, 255)
     color, opacity = _close_specks(color, opacity, neat)
-    return Image.fromarray(np.dstack([color, np.minimum(neat, opacity).round().astype(np.uint8)]), "RGBA")
+    return Image.fromarray(np.dstack([color, np.minimum(neat, opacity).round().astype(np.uint8)]), "RGBA"), places
 
 
 def _close_specks(color: np.ndarray, opacity: np.ndarray, neat: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

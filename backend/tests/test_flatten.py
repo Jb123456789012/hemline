@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import cv2
 import numpy as np
 import pytest
 from PIL import Image, ImageDraw
@@ -7,6 +8,7 @@ from PIL import Image, ImageDraw
 from app import flatten, imaging
 from app.creases import remove_creases
 from app.straighten import CannotStraighten, straighten
+from app.straps import find_straps
 
 
 def shirt(sleeve_end: int) -> Image.Image:
@@ -71,3 +73,24 @@ def test_only_creases_are_taken_from_the_ai() -> None:
     assert abs(got[label] - plain[label]).mean() < 6 and abs(got[print_area] - plain[print_area]).mean() < 8
     assert np.corrcoef(got[220:330, 20:580, 0].ravel(), creased[220:330, 20:580, 0].ravel())[0, 1] > 0.9
     assert 0 < share < 0.15
+
+
+def test_thin_straps_survive_a_drawing_that_has_them_elsewhere() -> None:
+    def cami(left: int, right: int) -> Image.Image:
+        image = Image.new("RGBA", (440, 600))
+        draw = ImageDraw.Draw(image)
+        draw.polygon([(60, 220), (110, 170), (330, 170), (380, 220), (400, 580), (40, 580)], fill="navy")
+        for x in (left, right):
+            draw.arc((x, 20, x + 50, 320), 180, 360, fill="navy", width=8)
+        return image
+
+    photo = cami(110, 280)
+    result = straighten(photo, cami(130, 255))
+    kept, wanted = (find_straps(np.asarray(i.getchannel("A").resize((440, 600)))).sum() for i in (result, photo))
+    assert kept > 0.85 * wanted
+    assert cv2.connectedComponents((np.asarray(result.getchannel("A")) > 127).astype(np.uint8))[0] == 2  # one piece
+
+
+def test_clothes_without_straps_are_bent_as_a_whole() -> None:
+    for picture in (shirt(130), shirt(370)):
+        assert not find_straps(np.asarray(picture.getchannel("A"))).any()
