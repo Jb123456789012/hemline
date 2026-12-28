@@ -274,6 +274,7 @@
     "Sunscreen": "Protector solar",
     "Sunglasses": "Lentes de sol",
     "Hat and gloves": "Gorro y guantes",
+    "These are packed, but your outfits no longer need them: {items}. You can take them out of your bag.": "Ya empacaste esto, pero tus outfits ya no lo necesitan: {items}. Puedes sacarlo de la maleta.",
     "That trip no longer exists.": "Ese viaje ya no existe.",
     "That day isn't part of the trip.": "Ese día no es parte del viaje.",
     "The trip ends before it starts.": "El viaje termina antes de empezar.",

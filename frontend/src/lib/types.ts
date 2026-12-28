@@ -295,7 +295,11 @@ export interface Extra {
 
 export interface Trip {
   id: number;
+  /** What they call it, or "" to go by its place. */
+  name: string;
   place: string;
+  lat: number;
+  lon: number;
   startDay: string;
   endDay: string;
   note: string;
@@ -309,6 +313,7 @@ export interface Trip {
 }
 
 export interface NewTrip {
+  name: string;
   place: string;
   lat: number;
   lon: number;

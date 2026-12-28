@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Callable
 from datetime import date, timedelta
 from typing import Annotated, Any, Literal
 
@@ -9,13 +10,14 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import Field, model_validator
 from sqlalchemy.orm import Session
 
-from ..language import everywhere, later, plural, t
+from ..language import IN_ENGLISH, everywhere, later, plural, speaking, t, together
 from .. import pajamas, settings_store, styling, weather
 from ..ai.rules import daytime_celsius
 from ..models import ClothingItem, Outfit, PlannedLook, Trip, Wear, WornDay
 from ..schemas import ApiModel, ItemOut, OutfitOut
 from ..serializers import item_out, outfits_out
 from ..wardrobe import today, wear_order
+from ..words import garment, listed
 from .common import Ai, Db, PersonId, past_or_today
 from .stylist import clothes_to_choose_from, find_outfit
 
@@ -296,6 +298,7 @@ class TripIn(ApiModel):
     start_day: date
     end_day: date
     note: str = Field(default="", max_length=200)
+    name: str = Field(default="", max_length=60)
 
     @model_validator(mode="after")
     def _in_order(self) -> TripIn:
@@ -304,6 +307,10 @@ class TripIn(ApiModel):
         if (self.end_day - self.start_day).days >= MAX_TRIP_DAYS:
             raise ValueError(t("Trips can be up to {MAX_TRIP_DAYS} days long.", MAX_TRIP_DAYS=MAX_TRIP_DAYS))
         return self
+
+
+class TripEdit(TripIn):
+    new_outfits: bool = False  # for the days to come, instead of keeping the ones they have
 
 
 class TripUpdate(ApiModel):
@@ -320,7 +327,10 @@ class TripDayOut(ApiModel):
 
 class TripOut(ApiModel):
     id: int
+    name: str
     place: str
+    lat: float
+    lon: float
     start_day: str
     end_day: str
     note: str
@@ -352,21 +362,54 @@ _PAJAMAS = later("Pajamas")  # for people who have none in their closet
 _REMINDERS = {*everywhere(_PAJAMAS), "Sleepwear"}  # as earlier versions called it
 
 
-def _bag(nights: int, conditions: list[dict[str, Any]], has_pajamas: bool) -> list[dict[str, Any]]:
+_FOR_EACH_DAY = ("underwear", "socks")
+
+
+def _bag(nights: int, conditions: list[dict[str, Any]], has_pajamas: bool) -> dict[str, str]:
     """Things nobody photographs but everybody forgets."""
     days = nights + 1
-    names = [plural(days, "Underwear for {n} day", "Underwear for {n} days"), plural(days, "Socks for {n} day", "Socks for {n} days")]
+    names = {
+        "underwear": plural(days, "Underwear for {n} day", "Underwear for {n} days"),
+        "socks": plural(days, "Socks for {n} day", "Socks for {n} days"),
+    }
     if nights:
-        names += [*([] if has_pajamas else [t(_PAJAMAS)]), t("Toothbrush and toiletries")]
-    names.append(t("Phone charger"))
+        if not has_pajamas:
+            names["pajamas"] = t(_PAJAMAS)
+        names["toiletries"] = t("Toothbrush and toiletries")
+    names["charger"] = t("Phone charger")
     if any((d.get("precipitationChance") or 0) >= 40 or d["icon"] in ("rain", "storm") for d in conditions):
-        names.append(t("Umbrella"))
+        names["umbrella"] = t("Umbrella")
     hot = [d for d in conditions if d["high"] >= (77 if d["tempUnit"] == "F" else 25)]
     if hot:
-        names += [t("Sunscreen"), t("Sunglasses")]
+        names |= {"sunscreen": t("Sunscreen"), "sunglasses": t("Sunglasses")}
     if any(d["low"] <= (36 if d["tempUnit"] == "F" else 2) for d in conditions):
-        names.append(t("Hat and gloves"))
-    return [{"name": name, "packed": False} for name in names]
+        names["cold"] = t("Hat and gloves")
+    return names
+
+
+def _in_every_language(bag: Callable[[], dict[str, str]]) -> dict[str, str]:
+    """What each name in the bag stands for. They're saved in the language of whoever planned the trip."""
+    found: dict[str, str] = {}
+    for code in IN_ENGLISH:
+        with speaking(code):
+            found |= {str(name): thing for thing, name in bag().items()}
+    return found
+
+
+def _rebagged(extras: list[dict[str, Any]], before: Callable[[], dict[str, str]], after: Callable[[], dict[str, str]], longer: bool) -> list[dict[str, Any]]:
+    """The same list for a trip that changed. What they added, packed or took off themselves stays that way."""
+    was, now, could_be = _in_every_language(before), after(), _in_every_language(after)
+    kept: list[dict[str, Any]] = []
+    for extra in extras:
+        thing = was.get(extra["name"])
+        if thing in now:
+            more = longer and thing in _FOR_EACH_DAY  # so what's in the bag isn't enough
+            kept.append({"name": now[thing], "packed": extra["packed"] and not more})
+        elif thing is None or extra["packed"]:
+            kept.append(extra)
+    there = {could_be.get(extra["name"]) for extra in kept}
+    new = [thing for thing in now if thing not in was.values() and thing not in there]
+    return [*kept, *({"name": now[thing], "packed": False} for thing in new)]
 
 
 async def _trip_out(request: Request, session: Session, trip: Trip, notice: str | None = None) -> TripOut:
@@ -379,7 +422,10 @@ async def _trip_out(request: Request, session: Session, trip: Trip, notice: str 
     order = {i.id: n for n, i in enumerate(wear_order(session.query(ClothingItem).filter(ClothingItem.id.in_(needed)).all()))}
     return TripOut(
         id=trip.id,
+        name=trip.name,
         place=trip.place,
+        lat=trip.lat,
+        lon=trip.lon,
         start_day=trip.start_day,
         end_day=trip.end_day,
         note=trip.note,
@@ -443,13 +489,14 @@ async def add_trip(body: TripIn, request: Request, session: Db, ai: Ai, person_i
     to_sleep_in = pajamas.to_pack(styling.available(session, person_id), nights, found)
     trip = Trip(
         person_id=person_id,
+        name=body.name.strip(),
         place=body.place,
         lat=body.lat,
         lon=body.lon,
         start_day=body.start_day.isoformat(),
         end_day=body.end_day.isoformat(),
         note=body.note.strip(),
-        extras=_bag(nights, found, bool(to_sleep_in)),
+        extras=[{"name": name, "packed": False} for name in _bag(nights, found, bool(to_sleep_in)).values()],
         pajama_ids=to_sleep_in,
         packed_ids=[],
     )
@@ -474,6 +521,112 @@ def _trip(session: Session, trip_id: int, person_id: int) -> Trip:
 def _drop_planned(session: Session, trip: Trip, outfit_ids: list[int]) -> None:
     mine = session.query(PlannedLook).filter(PlannedLook.person_id == trip.person_id)
     mine.filter(PlannedLook.outfit_id.in_(outfit_ids)).delete()
+
+
+def _moved(trip: Trip, start: date, end: date) -> int:
+    """How many days the outfits move along: with the whole trip, but not when it only gets longer or shorter."""
+    first, last = date.fromisoformat(trip.start_day), date.fromisoformat(trip.end_day)
+    same_length = end - start == last - first
+    apart = start > last or end < first
+    return (start - first).days if same_length or apart else 0
+
+
+def _more_pajamas(session: Session, trip: Trip, nights: int, conditions: list[dict[str, Any]]) -> list[int]:
+    """What they sleep in stays. A longer trip can need more."""
+    before = len(trip.days) - 1
+    if nights == 0 or nights <= before:
+        return trip.pajama_ids if nights else []
+    if before and not trip.pajama_ids:
+        return []  # they have none, or didn't want any
+    closet = styling.available(session, trip.person_id)
+    enough = len(pajamas.to_pack(closet, before, conditions))
+    more = pajamas.to_pack(closet, nights, conditions)[enough:]
+    return [*trip.pajama_ids, *(i for i in more if i not in trip.pajama_ids)]
+
+
+@router.put("/trips/{trip_id}")
+async def edit_trip(trip_id: int, body: TripEdit, request: Request, session: Db, ai: Ai, person_id: PersonId) -> TripOut:
+    """Changes the details. Outfits and what is packed stay, except on days that are no longer part of the trip."""
+    trip = _trip(session, trip_id, person_id)
+    now, nights = today().isoformat(), (body.end_day - body.start_day).days
+    same_place = (trip.lat, trip.lon) == (body.lat, body.lon)
+    same_days = (trip.start_day, trip.end_day) == (body.start_day.isoformat(), body.end_day.isoformat())
+    new_weather = not (same_place and same_days)
+    listed_before = (await _trip_out(request, session, trip)).items
+
+    found: dict[str, dict[str, Any]] = {}
+    if new_weather:
+        try:
+            days = await weather.for_dates(request.app.state.http, body.lat, body.lon, settings_store.load().tempUnit, body.start_day, body.end_day)
+            found = {d["day"]: d for d in days}
+        except weather.WeatherError:
+            pass
+
+    move = _moved(trip, body.start_day, body.end_day)
+    had = {(date.fromisoformat(d["day"]) + timedelta(days=move)).isoformat(): d for d in trip.days}
+    known = {d["day"]: d["weather"] for d in trip.days} if same_place else {}
+    entries: list[dict[str, Any]] = []
+    for key in (d.isoformat() for d in _dates(body.start_day, body.end_day)):
+        conditions = known.get(key) if key in known and (key < now or key not in found) else found.get(key)
+        outfit_id = had[key]["outfitId"] if key in had else None
+        entries.append({"day": key, "outfitId": outfit_id, "weather": conditions})
+    # Today's outfit may be on already.
+    empty = [e for e in entries if e["day"] >= now and (e["outfitId"] is None or (body.new_outfits and e["day"] > now))]
+
+    notice = None
+    if empty:
+        kept = [e["outfitId"] for e in entries if e not in empty]
+        used = Counter(i for o in session.query(Outfit).filter(Outfit.id.in_(kept)) for i in o.item_ids) + Counter(set(trip.packed_ids))
+        plan = Trip(person_id=person_id, place=body.place, note=body.note.strip())  # nothing is saved until the outfits are there
+        outfits, notice = await _pack(request, session, ai, plan, [(date.fromisoformat(e["day"]), e["weather"]) for e in empty], used, light=True)
+        for entry, outfit in zip(empty, outfits, strict=True):
+            entry["outfitId"] = outfit.id
+    session.refresh(trip)  # someone may have packed something meanwhile
+
+    staying = {e["outfitId"] for e in entries}
+    _drop_planned(session, trip, [d["outfitId"] for d in trip.days if d["outfitId"] not in staying])
+    if new_weather:
+        fresh = {e["outfitId"] for e in empty}
+        for entry in entries:
+            if entry["outfitId"] not in fresh and entry["day"] >= now:
+                _dress_for(session, trip, entry, had[entry["day"]]["day"], body.place, same_place)
+        old = [d["weather"] for d in trip.days if d["weather"]]
+        new = [e["weather"] for e in entries if e["weather"]] or old
+        before, slept = len(trip.days) - 1, bool(trip.pajama_ids)
+        trip.pajama_ids = _more_pajamas(session, trip, nights, new)
+        trip.extras = _rebagged(
+            trip.extras, lambda: _bag(before, old, slept), lambda: _bag(nights, new, bool(trip.pajama_ids)), longer=nights > before
+        )
+    trip.days = entries
+    trip.name, trip.note = body.name.strip(), body.note.strip()
+    trip.place, trip.lat, trip.lon = body.place, body.lat, body.lon
+    trip.start_day, trip.end_day = body.start_day.isoformat(), body.end_day.isoformat()
+    session.commit()
+
+    answer = await _trip_out(request, session, trip)
+    needed = {i.id for i in answer.items}
+    spare = [garment(i.sub_category or i.category, i.primary_color) for i in listed_before if i.id in trip.packed_ids and i.id not in needed]
+    if spare:
+        spare_notice = t("These are packed, but your outfits no longer need them: {items}. You can take them out of your bag.", items=listed(spare))
+    answer.notice = together(notice, spare_notice if spare else None)
+    return answer
+
+
+def _dress_for(session: Session, trip: Trip, entry: dict[str, Any], old_day: str, place: str, same_place: bool) -> None:
+    """Keeps an outfit for a day that has moved, or a trip that goes somewhere else."""
+    if same_place and entry["day"] == old_day:
+        return
+    outfit = session.get(Outfit, entry["outfitId"])
+    if outfit is not None:
+        outfit.occasion, outfit.weather_snapshot, outfit.stylist_reasoning = place[:200], entry["weather"], ""  # it was about other weather
+    planned = session.query(PlannedLook).filter(PlannedLook.person_id == trip.person_id, PlannedLook.outfit_id == entry["outfitId"])
+    row = planned.filter(PlannedLook.day == old_day).first()
+    if row is None or entry["day"] == old_day:
+        return
+    if planned.filter(PlannedLook.day == entry["day"]).count():
+        session.delete(row)
+    else:
+        row.day = entry["day"]
 
 
 @router.patch("/trips/{trip_id}")

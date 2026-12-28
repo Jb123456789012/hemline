@@ -168,6 +168,8 @@ export const api = {
   checkBuying: (item: Wanted) => send<BuyOpinion>("POST", "/buying/check", item),
   trips: () => request<Trip[]>("/trips"),
   addTrip: (trip: NewTrip) => send<Trip>("POST", "/trips", trip),
+  /** Changes the details. Outfits stay, unless `newOutfits` asks for others. */
+  editTrip: (id: number, trip: NewTrip & { newOutfits: boolean }) => send<Trip>("PUT", `/trips/${id}`, trip),
   updateTrip: (id: number, patch: { packedIds?: number[]; pajamaIds?: number[]; extras?: Extra[] }) => send<Trip>("PATCH", `/trips/${id}`, patch),
   repackDay: (id: number, day: string) => send<Trip>("POST", `/trips/${id}/days/${day}/another`),
   deleteTrip: (id: number) => send<void>("DELETE", `/trips/${id}`),

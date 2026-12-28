@@ -8,7 +8,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from contextvars import ContextVar
 from functools import cache
 from pathlib import Path
@@ -95,10 +95,15 @@ def everywhere(text: str) -> set[str]:
 
 
 @contextmanager
-def english() -> Iterator[None]:
-    """For what an AI helper reads instead of a person."""
-    before = _current.set("en")
+def speaking(code: str) -> Iterator[None]:
+    """Says things in one language for a moment."""
+    before = _current.set(code)
     try:
         yield
     finally:
         _current.reset(before)
+
+
+def english() -> AbstractContextManager[None]:
+    """For what an AI helper reads instead of a person."""
+    return speaking("en")

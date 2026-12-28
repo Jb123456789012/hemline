@@ -180,6 +180,116 @@ def test_trip_packs_light_and_shows_in_the_plan(client: TestClient, sky: list[st
     assert all(not d["looks"] for d in client.get(f"/api/plan?start={day(6)}&days=7").json())
 
 
+OSLO = {"place": "Oslo, Norway", "lat": 59.9, "lon": 10.7, "note": ""}
+
+
+def looks_of(trip: dict[str, Any]) -> list[int]:
+    return [d["look"]["id"] for d in trip["days"]]
+
+
+def planned_on(client: TestClient, start: int, days: int) -> list[list[int]]:
+    return [[look["outfit"]["id"] for look in d["looks"]] for d in client.get(f"/api/plan?start={day(start)}&days={days}").json()]
+
+
+def extras_of(trip: dict[str, Any]) -> dict[str, bool]:
+    return {e["name"]: e["packed"] for e in trip["extras"]}
+
+
+def new_trip(client: TestClient, start: int, end: int) -> tuple[dict[str, Any], str]:
+    trip = client.post("/api/trips", json={**OSLO, "startDay": day(start), "endDay": day(end)}).json()
+    return trip, f"/api/trips/{trip['id']}"
+
+
+def test_a_trip_gets_a_name_and_a_note_and_nothing_else_changes(client: TestClient, sky: list[str]) -> None:
+    fill_closet(client)
+    trip, url = new_trip(client, 2, 4)
+    assert trip["name"] == ""
+    trip = client.patch(url, json={"packedIds": [trip["items"][0]["id"]]}).json()
+    sky.clear()
+    weather._days_cache.clear()
+    same = {**OSLO, "startDay": day(2), "endDay": day(4)}
+    edited = client.put(url, json={**same, "name": " Skiing ", "note": "One nice dinner"}).json()
+    assert edited == {**trip, "name": "Skiing", "note": "One nice dinner"}
+    assert client.get("/api/trips").json() == [edited]
+    assert client.put(url, json={**same, "endDay": day(1)}).status_code == 422
+    assert client.put(url, json={**same, "endDay": day(30)}).status_code == 422
+    assert client.put("/api/trips/999", json=same).status_code == 404
+
+
+def test_a_longer_or_shorter_trip_keeps_its_outfits(client: TestClient, sky: list[str]) -> None:
+    fill_closet(client)
+    trip, url = new_trip(client, 2, 4)
+    looks = looks_of(trip)
+    extras = [{"name": e["name"], "packed": True} for e in trip["extras"]] + [{"name": "Passport", "packed": True}]
+    client.patch(url, json={"extras": [e for e in extras if e["name"] != "Phone charger"]})
+
+    longer = client.put(url, json={**OSLO, "startDay": day(1), "endDay": day(5)}).json()
+    assert looks_of(longer)[1:4] == looks and len(set(looks_of(longer))) == 5
+    assert planned_on(client, 0, 7) == [[], *([n] for n in looks_of(longer)), []]
+    bag = extras_of(longer)
+    assert bag["Underwear for 5 days"] is False and "Underwear for 3 days" not in bag  # two more to pack
+    assert bag["Passport"] and bag["Umbrella"] and "Phone charger" not in bag  # they took that off the list
+
+    client.patch(url, json={"packedIds": [i["id"] for i in longer["items"]], "extras": [{"name": n, "packed": True} for n in bag]})
+    shorter = client.put(url, json={**OSLO, "startDay": day(3), "endDay": day(3)}).json()
+    assert looks_of(shorter) == [looks[1]] and planned_on(client, 0, 7) == [[], [], [], [looks[1]], [], [], []]
+    assert extras_of(shorter)["Underwear for 1 day"] and extras_of(shorter)["Toothbrush and toiletries"]  # already in the bag
+    assert len(longer["items"]) > len(shorter["items"]) and "no longer need them" in shorter["notice"]
+
+
+def test_outfits_move_along_with_the_trip(client: TestClient, sky: list[str]) -> None:
+    fill_closet(client)
+    trip, url = new_trip(client, 2, 4)
+    looks = looks_of(trip)
+    for start, end in ((3, 5), (2, 4), (8, 10)):
+        moved = client.put(url, json={**OSLO, "startDay": day(start), "endDay": day(end)}).json()
+        assert looks_of(moved) == looks and [d["day"] for d in moved["days"]] == [day(n) for n in range(start, end + 1)]
+        assert planned_on(client, 0, 12) == [[looks[n - start]] if start <= n <= end else [] for n in range(12)]
+        assert moved["notice"] is None
+    elsewhere = client.put(url, json={**OSLO, "startDay": day(0), "endDay": day(1)}).json()
+    assert looks_of(elsewhere) == looks[:2]
+
+
+def test_another_place_only_changes_outfits_when_asked(client: TestClient, sky: list[str]) -> None:
+    fill_closet(client)
+    trip, url = new_trip(client, 0, 3)
+    rome = {"place": "Rome, Italy", "lat": 41.9, "lon": 12.5, "note": "", "startDay": day(0), "endDay": day(3)}
+    kept = client.put(url, json=rome).json()
+    assert looks_of(kept) == looks_of(trip) and (kept["place"], kept["lat"]) == ("Rome, Italy", 41.9)
+    assert client.get(f"/api/plan?start={day(1)}&days=1").json()[0]["trip"] == "Rome"
+    assert kept["days"][1]["look"]["occasion"] == "Rome, Italy" and kept["days"][1]["look"]["stylistReasoning"] == ""
+    picked = client.put(url, json={**rome, "newOutfits": True}).json()
+    assert looks_of(picked)[0] == looks_of(trip)[0] and not set(looks_of(picked)[1:]) & set(looks_of(trip))  # today's stays
+    assert planned_on(client, 0, 4) == [[n] for n in looks_of(picked)]
+
+
+def test_a_trip_can_be_edited_when_the_weather_is_unknown_or_it_is_over(client: TestClient, sky: list[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    fill_closet(client)
+    trip, url = new_trip(client, 1, 2)
+
+    async def down(*_: Any) -> dict[str, Any]:
+        raise weather.WeatherError("no answer")
+
+    monkeypatch.setattr(weather, "_get", down)
+    weather._days_cache.clear()
+    longer = client.put(url, json={**OSLO, "startDay": day(1), "endDay": day(3)}).json()
+    assert looks_of(longer)[:2] == looks_of(trip) and longer["days"][0]["weather"] and longer["days"][2]["weather"] is None
+    assert "Umbrella" in extras_of(longer)
+    over = client.put(url, json={**OSLO, "startDay": day(-9), "endDay": day(-5)}).json()
+    assert [d["look"] is not None for d in over["days"]] == [True, True, True, False, False]
+    again = client.put(url, json={**OSLO, "startDay": day(4), "endDay": day(8)}).json()
+    assert all(d["look"] for d in again["days"]) and looks_of(again)[:3] == looks_of(longer)
+
+
+def test_a_bag_packed_in_spanish_is_recognized(client: TestClient, sky: list[str]) -> None:
+    fill_closet(client)
+    spanish = {"X-Hemline-Language": "es"}
+    trip = client.post("/api/trips", json={**OSLO, "startDay": day(2), "endDay": day(3)}, headers=spanish).json()
+    longer = client.put(f"/api/trips/{trip['id']}", json={**OSLO, "startDay": day(2), "endDay": day(4)}).json()
+    english = client.post("/api/trips", json={**OSLO, "startDay": day(2), "endDay": day(4)}).json()
+    assert "Paraguas" in extras_of(trip) and longer["extras"] == english["extras"]
+
+
 def test_dates_are_shifted_from_last_year(sky: list[str]) -> None:
     import asyncio
 

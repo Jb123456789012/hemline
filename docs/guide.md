@@ -50,7 +50,7 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 **Plan** has three parts:
 
 - **Coming up:** press **Plan my week** to get an outfit for each day, matched to the forecast. Tap a day to change it.
-- **Trips:** enter a place and dates. Hemline picks outfits for the weather there, reuses clothes so you can pack light, and makes a packing list you can check off. If you have pajamas in your closet, it packs some for the nights. **Change pajamas** lets you pick others.
+- **Trips:** enter a place and dates. Hemline picks outfits for the weather there, reuses clothes so you can pack light, and makes a packing list you can check off. If you have pajamas in your closet, it packs some for the nights. **Change pajamas** lets you pick others. **Edit details** changes the name, place, dates or plans of a trip. Your outfits and what you've packed stay, unless you ask for new outfits. If you add days, they get outfits too, and if you take days off, their outfits are removed.
 - **Worn:** a calendar of what you wore. Tap a day to add to it.
 
 **Add** takes photos of your clothes, or adds basics without one. You can replace a drawing with a real photo at any time.

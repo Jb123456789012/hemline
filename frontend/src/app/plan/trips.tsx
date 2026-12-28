@@ -1,13 +1,13 @@
 "use client";
 
-import { Check, MapPin, Moon, Plus, Trash2, X } from "lucide-react";
+import { Check, MapPin, Moon, Pencil, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { startTransition, useState, type FormEvent, type ReactNode } from "react";
 import { cloth, fullName, Garment, lookColor } from "@/components/garment";
 import { FlatLay, OutfitCard } from "@/components/outfit-card";
 import { PlaceSearch } from "@/components/place-search";
 import { useToast } from "@/components/toast";
-import { Button, buttonClass, Field, IconButton, inputClass, Loading, Notice, Sheet, SheetFoot } from "@/components/ui";
+import { Button, buttonClass, Field, IconButton, inputClass, Loading, Notice, Segmented, Sheet, SheetFoot } from "@/components/ui";
 import { WeatherIcon } from "@/components/weather-icon";
 import { api, errorText } from "@/lib/api";
 import { addDays, dateRange, dayKey, daysUntil, fromKey, shortDate } from "@/lib/format";
@@ -16,7 +16,8 @@ import { stillNeeded } from "@/lib/looks";
 import { put, reload, useStore } from "@/lib/store";
 import type { DayWeather, Extra, Item, Place, Trip } from "@/lib/types";
 
-const city = (trip: Trip) => trip.place.split(",")[0] ?? trip.place;
+const city = (place: string) => place.split(",")[0] ?? place;
+const title = (trip: Trip) => trip.name || city(trip.place);
 
 function countdown(trip: Trip): string {
   const days = daysUntil(trip.startDay);
@@ -58,10 +59,10 @@ export function Trips() {
                 <li key={trip.id}>
                   <button type="button" onClick={() => startTransition(() => setOpenId(trip.id))} className={`stage block w-full overflow-hidden rounded-[1.75rem] p-5 text-left text-[#260d13] transition active:scale-[0.98] sm:p-6 ${daysUntil(trip.endDay) < 0 ? "opacity-70" : ""}`} style={cloth(trip.items[0]?.primaryColor ?? "tan")}>
                     <span className="flex items-baseline justify-between gap-3">
-                      <span className="-my-1 truncate py-1 font-display text-3xl font-medium">{city(trip)}</span>
+                      <span className="-my-1 truncate py-1 font-display text-3xl font-medium">{title(trip)}</span>
                       <span className="shrink-0 text-sm font-semibold">{countdown(trip)}</span>
                     </span>
-                    <span className="mt-1 block text-sm">{t("{dates}, {n} items", { dates: dateRange(trip.startDay, trip.endDay), n: trip.items.length })}</span>
+                    <span className="mt-1 block text-sm">{trip.name ? `${city(trip.place)}, ` : ""}{t("{dates}, {n} items", { dates: dateRange(trip.startDay, trip.endDay), n: trip.items.length })}</span>
                     <span className="mt-4 flex h-24 gap-2">
                       {trip.items.slice(0, 5).map((item) => <span key={item.id} className="min-w-0 flex-1"><Garment item={item} /></span>)}
                     </span>
@@ -74,9 +75,9 @@ export function Trips() {
         </>
       )}
       {adding && (
-        <NewTrip
+        <TripForm
           onClose={() => startTransition(() => setAdding(false))}
-          onAdded={(trip) => {
+          onSaved={(trip) => {
             put("trips", (list) => [trip, ...list]);
             void reload("trips");
             void reload("plan");
@@ -87,7 +88,7 @@ export function Trips() {
           }}
         />
       )}
-      {opened && <TripSheet key={opened.id} trip={opened} onClose={() => startTransition(() => setOpenId(null))} />}
+      {opened && <TripSheet key={opened.id} trip={opened} onClose={() => { startTransition(() => setOpenId(null)); void reload("trips"); }} />}
     </>
   );
 }
@@ -95,30 +96,72 @@ export function Trips() {
 /** iPhones give these their own width and height, unless told otherwise. */
 const DATE = `${inputClass} block min-w-0 appearance-none px-3 text-left`;
 
-function NewTrip({ onClose, onAdded }: { onClose: () => void; onAdded: (trip: Trip) => void }) {
+/** What a change of dates means for the outfits. The server goes by the same rule. */
+function datesChange(trip: Trip, start: string, end: string): string[] {
+  const between = (a: string, b: string) => Math.round((fromKey(b).getTime() - fromKey(a).getTime()) / 86_400_000);
+  const days = between(start, end) + 1;
+  if (!start || !end || days < 1 || (start === trip.startDay && end === trip.endDay)) return [];
+  const moves = days === trip.days.length || start > trip.endDay || end < trip.startDay;
+  const same = moves ? Math.min(days, trip.days.length) : between(start > trip.startDay ? start : trip.startDay, end < trip.endDay ? end : trip.endDay) + 1;
+  return [
+    moves && t("Your outfits move to the new dates."),
+    days > same && end >= dayKey(new Date()) && t("You'll get outfits for the days you add."),
+    same < trip.days.length && t("The outfits for the days you take off will be removed."),
+  ].filter((text) => text !== false);
+}
+
+/** For a new trip, or to change one. */
+function TripForm({ trip, onClose, onSaved }: { trip?: Trip; onClose: () => void; onSaved: (trip: Trip) => void }) {
   const today = dayKey(new Date());
-  const [place, setPlace] = useState<Place | null>(null);
-  const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
-  const [note, setNote] = useState("");
+  const [place, setPlace] = useState<Place | null>(trip ? { name: trip.place, lat: trip.lat, lon: trip.lon } : null);
+  const [start, setStart] = useState(trip?.startDay ?? "");
+  const [end, setEnd] = useState(trip?.endDay ?? "");
+  const [name, setName] = useState(trip?.name ?? "");
+  const [note, setNote] = useState(trip?.note ?? "");
+  const [outfits, setOutfits] = useState<"keep" | "new">("keep");
+  const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const elsewhere = Boolean(trip && place && (place.lat !== trip.lat || place.lon !== trip.lon));
+  const otherDates = Boolean(trip && (start !== trip.startDay || end !== trip.endDay));
+  const otherNote = Boolean(trip && note.trim() !== trip.note);
+  const edited = Boolean(trip && (!place || elsewhere || otherDates || otherNote || name.trim() !== trip.name));
+  // The place, the dates and the plans are what outfits were picked for. Today's stays, because it may be on already.
+  const canPickNew = Boolean(trip && (elsewhere || otherDates || otherNote) && end > today);
+  const pickNew = canPickNew && outfits === "new";
+  const looksUpWeather = !trip || elsewhere || otherDates || pickNew;
+
+  function changeStart(day: string) {
+    setStart(day);
+    if (!day || !end) return;
+    if (trip && start) setEnd(dayKey(addDays(fromKey(end), Math.round((fromKey(day).getTime() - fromKey(start).getTime()) / 86_400_000)))); // the trip stays as long as it was
+    else if (end < day) setEnd(day);
+  }
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (!place) return;
     setBusy(true);
     setError(null);
+    const details = { name: name.trim(), place: place.name, lat: place.lat, lon: place.lon, startDay: start, endDay: end, note: note.trim() };
     try {
-      onAdded(await api.addTrip({ place: place.name, lat: place.lat, lon: place.lon, startDay: start, endDay: end, note: note.trim() }));
+      onSaved(await (trip ? api.editTrip(trip.id, { ...details, newOutfits: pickNew }) : api.addTrip(details)));
     } catch (e) {
       setError(errorText(e));
+      setAsking(false);
       setBusy(false);
     }
   }
 
+  const save = (
+    <Button type="submit" variant="primary" className={asking ? "" : "w-full"} busy={busy} disabled={!place || !start || !end || (trip && !edited)}>
+      {busy && looksUpWeather ? t("Checking the weather and packing") : trip ? t("Save") : t("Plan my trip")}
+    </Button>
+  );
+
   return (
-    <Sheet title={t("Plan a trip")} onClose={onClose}>
+    <Sheet title={trip ? t("Edit details") : t("Plan a trip")} onClose={() => (edited && !busy ? setAsking(true) : onClose())}>
       <form onSubmit={(event) => void submit(event)} className="space-y-5">
         {place ? (
           <div>
@@ -134,17 +177,43 @@ function NewTrip({ onClose, onAdded }: { onClose: () => void; onAdded: (trip: Tr
         )}
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("First day")}>
-            <input type="date" required min={today} value={start} onChange={(e) => { setStart(e.target.value); if (end && end < e.target.value) setEnd(e.target.value); }} className={DATE} />
+            <input type="date" required min={trip && trip.startDay < today ? trip.startDay : today} value={start} onChange={(e) => changeStart(e.target.value)} className={DATE} />
           </Field>
           <Field label={t("Last day")}>
             <input type="date" required min={start || today} max={start ? dayKey(addDays(fromKey(start), 20)) : undefined} value={end} onChange={(e) => setEnd(e.target.value)} className={DATE} />
           </Field>
         </div>
         <Field label={t("What will you be doing?")} hint={t("You can leave this blank.")}>
-          <input value={note} maxLength={200} placeholder={t("Beach days, one nice dinner")} onChange={(e) => setNote(e.target.value)} className={inputClass} />
+          <textarea rows={2} value={note} maxLength={200} placeholder={t("Beach days, one nice dinner")} onChange={(e) => setNote(e.target.value)} className={`${inputClass} block resize-none py-3`} />
+        </Field>
+        <Field label={t("Name of the trip")} hint={t("You can leave this blank.")}>
+          <input value={name} maxLength={60} placeholder={place ? city(place.name) : t("Summer vacation")} onChange={(e) => setName(e.target.value)} className={inputClass} />
         </Field>
         {error && <Notice tone="bad">{error}</Notice>}
-        <Button type="submit" variant="primary" className="w-full" busy={busy} disabled={!place || !start || !end}>{busy ? t("Checking the weather and packing") : t("Plan my trip")}</Button>
+        <SheetFoot>
+          {/* Next to the button, so nobody misses what happens to their outfits. */}
+          {trip && canPickNew && !asking && (
+            <div className="mb-4">
+              <p className="mb-1.5 text-sm font-medium">{t("Your outfits")}</p>
+              <Segmented label={t("Your outfits")} value={outfits} onChange={setOutfits} options={[{ value: "keep", label: t("Keep them") }, { value: "new", label: t("Pick new ones") }]} />
+              <p className="mt-2 text-sm text-muted" role="status">
+                {pickNew
+                  ? t("You'll get new outfits for the days still to come, and your packing list will match them.")
+                  : [...datesChange(trip, start, end), elsewhere && t("Check that your outfits suit the weather there.")].filter(Boolean).join(" ") || t("Your outfits and packing list stay the same.")}
+              </p>
+            </div>
+          )}
+          {asking ? (
+            <div className="rounded-2xl bg-warn-soft p-4" role="alert">
+              <p className="font-medium text-warn">{t("Save your changes?")}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {save}
+                {!busy && <Button onClick={onClose}>{t("Discard")}</Button>}
+                {!busy && <Button variant="quiet" onClick={() => setAsking(false)}>{t("Keep editing")}</Button>}
+              </div>
+            </div>
+          ) : save}
+        </SheetFoot>
       </form>
     </Sheet>
   );
@@ -157,6 +226,7 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
   const [openDay, setOpenDay] = useState<string | null>(null);
   const [extra, setExtra] = useState("");
   const [choosing, setChoosing] = useState(false);
+  const [editing, setEditing] = useState(false);
   const pajamas = (useStore("items").data ?? []).filter((item) => item.category === "pajamas");
   const [removing, setRemoving] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -191,6 +261,13 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
     startTransition(() => setChoosing(false));
   }
 
+  function edited(next: Trip) {
+    put("trips", (trips) => trips.map((t) => (t.id === trip.id ? next : t)));
+    void reload("plan");
+    notify(t("Changes saved"));
+    startTransition(() => setEditing(false));
+  }
+
   async function swap(target: string) {
     const next = await api.repackDay(trip.id, target);
     put("trips", (trips) => trips.map((t) => (t.id === trip.id ? next : t)));
@@ -213,8 +290,11 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
   }
 
   return (
-    <Sheet title={city(trip)} onClose={onClose} wide>
-      <p className="text-muted">{dateRange(trip.startDay, trip.endDay)}{trip.note ? `. ${trip.note}` : ""}</p>
+    <Sheet title={title(trip)} onClose={onClose} wide>
+      <div className="flex items-start justify-between gap-2">
+        <p className="min-w-0 pt-2.5 wrap-anywhere text-muted">{trip.name ? `${city(trip.place)}, ` : ""}{dateRange(trip.startDay, trip.endDay)}{trip.note ? `. ${trip.note}` : ""}</p>
+        <Button variant="quiet" className="-mr-3 shrink-0 px-3" icon={<Pencil className="size-4" aria-hidden />} onClick={() => startTransition(() => setEditing(true))}>{t("Edit details")}</Button>
+      </div>
       {trip.notice && <div className="mt-3"><Notice>{trip.notice}</Notice></div>}
       <ul className="-mx-5 mt-4 flex snap-x scroll-px-5 gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-7 sm:scroll-px-7 sm:px-7">
         {trip.days.map((entry) => (
@@ -285,6 +365,7 @@ function TripSheet({ trip, onClose }: { trip: Trip; onClose: () => void }) {
           <Button variant="quiet" className="-ml-3" icon={<Trash2 className="size-4" aria-hidden />} onClick={() => setRemoving(true)}>{t("Delete trip")}</Button>
         )}
       </div>
+      {editing && <TripForm trip={trip} onSaved={edited} onClose={() => startTransition(() => setEditing(false))} />}
       {choosing && <Pajamas items={pajamas} packed={trip.pajamaIds} onSave={choosePajamas} onClose={() => startTransition(() => setChoosing(false))} />}
       {day?.look && (
         <Sheet title={shortDate(day.day)} onClose={() => startTransition(() => setOpenDay(null))}>

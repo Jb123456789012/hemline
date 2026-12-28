@@ -114,6 +114,24 @@ def test_trips_pack_pajamas(client: TestClient, sky: list[str]) -> None:  # noqa
     assert client.get("/api/trips").json()[0]["pajamaIds"] == []
 
 
+def test_a_longer_trip_packs_more_pajamas(client: TestClient, sky: list[str]) -> None:  # noqa: F811
+    fill_closet(client)
+    first, second = (add_item(client, "pajamas", "pajama set")["id"] for _ in range(2))
+    trip = client.post("/api/trips", json={**TRIP, "startDay": day(2), "endDay": day(3)}).json()
+    url = f"/api/trips/{trip['id']}"
+
+    def edit(last: int) -> dict[str, Any]:
+        return client.put(url, json={**TRIP, "startDay": day(2), "endDay": day(last)}).json()
+
+    assert edit(5)["pajamaIds"] == [first] and edit(8)["pajamaIds"] == [first, second] and edit(4)["pajamaIds"] == [first, second]
+    day_trip = edit(2)
+    assert day_trip["pajamaIds"] == [] and "Pajamas" not in [e["name"] for e in day_trip["extras"]]
+    assert edit(3)["pajamaIds"] == [first]
+    client.patch(url, json={"pajamaIds": []})
+    without = edit(8)
+    assert without["pajamaIds"] == [] and [e["name"] for e in without["extras"]].count("Pajamas") == 1
+
+
 def test_a_day_trip_needs_none_and_an_empty_drawer_gets_a_reminder(client: TestClient, sky: list[str]) -> None:  # noqa: F811
     fill_closet(client)
     reminded = client.post("/api/trips", json={**TRIP, "startDay": day(2), "endDay": day(3)}).json()
