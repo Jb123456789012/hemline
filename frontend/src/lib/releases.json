@@ -1,8 +1,9 @@
 [
   {
     "version": "1.23",
-    "date": "2026-12-27",
+    "date": "2026-12-28",
     "changes": [
+      "The Closet fits your screen now, so you can see the whole rack without scrolling. On a phone, Find is next to the title",
       "Closet > Insights and Clear out only say you have enough of something when the clothes are plain and really alike. Striped, flowered and dotted shirts no longer count as more of the same black t-shirt",
       "What to buy and what to skip looks better on a computer, without the empty space",
       "What your clothes hang on is now called a rack"

@@ -60,7 +60,7 @@ export function Closet() {
   const [arriving, setArriving] = useState(true);
   const settled = useCallback(() => setArriving(false), []);
   return (
-    <>
+    <div className="relative">
       <PageTitle title="Closet">
         <Segmented
           label="Show"
@@ -71,7 +71,7 @@ export function Closet() {
         />
       </PageTitle>
       <Settled key={view}>{view === "looks" ? <SavedLooks /> : view === "insights" ? <Insights onShow={() => setView("items")} /> : <Clothes arriving={arriving} onArrived={settled} />}</Settled>
-    </>
+    </div>
   );
 }
 
@@ -149,7 +149,11 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const picked = [color, brand, season, warmth].filter(Boolean).length;
   const leftOut = items.filter((i) => i.leftOut).length;
   const inWash = items.filter((i) => i.inWash).length;
-  const filtered = (!hangs && Boolean(category)) || washing || misfits || picked > 0 || search.trim() !== "";
+  const sought = picked > 0 || search.trim() !== "";
+  const narrowed = washing || misfits || sought;
+  const filtered = (!hangs && Boolean(category)) || narrowed;
+  // On a phone this row sits next to the title, unless it has more to say than fits there.
+  const beside = !filtersOpen && !narrowed && !flatten.running && unflattened.length === 0;
   const atWork = flatten.running && flatten.status && !flatten.status.message ? flatten.status.currentId : null;
 
   const note = (item: Item) =>
@@ -197,15 +201,15 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
 
   return (
     <>
-      <div className="-mt-1 mb-2 flex min-h-12 items-center gap-1">
-        <span className="mr-auto min-w-0 text-muted" role="status">
+      <div className={`-mt-1 mb-2 flex min-h-12 items-center gap-1 ${beside ? "max-sm:absolute max-sm:top-0 max-sm:right-0 max-sm:m-0" : ""}`}>
+        <span className={`mr-auto min-w-0 text-muted ${flatten.running ? "" : "whitespace-nowrap"} ${beside ? "max-[389px]:sr-only max-sm:mr-1" : ""}`} role="status">
           {flatten.running && flatten.status
             ? flatten.status.message || `Smoothing ${Math.min(flatten.status.done + 1, flatten.status.total)} of ${flatten.status.total}`
             : `${shown.length} ${shown.length === 1 ? "item" : "items"}`}
         </span>
         {flatten.running && <Button variant="quiet" className="px-3.5" onClick={flatten.stop}>Stop</Button>}
         {washing && inWash > 0 && <Button variant="quiet" className="px-3.5" onClick={() => void allClean()}>Mark all clean</Button>}
-        {filtered && <Button variant="quiet" className="px-3.5" onClick={() => rearrange(clearFilters)}>Clear</Button>}
+        {filtered && <Button variant="quiet" className={`px-3.5 ${sought ? "" : "max-sm:hidden"}`} onClick={() => rearrange(clearFilters)}>Clear</Button>}
         {!flatten.running && unflattened.length > 0 && (
           <Button variant="quiet" className="px-3.5" busy={starting} title="Straighten these photos and smooth out the creases" icon={<Sparkles className="size-4" aria-hidden />} onClick={() => void flattenAll()}>
             Smooth out {unflattened.length}
@@ -277,7 +281,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
           <Button onClick={() => rearrange(clearFilters)}>Show everything</Button>
         </Empty>
       ) : hangs ? (
-        <SlidingCloset items={shown} start={start} onPlace={(item) => { setPlace(item.id); setCategory(null); }} note={note} atWork={atWork ?? null} arriving={arriving} ready={ready} pills={special} />
+        <SlidingCloset items={shown} start={start} onPlace={(item) => { setPlace(item.id); setCategory(null); }} note={note} atWork={atWork ?? null} arriving={arriving} ready={ready} pills={special} low={!beside} />
       ) : (
         <>
         <Rail />

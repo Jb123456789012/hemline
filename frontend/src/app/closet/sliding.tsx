@@ -24,10 +24,12 @@ interface Props {
   arriving: boolean;
   ready: boolean;
   pills: ReactNode;
+  /** There is another row above it on a phone, so it has less room. */
+  low: boolean;
 }
 
 /** The closet as a closet: everything close together on one rail, by kind and then by color, to slide through. */
-export function SlidingCloset({ items, start, onPlace, note, atWork, arriving, ready, pills }: Props) {
+export function SlidingCloset({ items, start, onPlace, note, atWork, arriving, ready, pills, low }: Props) {
   const { open } = useItems();
   const rail = useRef<RailHandle>(null);
   const row = useRef<HTMLDivElement>(null);
@@ -53,8 +55,8 @@ export function SlidingCloset({ items, start, onPlace, note, atWork, arriving, r
         {kinds.map((name) => <Pill key={name} selected={name === kind} onClick={() => rail.current?.go(items.findIndex((item) => kindOf(item) === name))}>{name}</Pill>)}
         {pills}
       </Pills>
-      <div className="stage relative -mx-5 mt-3 overflow-hidden text-[#260d13] sm:mx-0 sm:rounded-[1.75rem]" style={cloth("light blue")}>
-        <div className="flex items-center gap-3 px-5 pt-3 pb-2.5 sm:px-6">
+      <div className="stage relative -mx-5 mt-3 -mb-2 overflow-hidden text-[#260d13] sm:mx-0 md:-mb-12 sm:rounded-[1.75rem]" style={cloth("light blue")}>
+        <div className="flex items-center gap-3 px-5 pt-3 pb-2.5 short:pt-1.5 short:pb-1 sm:px-6">
           <button type="button" onClick={() => open(current, "rail")} className="min-h-11 min-w-0 flex-1 text-left">
             <span className="block truncate font-display text-[1.375rem] leading-tight font-medium">{itemName(current)}</span>
             <span className="block truncate text-sm text-[#5f4a4e]">
@@ -84,11 +86,11 @@ export function SlidingCloset({ items, start, onPlace, note, atWork, arriving, r
               if (item) onPlace(item);
             }}
             onOpen={(item) => open(item, "rail")}
-            className="h-[clamp(14rem,min(100svh-31rem,97vw),40rem)] md:h-[clamp(18rem,calc(100svh-27rem),40rem)]"
+            className={`${low ? "[--above:27.25rem]" : "[--above:23.5rem] short:[--above:21.5rem] sm:[--above:27.25rem]"} h-[clamp(8rem,min(100svh-env(safe-area-inset-top)-var(--bar-top)-var(--above),97vw),40rem)] md:h-[clamp(14rem,100svh-34.25rem,40rem)] lg:h-[clamp(14rem,100svh-31rem,40rem)]`}
           />
           <span aria-hidden className="shelf block h-3" />
         </div>
-        <div className="flex items-center gap-2 px-5 py-2.5 sm:px-6">
+        <div className="flex items-center gap-2 px-5 py-2.5 short:py-0 sm:px-6">
           <button type="button" aria-label="Previous item" disabled={at === 0} onClick={() => rail.current?.go(at - 1)} className={arrow}><ChevronLeft className="size-5" aria-hidden /></button>
           <ColorStrip items={items} at={at} onSlide={(index) => rail.current?.go(index, true)} />
           <button type="button" aria-label="Next item" disabled={at === items.length - 1} onClick={() => rail.current?.go(at + 1)} className={arrow}><ChevronRight className="size-5" aria-hidden /></button>
