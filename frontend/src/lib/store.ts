@@ -11,6 +11,8 @@ export const PLAN_DAYS = 14;
 /** What the screens share. Kept in memory, so going back to one shows it at once while it's brought up to date. */
 interface Data {
   items: Item[];
+  /** What was sold, donated or recycled. */
+  gone: Item[];
   outfits: Outfit[];
   favorites: Outfit[];
   weather: Weather | null;
@@ -27,6 +29,7 @@ type Key = keyof Data;
 
 const LOAD: { [K in Key]: () => Promise<Data[K]> } = {
   items: api.items,
+  gone: api.gone,
   outfits: api.outfits,
   favorites: api.favoriteOutfits,
   weather: api.weather,

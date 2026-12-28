@@ -1,6 +1,6 @@
 "use client";
 
-import { Archive, CloudSun, Compass, Gift, HandHeart, Heart, Images, MonitorDown, Ruler, Smartphone, Sparkles, Trash2, UsersRound, WandSparkles } from "lucide-react";
+import { Archive, CloudSun, Compass, Gift, HandHeart, Heart, Images, MonitorDown, Ruler, Smartphone, Sparkles, Tag, Trash2, UsersRound, WandSparkles } from "lucide-react";
 import { useState } from "react";
 import { Signature } from "@/components/brand";
 import { DONATE, NAME } from "@/lib/brand";
@@ -38,6 +38,8 @@ export function SettingsHub() {
   const measured = fit && (fit.chest || fit.waist || fit.hips || fit.inseam || fit.shoe);
   const leftOut = items?.filter((item) => item.leftOut).length ?? 0;
 
+  const leaving = items?.filter((item) => item.leaving).length ?? 0;
+
   return (
     <div className="mx-auto max-w-3xl">
       <header className="flex items-center gap-4">
@@ -53,6 +55,7 @@ export function SettingsHub() {
       <div className={`mt-7 ${GROUP}`}>
         <Row href="/settings/style" icon={Heart} title="My style" detail={person.style?.line || (person.taste.styles.length ? listed(person.taste.styles) : "Pick some outfits you like")} />
         <Row href="/settings/fit" icon={Ruler} title="My measurements" detail={!fit || !items ? "\u00a0" : leftOut > 0 ? `${count(leftOut, "item doesn't fit", "items don't fit")} right now` : measured ? "Nothing is left out" : "Hide clothes that don't fit right now"} />
+        <Row href="/settings/clearout" icon={Tag} title="Clear out" detail={!items ? "\u00a0" : leaving > 0 ? `${count(leaving, "item", "items")} to sell, donate or recycle` : "Check for stains and damage, and sell or donate clothes"} />
         <Row href="/settings/photos" icon={Images} title="My photos" detail={!photos ? "\u00a0" : photos.length ? `${count(photos.length, "photo", "photos")} for trying on outfits` : "Add a photo to see outfits on you"} />
       </div>
 

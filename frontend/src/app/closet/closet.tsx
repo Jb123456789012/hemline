@@ -10,6 +10,7 @@ import { CARRY, Settled } from "@/components/screen";
 import { useToast } from "@/components/toast";
 import { Button, buttonClass, inputClass, Loading, PageTitle, Pill, Segmented, Select } from "@/components/ui";
 import { api } from "@/lib/api";
+import { LEAVING } from "@/lib/condition";
 import { lastWorn, titleCase } from "@/lib/format";
 import { canFlatten, CATEGORY_LABELS } from "@/lib/looks";
 import { firstPictures, keepOnRail, ON_SCREEN, onRail, useAllReady } from "@/lib/pictures";
@@ -152,7 +153,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   const atWork = flatten.running && flatten.status && !flatten.status.message ? flatten.status.currentId : null;
 
   const note = (item: Item) =>
-    item.inWash ? "In the wash" : item.leftOut ? (item.fit === "no" ? "Doesn't fit right now" : "Might not fit well") : item.brand || (item.lastWornAt ? lastWorn(item.lastWornAt) : titleCase(item.primaryColor));
+    item.leaving ? LEAVING[item.leaving].list : item.inWash ? "In the wash" : item.leftOut ? (item.fit === "no" ? "Doesn't fit right now" : "Might not fit well") : item.brand || (item.lastWornAt ? lastWorn(item.lastWornAt) : titleCase(item.primaryColor));
 
   async function flattenAll() {
     setStarting(true);

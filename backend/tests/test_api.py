@@ -331,10 +331,10 @@ def test_older_database_gains_new_columns() -> None:
     from app.db import engine, init_db
 
     with engine.begin() as connection:
-        for name in ("brand", "printText", "printRead", "material", "isGift", "worth", "estimateLow"):
+        for name in ("brand", "printText", "printRead", "material", "isGift", "worth", "estimateLow", "flaws", "leaving", "goneOn"):
             connection.execute(text(f'ALTER TABLE "ClothingItem" DROP COLUMN "{name}"'))
     init_db()
-    assert {"brand", "printText", "printRead"} <= {c["name"] for c in inspect(engine).get_columns("ClothingItem")}
+    assert {"brand", "printText", "printRead", "flaws", "goneOn"} <= {c["name"] for c in inspect(engine).get_columns("ClothingItem")}
 
 
 def _size(client: TestClient, url: str) -> tuple[int, int]:

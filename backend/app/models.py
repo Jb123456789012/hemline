@@ -112,6 +112,17 @@ class ClothingItem(Base):
     estimate_low: Mapped[float] = mapped_column("estimateLow", Float, default=0, server_default="0")
     estimate_high: Mapped[float] = mapped_column("estimateHigh", Float, default=0, server_default="0")
     estimate_currency: Mapped[str] = mapped_column("estimateCurrency", String(3), default="", server_default="")
+    # Stains, holes and the like, as in condition.Flaw.
+    flaws: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list, server_default="[]")
+    # How it looks as a whole: "excellent", "good", "fair", or "" when nobody has looked. `checked_on` is the day the AI helper did.
+    condition: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    checked_on: Mapped[str] = mapped_column("checkedOn", String(10), default="", server_default="")
+    # What they are going to do with it: "sell", "donate", "recycle", or "" to keep it.
+    leaving: Mapped[str] = mapped_column(String(10), default="", server_default="")
+    asking: Mapped[float] = mapped_column(Float, default=0, server_default="0")
+    # The day it left the closet, and what it sold for. It's kept for the diary, and in case it comes back.
+    gone_on: Mapped[str] = mapped_column("goneOn", String(10), default="", server_default="")
+    sold_for: Mapped[float] = mapped_column("soldFor", Float, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column("createdAt", UtcDateTime, default=utcnow)
 
     @property

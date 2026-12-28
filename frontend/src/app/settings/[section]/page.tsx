@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import { NAME } from "@/lib/brand";
 import { Screen } from "@/components/screen";
 import { BackupPage } from "../backup-page";
+import { ClearOutPage } from "../clear-out-page";
 import { FitPage } from "../fit-page";
 import { PeoplePage } from "../people-page";
 import { PhonePage } from "../phone-page";
@@ -19,6 +20,7 @@ import { WeatherPage } from "../weather-page";
 const SECTIONS: Record<string, { title: string; Page: ComponentType }> = {
   style: { title: "My style", Page: StylePage },
   fit: { title: "My measurements", Page: FitPage },
+  clearout: { title: "Clear out", Page: ClearOutPage },
   photos: { title: "My photos", Page: PhotosPage },
   ai: { title: "AI helper", Page: AiPage },
   weather: { title: "Weather", Page: WeatherPage },

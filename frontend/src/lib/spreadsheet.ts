@@ -1,4 +1,5 @@
 import { fullName } from "@/components/garment";
+import { CONDITIONS, flawText, LEAVING, openFlaws } from "./condition";
 import { dayKey, listed, sentenceCase } from "./format";
 import { CATEGORY_LABELS, currencyCode } from "./looks";
 import { CATEGORIES, SEASONS, WARMTH, type Item } from "./types";
@@ -47,6 +48,9 @@ function columns(): Column[] {
     { title: "Wear it for", width: 14, of: (item) => sentenceCase(item.formality) },
     { title: "Words on it", width: 24, of: (item) => item.printText },
     { title: "Picture on it", width: 28, of: (item) => item.printAbout },
+    { title: "Condition", width: 12, of: (item) => (item.condition ? CONDITIONS[item.condition] : "") },
+    { title: "Stains and damage", width: 36, of: (item) => openFlaws(item).map(flawText).join("; ") },
+    { title: "Clear-out", width: 12, of: (item) => (item.leaving ? LEAVING[item.leaving].list : "") },
     { title: "Notes", width: 60, of: (item) => item.notes },
   ];
 }

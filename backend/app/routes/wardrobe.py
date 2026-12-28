@@ -7,23 +7,23 @@ from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from PIL import Image, UnidentifiedImageError
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from .. import config, drafts, imaging, settings_store, shown
+from .. import condition, config, drafts, imaging, settings_store, shown
 from ..ai.router import AiUnavailableError
-from ..ai.tasks import agreed_label, agreed_print, has_screen, label_task, print_task, tag_task, text_task, value_task
+from ..ai.tasks import agreed_label, agreed_print, condition_task, has_screen, label_task, print_task, tag_task, text_task, value_task
 from ..models import BASIC_PREFIX, FLAT_PREFIX, ClothingItem, UserAvatar, Wear
 from ..schemas import (
-    ApiModel, AvatarOut, AvatarUpdate, ClothingTags, DraftOut, EstimateRequest, FitSays, FlattenRequest, ItemOut, PictureRequest, RotateRequest,
+    ApiModel, AvatarOut, AvatarUpdate, ClothingTags, DraftOut, EstimateRequest, FitSays, FlattenRequest, Flaw, ItemOut, Leaving, PictureRequest, RotateRequest,
 )
 from ..serializers import avatar_out, item_out
 from ..comfyui_client import ComfyError
 from ..flatten import can_flatten
-from ..wardrobe import mark_worn, unmark_worn
+from ..wardrobe import mark_worn, today, unmark_worn
 from .common import Ai, Db, Flatten, PersonId, past_or_today, read_upload
 
 router = APIRouter(prefix="/api", tags=["wardrobe"])
@@ -148,14 +148,14 @@ def discard_draft(draft_id: str, person_id: PersonId) -> None:
 
 def _item(session: Session, item_id: int, person_id: int) -> ClothingItem:
     item = session.get(ClothingItem, item_id)
-    if item is None or item.person_id != person_id:
+    if item is None or item.person_id != person_id or item.gone_on:
         raise HTTPException(404, "That item is no longer in your closet.")
     return item
 
 
 @router.get("/items")
 def list_items(session: Db, person_id: PersonId) -> list[ItemOut]:
-    mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id)
+    mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.gone_on == "")
     rows = mine.order_by(ClothingItem.created_at.desc(), ClothingItem.id.desc()).all()
     return [item_out(row) for row in rows]
 
@@ -168,7 +168,7 @@ def _what_it_is(item: ClothingItem) -> tuple[Any, ...]:
 @router.post("/items/estimate")
 async def estimate_items(body: EstimateRequest, session: Db, ai: Ai, person_id: PersonId) -> list[ItemOut]:
     """Ask the AI helper what these would sell for. It answers for as many as it can."""
-    mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.id.in_(body.item_ids))
+    mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.gone_on == "", ClothingItem.id.in_(body.item_ids))
     items = mine.all()
     if not items:
         raise HTTPException(404, "Those items are no longer in your closet.")
@@ -327,6 +327,7 @@ async def replace_photo(
     previous, old_photo = (item.cutout_path, item.flat_path), config.STORAGE_DIR / item.image_path
     item.image_path, item.cutout_path = f"items/{name}", cutout_path
     item.flat_path, item.show_flat, item.rotation, item.flatten_state = "", False, 0, "waiting"
+    item.flaws, item.condition, item.checked_on = condition.for_new_photo(item.flaws), "", ""
     session.commit()
     later.add_task(flatten.add_waiting)
     old_photo.unlink(missing_ok=True)
@@ -468,6 +469,122 @@ async def read_print(item_id: int, session: Db, ai: Ai, person_id: PersonId) -> 
         raise HTTPException(409, "This item's picture is missing.") from exc
     session.refresh(item)
     _fill_in_print(item, words, found["printAbout"])
+    session.commit()
+    return item_out(item)
+
+
+# --- Condition, and clothes that are leaving -----------------------------------------
+
+
+@router.post("/items/{item_id}/condition")
+async def check_condition(item_id: int, session: Db, ai: Ai, person_id: PersonId, file: UploadFile | None = None) -> ItemOut:
+    """Have the AI helper look for stains, holes and wear, in the item's own photo or in a close-up of one spot."""
+    item = _item(session, item_id, person_id)
+    if item.is_basic and file is None:
+        raise HTTPException(409, "This item only has a drawing. Add a photo of it first.")
+    settings, picture = settings_store.load(), item.cutout_path
+    cutout = config.STORAGE_DIR / picture
+    spot = await asyncio.to_thread(imaging.photo_data_url, await _decode(file), 1600) if file else None
+    try:
+        found = (await ai.run(settings, condition_task(item, cutout, spot))).data
+        if found.flaws and not spot:  # nobody pointed at anything, so a second look has to see it too
+            found = condition.agreed(found, (await ai.run(settings, condition_task(item, cutout, second_look=True))).data)
+    except AiUnavailableError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    except FileNotFoundError as exc:
+        raise HTTPException(409, "This item's picture is missing.") from exc
+    session.refresh(item)
+    if item.cutout_path != picture and not spot:
+        raise HTTPException(409, "The photo changed during the check. Try again.")
+    if spot:
+        item.flaws = condition.with_spot(item.flaws, found.flaws)
+        item.condition = condition.overall(item.condition or found.grade, item.flaws)
+    else:
+        item.flaws = condition.with_check(item.flaws, found.flaws)
+        item.condition = condition.overall(found.grade, item.flaws)
+        item.checked_on = today().isoformat()
+    session.commit()
+    return item_out(item)
+
+
+class FlawsRequest(ApiModel):
+    flaws: list[Flaw] = Field(max_length=condition.MOST)
+
+
+@router.put("/items/{item_id}/flaws")
+def write_flaws(item_id: int, body: FlawsRequest, session: Db, person_id: PersonId) -> ItemOut:
+    """What they say is wrong with it, repaired, or never was wrong."""
+    item = _item(session, item_id, person_id)
+    item.flaws = [flaw.model_dump() for flaw in body.flaws]
+    item.condition = condition.overall(item.condition, item.flaws)
+    session.commit()
+    return item_out(item)
+
+
+@router.get("/items/{item_id}/listing.jpg")
+async def listing_photo(item_id: int, session: Db, person_id: PersonId) -> Response:
+    """The item as photographed, on white. Never the smoothed picture: a buyer has to see the real thing."""
+    item = _item(session, item_id, person_id)
+    try:
+        data = await asyncio.to_thread(imaging.square_jpeg, config.STORAGE_DIR / item.cutout_path)
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "This item's picture is missing.") from exc
+    return Response(data, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+class LeavingRequest(ApiModel):
+    leaving: Leaving
+    asking: float | None = Field(default=None, ge=0, le=1_000_000)
+
+
+@router.post("/items/{item_id}/leaving")
+def plan_to_leave(item_id: int, body: LeavingRequest, session: Db, person_id: PersonId) -> ItemOut:
+    """It stays in the closet until it's really gone, but nothing is suggested with it."""
+    item = _item(session, item_id, person_id)
+    item.leaving = body.leaving
+    if body.asking is not None:
+        item.asking = body.asking
+    session.commit()
+    return item_out(item)
+
+
+class GoneRequest(ApiModel):
+    item_ids: list[int] = Field(min_length=1, max_length=1000)
+    sold_for: float = Field(default=0, ge=0, le=1_000_000)
+
+
+def _gone(session: Session, person_id: int) -> list[ItemOut]:
+    mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.gone_on != "")
+    return [item_out(row) for row in mine.order_by(ClothingItem.gone_on.desc(), ClothingItem.id.desc())]
+
+
+@router.get("/gone")
+def list_gone(session: Db, person_id: PersonId) -> list[ItemOut]:
+    """Everything that was sold, donated or recycled."""
+    return _gone(session, person_id)
+
+
+@router.post("/gone")
+def mark_gone(body: GoneRequest, session: Db, person_id: PersonId) -> list[ItemOut]:
+    """These have left the house. What each was going to is what happened to it."""
+    items = [_item(session, item_id, person_id) for item_id in dict.fromkeys(body.item_ids)]
+    if any(not item.leaving for item in items):
+        raise HTTPException(409, "Choose first whether you're selling, donating or recycling it.")
+    if body.sold_for and (len(items) > 1 or items[0].leaving != "sell"):
+        raise HTTPException(422, "A price goes with one item that was sold.")
+    for item in items:
+        item.gone_on, item.sold_for, item.in_wash = today().isoformat(), body.sold_for, False
+    session.commit()
+    return _gone(session, person_id)
+
+
+@router.delete("/gone/{item_id}")
+def bring_back(item_id: int, session: Db, person_id: PersonId) -> ItemOut:
+    """Put something back in the closet, on the list it was on before."""
+    item = session.get(ClothingItem, item_id)
+    if item is None or item.person_id != person_id or not item.gone_on:
+        raise HTTPException(404, "That item isn't on this list anymore.")
+    item.gone_on, item.sold_for = "", 0
     session.commit()
     return item_out(item)
 

@@ -39,6 +39,21 @@ export interface ClothingTags {
 /** What they say about how something fits, or "" to go by its size. */
 export type FitSays = "" | "yes" | "no";
 
+export type FlawKind = "stain" | "yellowing" | "hole" | "tear" | "seam" | "fastener" | "pilling" | "fading" | "stretched" | "scuff" | "sole" | "other";
+export type Condition = "" | "excellent" | "good" | "fair";
+/** What they are going to do with an item, or "" to keep it. */
+export type Leaving = "" | "sell" | "donate" | "recycle";
+
+/** One thing that is wrong with an item. */
+export interface Flaw {
+  kind: FlawKind;
+  where: string;
+  size: "small" | "large";
+  by: "ai" | "you";
+  /** "wrong" means it was never there, so the next check doesn't bring it up again. */
+  state: "open" | "fixed" | "wrong";
+}
+
 export interface Item extends ClothingTags {
   id: number;
   imageUrl: string;
@@ -69,6 +84,16 @@ export interface Item extends ClothingTags {
   estimateLow: number;
   estimateHigh: number;
   estimateCurrency: string;
+  flaws: Flaw[];
+  condition: Condition;
+  /** The day the AI helper looked at its condition, or "". */
+  checkedOn: string;
+  leaving: Leaving;
+  /** The price in its listing, or 0. */
+  asking: number;
+  /** The day it was sold, donated or recycled, or "". */
+  goneOn: string;
+  soldFor: number;
   wearCount: number;
   lastWornAt: string | null;
   createdAt: string;

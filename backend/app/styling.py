@@ -60,8 +60,8 @@ def taste_of(session: Session, person_id: int) -> Taste:
 
 
 def available(session: Session, person_id: int) -> list[ClothingItem]:
-    """Everything in someone's closet that isn't in the wash or left out because of how it fits."""
-    mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id)
+    """Everything in someone's closet that isn't in the wash, on its way out, or left out because of how it fits."""
+    mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.leaving == "", ClothingItem.gone_on == "")
     body = body_of(session.get(Person, person_id))
     clean = mine.filter(ClothingItem.in_wash.is_(False)).order_by(ClothingItem.id).all()
     return [item for item in clean if not left_out(item, body)]
@@ -77,6 +77,8 @@ def missing(items: Sequence[ClothingItem], everything: Sequence[ClothingItem]) -
     if can_build_outfit(items):
         return None
     if can_build_outfit([item for item in everything if not item.in_wash]):
+        if any(item.leaving for item in everything):
+            return "Too many of your clothes are left out, because they're in your clear-out or because of how they fit. You can change that under You."
         return "Too many of your clothes are left out because of how they fit. You can change that under You > My measurements."
     if any(item.in_wash for item in everything):
         return "Too many of your clothes are in the wash. Mark some as clean to get outfits."

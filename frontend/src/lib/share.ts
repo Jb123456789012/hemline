@@ -116,17 +116,20 @@ export async function lookPicture(outfit: Outfit, color: string): Promise<File> 
 }
 
 /** Opens the phone's own share menu where there is one, and saves the file everywhere else. */
-export async function shareFile(file: File, title: string): Promise<"shared" | "saved" | "cancelled"> {
-  if (navigator.canShare?.({ files: [file] })) {
+export const shareFile = (file: File, title: string) => shareFiles([file], title);
+
+export async function shareFiles(files: File[], title: string): Promise<"shared" | "saved" | "cancelled"> {
+  if (navigator.canShare?.({ files })) {
     try {
-      await navigator.share({ files: [file], title });
+      await navigator.share({ files, title });
       return "shared";
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return "cancelled";
       // Some browsers refuse after a wait. Saving still works.
     }
   }
-  return saveFile(file);
+  files.forEach(saveFile);
+  return "saved";
 }
 
 /** Puts a file in the downloads. */

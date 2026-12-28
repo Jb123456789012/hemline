@@ -54,11 +54,20 @@ function ruleOfThumb(item: Item): Value | null {
   return { low: nice(price * left * 0.65), high: nice(price * left * 1.3), by: "app" };
 }
 
-/** What an item is worth today: their own number first, then the AI helper's estimate, then a rule of thumb. */
-export function valueOf(item: Item): Value | null {
+/** What it would be worth without its stains and damage. Estimates are for things in good used condition. */
+export function undamaged(item: Item): Value | null {
   if (item.worth > 0) return { low: item.worth, high: item.worth, by: "you" };
   if (hasAiEstimate(item)) return { low: item.estimateLow, high: item.estimateHigh, by: "ai" };
   return ruleOfThumb(item);
+}
+
+/** What an item is worth today: their own number first, then the AI helper's estimate, then a rule of thumb. Damage takes off a part of a guess. */
+export function valueOf(item: Item): Value | null {
+  const value = undamaged(item);
+  const flaws = item.flaws.filter((flaw) => flaw.state === "open");
+  if (!value || value.by === "you" || flaws.length === 0) return value;
+  const left = flaws.some((flaw) => flaw.size === "large") ? 0.35 : 0.7;
+  return { ...value, low: nice(value.low * left), high: nice(value.high * left) };
 }
 
 export const hasAiEstimate = (item: Item) => item.estimateHigh > 0 && item.estimateCurrency === (currencyCode() || "USD");

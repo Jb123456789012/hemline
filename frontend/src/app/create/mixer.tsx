@@ -135,7 +135,7 @@ function Board({ items, look, start, day }: BoardProps) {
 
   const shelf = useMemo(() => {
     const kept = new Set([...(look?.itemIds ?? []), start?.id]);
-    const free = items.filter((item) => (!item.inWash && !item.leftOut) || kept.has(item.id));
+    const free = items.filter((item) => (!item.inWash && !item.leftOut && !item.leaving) || kept.has(item.id));
     return Object.fromEntries(ROWS.map(({ place }) => [place, railOrder(free.filter((item) => placeOf(item) === place))])) as Record<Place, Item[]>;
   }, [items, look, start]);
   const washing = items.filter((item) => item.inWash).length;

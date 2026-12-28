@@ -1,0 +1,220 @@
+"use client";
+
+import { ScanSearch } from "lucide-react";
+import Link from "next/link";
+import { useState, type ReactNode } from "react";
+import { cloth, Garment, itemName } from "@/components/garment";
+import { useItems } from "@/components/item-provider";
+import { ListingSheet } from "@/components/listing-sheet";
+import { useToast } from "@/components/toast";
+import { Button, inputClass, Loading, Sheet } from "@/components/ui";
+import { api } from "@/lib/api";
+import { checking } from "@/lib/checking";
+import { adviceFor, flawText, LEAVING, openFlaws, warningFor } from "@/lib/condition";
+import { onDay } from "@/lib/format";
+import { money } from "@/lib/looks";
+import { startPrice } from "@/lib/listing";
+import { dropItem, put, putItem, refresh, useStore } from "@/lib/store";
+import type { Item, Leaving } from "@/lib/types";
+import { Section } from "./section";
+
+const count = (n: number) => `${n} ${n === 1 ? "item" : "items"}`;
+const PILES = ["sell", "donate", "recycle"] as const;
+
+/** Clothes on their way out: what's worth fixing, what to let go of, and what has left. */
+export function ClearOutPage() {
+  const { data: items, error } = useStore("items");
+  return (
+    <Section title="Clear out" intro="Find stains and damage, and decide what to fix, sell, donate or recycle. Clothes stay in your closet until you say they're gone.">
+      {items ? <Lists items={items} /> : <Loading error={error} />}
+    </Section>
+  );
+}
+
+function Lists({ items }: { items: Item[] }) {
+  const { fail } = useToast();
+  const advised = items.filter((item) => !item.leaving).flatMap((item) => { const advice = adviceFor(item); return advice ? [{ item, advice }] : []; });
+  const fix = advised.filter(({ advice }) => advice.action === "fix");
+  const letGo = advised.filter(({ advice }) => PILES.some((way) => way === advice.action));
+  const empty = fix.length + letGo.length === 0 && items.every((item) => !item.leaving);
+
+  async function leave(item: Item, leaving: Leaving) {
+    try {
+      putItem(await api.planToLeave(item.id, leaving));
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  return (
+    <div className="space-y-10">
+      <CheckAll items={items} />
+      {empty && <p className="text-muted">Nothing on your lists yet. Open any item and choose Sell it, Donate it or Recycle it.</p>}
+      {fix.length > 0 && (
+        <Group title="Worth fixing" note="Tap an item to see how.">
+          {fix.map(({ item, advice }) => <Line key={item.id} item={item} place="fix" text={`${openFlaws(item).map(flawText).join(". ")}. ${advice.title}.`} />)}
+        </Group>
+      )}
+      {letGo.length > 0 && (
+        <Group title="You could let these go" note="These don't fit, haven't been worn in months or are too damaged to fix.">
+          {letGo.map(({ item, advice }) => (
+            <Line key={item.id} item={item} place="advice" text={advice.why}>
+              <Button className="px-4" onClick={() => void leave(item, advice.action as Leaving)}>{LEAVING[advice.action as keyof typeof LEAVING].button}</Button>
+            </Line>
+          ))}
+        </Group>
+      )}
+      {PILES.map((way) => <Pile key={way} way={way} items={items.filter((item) => item.leaving === way)} onKeep={(item) => void leave(item, "")} />)}
+      <Gone />
+    </div>
+  );
+}
+
+/** Looks at everything that hasn't been checked, when there's an AI helper to do it. */
+function CheckAll({ items }: { items: Item[] }) {
+  const { notify, fail } = useToast();
+  const { data: status } = useStore("status");
+  const progress = checking.use();
+  const unchecked = items.filter((item) => !item.checkedOn && !item.isBasic).map((item) => item.id);
+  if (status && !status.aiReady) {
+    return <p className="rounded-3xl bg-panel p-5 text-muted">With an AI helper, Hemline can look for stains and damage in your photos. <Link href="/settings/ai" transitionTypes={["forward"]} className="font-semibold text-accent underline underline-offset-4">Connect one for free</Link>, or open an item and use Add a flaw.</p>;
+  }
+  if (!status || (!progress.running && unchecked.length === 0)) return null;
+
+  async function start() {
+    const result = await checking.run(unchecked);
+    if (result?.error) fail(result.error);
+    else if (result) notify(result.found > 0 ? `Found something on ${count(result.found)}` : "No stains or damage found");
+  }
+
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-3xl bg-panel p-5">
+      <div className="min-w-56 flex-1" role="status">
+        <p className="font-semibold">{progress.running ? `Checking ${progress.done + 1} of ${progress.total}` : `${count(unchecked.length)} not checked yet`}</p>
+        <p className="mt-0.5 text-sm text-muted">{progress.running ? "You can use other screens meanwhile." : "The AI helper looks for stains and damage in your photos, with one or two requests per item. It only sees what's in the photo."}</p>
+      </div>
+      {progress.running ? <Button onClick={checking.stop}>Stop</Button> : <Button variant="primary" icon={<ScanSearch className="size-4" aria-hidden />} onClick={() => void start()}>Check them</Button>}
+    </div>
+  );
+}
+
+function Group({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="text-2xl font-medium">{title}</h2>
+      {note && <p className="mt-1 text-muted">{note}</p>}
+      <ul className="mt-4 space-y-5">{children}</ul>
+    </section>
+  );
+}
+
+function Line({ item, place, text, children }: { item: Item; place: string; text: string; children?: ReactNode }) {
+  const { open, openFrom } = useItems();
+  const from = `clearout-${place}-${item.id}`;
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <button type="button" onClick={() => open(item, from)} className="flex min-w-56 flex-1 items-center gap-3.5 rounded-2xl text-left transition active:scale-[0.99]">
+        <span className="stage block size-18 shrink-0 rounded-2xl p-2" style={cloth(item.primaryColor)}>{openFrom !== from && <Garment item={item} />}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-semibold">{itemName(item)}</span>
+          <span className="block text-sm leading-snug text-muted">{text}</span>
+        </span>
+      </button>
+      {children && <span className="flex gap-2 max-sm:pl-[5.375rem]">{children}</span>}
+    </li>
+  );
+}
+
+function Pile({ way, items, onKeep }: { way: (typeof PILES)[number]; items: Item[]; onKeep: (item: Item) => void }) {
+  const { fail, notify } = useToast();
+  const [listing, setListing] = useState<Item | null>(null);
+  const [selling, setSelling] = useState<Item | null>(null);
+  const [busy, setBusy] = useState(false);
+  if (items.length === 0) return null;
+
+  async function gone(leaving: Item[], soldFor = 0) {
+    setBusy(true);
+    try {
+      put("gone", await api.markGone(leaving.map((item) => item.id), soldFor));
+      for (const item of leaving) dropItem(item.id);
+      void refresh("status");
+      notify(soldFor ? `Sold for ${money(soldFor)}` : `${count(leaving.length)} ${LEAVING[way].done.toLowerCase()}`);
+      setSelling(null);
+    } catch (error) {
+      fail(error);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const about = (item: Item) => {
+    if (way === "sell") return `Asking ${money(startPrice(item))}${openFlaws(item).length ? `. ${openFlaws(item).map(flawText).join(". ")}` : ""}`;
+    return warningFor(item) || (openFlaws(item).length ? openFlaws(item).map(flawText).join(". ") : item.size ? `Size ${item.size}` : "Ready to go");
+  };
+
+  return (
+    <Group title={LEAVING[way].list} note={way === "donate" ? "Wash them first. Each place has its own rules, so check what yours takes." : way === "recycle" ? "Many towns and some clothing stores have bins for old textiles. They have to be clean and dry." : undefined}>
+      {items.map((item) => (
+        <Line key={item.id} item={item} place={way} text={about(item)}>
+          {way === "sell" && <Button className="px-4" onClick={() => setListing(item)}>Listing</Button>}
+          {way === "sell" && <Button className="px-4" onClick={() => setSelling(item)}>Sold</Button>}
+          {way !== "sell" && <Button className="px-4" disabled={busy} onClick={() => void gone([item])}>{LEAVING[way].done}</Button>}
+          <Button variant="quiet" className="px-3" onClick={() => onKeep(item)}>Keep</Button>
+        </Line>
+      ))}
+      {way !== "sell" && items.length > 1 && <li><Button variant="primary" busy={busy} onClick={() => void gone(items)}>{`All ${items.length} are ${LEAVING[way].done.toLowerCase()}`}</Button></li>}
+      {listing && <ListingSheet item={listing} onClose={() => setListing(null)} />}
+      {selling && <SoldSheet item={selling} busy={busy} onClose={() => setSelling(null)} onSold={(amount) => void gone([selling], amount)} />}
+    </Group>
+  );
+}
+
+function SoldSheet({ item, busy, onClose, onSold }: { item: Item; busy: boolean; onClose: () => void; onSold: (amount: number) => void }) {
+  const [price, setPrice] = useState(String(startPrice(item) || ""));
+  return (
+    <Sheet title="What did it sell for?" onClose={onClose}>
+      <form onSubmit={(event) => { event.preventDefault(); onSold(Number(price.replace(",", ".")) || 0); }}>
+        <p className="mb-4 text-muted">{itemName(item)} leaves your closet. You can bring it back later.</p>
+        <input className={inputClass} aria-label="What it sold for" inputMode="decimal" maxLength={9} placeholder="Optional" value={price} onChange={(event) => setPrice(event.target.value.replace(/[^\d.,]/g, ""))} />
+        <Button type="submit" variant="primary" className="mt-4 w-full" busy={busy}>Mark as sold</Button>
+      </form>
+    </Sheet>
+  );
+}
+
+function Gone() {
+  const { fail, notify } = useToast();
+  const { data: gone } = useStore("gone");
+  if (!gone?.length) return null;
+  const earned = gone.reduce((sum, item) => sum + item.soldFor, 0);
+
+  async function back(item: Item) {
+    try {
+      putItem(await api.bringBack(item.id));
+      put("gone", (list) => list.filter((other) => other.id !== item.id));
+      for (const key of ["items", "favorites", "outfits", "plan", "trips", "status"] as const) void refresh(key);
+      notify("Back in your closet");
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  return (
+    <section>
+      <h2 className="text-2xl font-medium">No longer yours</h2>
+      <p className="mt-1 text-muted">{count(gone.length)}{earned > 0 && `. You made ${money(earned)}`}.</p>
+      <ul className="mt-4 space-y-4">
+        {gone.map((item) => (
+          <li key={item.id} className="flex items-center gap-3.5">
+            <span className="stage block size-14 shrink-0 rounded-2xl p-1.5" style={cloth(item.primaryColor)}><Garment item={item} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-semibold">{itemName(item)}</span>
+              <span className="block text-sm text-muted">{item.leaving ? LEAVING[item.leaving].done : "Gone"} {onDay(item.goneOn)}{item.soldFor > 0 && ` for ${money(item.soldFor)}`}</span>
+            </span>
+            <Button variant="quiet" className="px-3" onClick={() => void back(item)}>Bring back</Button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

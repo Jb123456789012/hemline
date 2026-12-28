@@ -63,6 +63,8 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 - **What it's worth** is your own number if you enter one under **Worth today**. Otherwise it's a rough range for what the item would sell for used, worked out on your computer from its type, brand, material and price. With an AI helper connected, a button under **Insights** asks it for better estimates. None of these are official appraisals, so ask an appraiser about anything valuable or for insurance.
 - **Get a spreadsheet** under **Insights**, or **Closet spreadsheet** under **You**, gives you an Excel file with one row for each item: brand, size, color, material, what you paid, what it's worth, gifts, how often you wore it and your notes. It opens in Excel, Numbers and Google Sheets. It has only your own closet in it, without photos.
 - **Care tips** on an item tell you how to wash, dry and store it, based on its material and type. If the care label says something else, follow the label.
+- **Condition** on an item is where stains and damage go. **Check the photo** has the AI helper look for them, **Photo of a spot** has it look at a close-up, and **Add a flaw** lets you write one down yourself. For each flaw, Hemline tells you how to fix it, and whether the item is worth fixing or better sold, donated or recycled. The AI can miss small or faint spots, and it only sees what's in the photo. If it's wrong, press **Not a flaw** and it won't bring that up again until you change the photo.
+- **Sell it**, **Donate it** and **Recycle it** on an item put it on a list under **You > Clear out**. It stays in your closet but is left out of new outfits.
 - **Get outfits with this** on any item picks outfits that include it.
 
 **You** has your style, your photos and the settings.
@@ -73,6 +75,9 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
   - Clothes without a size, with a collar or children's size, and accessories are never left out automatically.
   - Saved outfits with clothes that don't fit move to the end, under **Outfits that don't fit right now**. Outfits you've already planned stay in your plan.
   - The measurements stay on your computer and are never sent to the AI helper. A backup includes them.
+- **Clear out** checks all your clothes for stains and damage, and shows what's worth fixing and what you could let go: clothes that don't fit, that you haven't worn in months or that are too damaged.
+  - **Listing** writes the title and description for something you want to sell, with its flaws, and suggests a price. It also gives you a photo on a white background. Copy the text and photo to eBay, Facebook Marketplace, Poshmark or Vinted. Hemline doesn't post anything for you, and the price is a rough guess, so look at what similar items sold for.
+  - Press **Sold**, **Donated** or **Recycled** when an item is gone. It leaves your closet and your saved outfits, but stays in the calendar of what you wore. **Bring back** undoes it. The page also adds up what you made.
 - **Version** at the bottom shows which version you have and what changed in each one. If there's a newer version on the computer, it asks you to restart the app.
 
 You can use other screens while Hemline adds clothes or works on a try-on.
@@ -103,7 +108,7 @@ When no provider answers, the built-in stylist steps in. It runs on your compute
 
 ### Privacy
 
-Cloud providers receive the cut-out picture of each garment, with close-ups of it, and a text list of your clothes, along with what your outfit picks say about your style, the weather and any plans you type. If you ask for estimates, they receive the type, brand, material, size, printed words, price and number of wears of each piece, without pictures, notes or who gave it to you. If background removal fails, they receive the full photo, and the app tells you when that happens. Free tiers may use requests to improve their products. Your own photos and try-on images are only sent to the ComfyUI address in Settings, and to Cloudflare if you turn that on (see below). For full privacy, turn off both cloud providers.
+Cloud providers receive the cut-out picture of each garment, with close-ups of it, and a text list of your clothes, along with what your outfit picks say about your style, the weather and any plans you type. If you ask for estimates, they receive the type, brand, material, size, printed words, price and number of wears of each piece, without pictures, notes or who gave it to you. If you check an item for stains and damage, they receive its picture and close-ups with its type, color, material and print. A **Photo of a spot** is sent as you took it, including what's behind the item, and isn't kept. If background removal fails, they receive the full photo, and the app tells you when that happens. Free tiers may use requests to improve their products. Your own photos and try-on images are only sent to the ComfyUI address in Settings, and to Cloudflare if you turn that on (see below). For full privacy, turn off both cloud providers.
 
 ## ComfyUI: smoothing out photos and realistic try-on (optional)
 

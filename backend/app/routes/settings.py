@@ -94,7 +94,7 @@ async def status(request: Request, session: Db, person_id: PersonId) -> dict[str
         "remover": updates.remover(),
         "aiReady": any(ready.values()),
         "providers": ready,
-        "itemCount": session.query(ClothingItem).filter(ClothingItem.person_id == person_id).count(),
+        "itemCount": session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.gone_on == "").count(),
         "avatarCount": session.query(UserAvatar).filter(UserAvatar.person_id == person_id).count(),
         "locationSet": settings.weatherLat is not None,
         "vtonMode": settings.vtonMode,
