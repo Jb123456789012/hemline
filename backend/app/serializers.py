@@ -66,6 +66,8 @@ def item_out(item: ClothingItem) -> ItemOut:
             "fitSays": item.fit_says,
             "leftOut": is_left_out(fit.verdict, body),
             "isBasic": item.is_basic,
+            "idleSince": item.idle_since,
+            "keptOn": item.kept_on,
             "wearCount": item.wear_count,
             "lastWornAt": item.last_worn_at,
             "createdAt": item.created_at,

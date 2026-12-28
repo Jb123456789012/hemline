@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from .. import access, drafts
 from ..ai.lookbook import ROUNDS, Answer, Page, Pick, Who, has_more, learn, next_round, shown_to
 from ..fit import PARTS, body_of, shoe_length
-from ..models import ClothingItem, Outfit, Person, PlannedLook, Trip, UserAvatar, Wear, utcnow
+from ..models import ClothingItem, Outfit, Person, PlannedLook, Trip, UserAvatar, Wear, WornDay, utcnow
 from ..schemas import ApiModel
 from .common import Db, PersonId, find_person
 
@@ -321,7 +321,7 @@ def remove_person(person_id: int, session: Db, current: PersonId) -> None:
         raise HTTPException(409, "Switch to someone else first.")
     if any(session.query(kind).filter(kind.person_id == person_id).count() for kind in (ClothingItem, UserAvatar)):
         raise HTTPException(409, f"{person.name} still has clothes or photos here. Delete those first.")
-    for kind in (Outfit, PlannedLook, Trip, Wear):
+    for kind in (Outfit, PlannedLook, Trip, Wear, WornDay):
         session.query(kind).filter(kind.person_id == person_id).delete()
     session.delete(person)
     session.commit()

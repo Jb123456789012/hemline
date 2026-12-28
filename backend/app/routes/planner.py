@@ -3,18 +3,19 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import date, timedelta
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import Field, model_validator
 from sqlalchemy.orm import Session
 
 from .. import pajamas, settings_store, styling, weather
-from ..models import ClothingItem, Outfit, PlannedLook, Trip, Wear
+from ..ai.rules import daytime_celsius
+from ..models import ClothingItem, Outfit, PlannedLook, Trip, Wear, WornDay
 from ..schemas import ApiModel, ItemOut, OutfitOut
 from ..serializers import item_out, outfits_out
 from ..wardrobe import today, wear_order
-from .common import Ai, Db, PersonId
+from .common import Ai, Db, PersonId, past_or_today
 from .stylist import clothes_to_choose_from, find_outfit
 
 router = APIRouter(prefix="/api", tags=["planner"])
@@ -68,7 +69,7 @@ def _trips_between(session: Session, person_id: int, first: date, last: date) ->
     return mine.filter(Trip.start_day <= last.isoformat(), Trip.end_day >= first.isoformat()).all()
 
 
-async def _weather_for(request: Request, session: Session, person_id: int, days: list[date]) -> dict[str, tuple[dict[str, Any] | None, str | None]]:
+async def weather_for(request: Request, session: Session, person_id: int, days: list[date]) -> dict[str, tuple[dict[str, Any] | None, str | None]]:
     """Each day's weather, at home or wherever they are, and the place when they're away."""
     home = await _home_days(request)
     found: dict[str, tuple[dict[str, Any] | None, str | None]] = {d.isoformat(): (home.get(d.isoformat()), None) for d in days}
@@ -79,7 +80,7 @@ async def _weather_for(request: Request, session: Session, person_id: int, days:
     return found
 
 
-def _planned(session: Session, person_id: int, first: date, last: date) -> list[PlannedLook]:
+def planned_looks(session: Session, person_id: int, first: date, last: date) -> list[PlannedLook]:
     mine = session.query(PlannedLook).filter(PlannedLook.person_id == person_id)
     return mine.filter(PlannedLook.day.between(first.isoformat(), last.isoformat())).order_by(PlannedLook.id).all()
 
@@ -99,8 +100,8 @@ async def read_plan(
     request: Request, session: Db, person_id: PersonId, start: date, days: Annotated[int, Query(ge=1, le=MAX_DAYS)] = 7
 ) -> list[DayOut]:
     dates = [start + timedelta(days=n) for n in range(days)]
-    conditions = await _weather_for(request, session, person_id, dates)
-    looks = _looks(session, _planned(session, person_id, dates[0], dates[-1]))
+    conditions = await weather_for(request, session, person_id, dates)
+    looks = _looks(session, planned_looks(session, person_id, dates[0], dates[-1]))
     return [
         DayOut(day=key, weather=conditions[key][0], trip=conditions[key][1], looks=looks.get(key, []))
         for key in (d.isoformat() for d in dates)
@@ -140,8 +141,8 @@ async def _fill(
 ) -> str | None:
     """Plans one look for each day, without wearing the same things as the days around them."""
     items = clothes_to_choose_from(session, person_id)
-    conditions = await _weather_for(request, session, person_id, days)
-    around = _planned(session, person_id, min(days) - timedelta(days=3), max(days) + timedelta(days=3))
+    conditions = await weather_for(request, session, person_id, days)
+    around = planned_looks(session, person_id, min(days) - timedelta(days=3), max(days) + timedelta(days=3))
     nearby = session.query(Outfit).filter(Outfit.id.in_([r.outfit_id for r in around])).all()
     used = Counter(i for outfit in nearby for i in outfit.item_ids) + Counter(avoid)
     choice = await styling.choose_days(
@@ -176,7 +177,7 @@ async def _fill(
 @router.post("/plan/fill")
 async def fill_plan(body: FillIn, request: Request, session: Db, ai: Ai, person_id: PersonId) -> FillOut:
     """Chooses a look for each of these days that has none."""
-    taken = {r.day for r in _planned(session, person_id, min(body.days), max(body.days))}
+    taken = {r.day for r in planned_looks(session, person_id, min(body.days), max(body.days))}
     days = sorted({d for d in body.days if d.isoformat() not in taken})
     if not days:
         return FillOut(planned=0)
@@ -202,10 +203,19 @@ async def plan_another(planned_id: int, request: Request, session: Db, ai: Ai, p
 # --- What was worn ------------------------------------------------------------------
 
 
+class FeltIO(ApiModel):
+    """How an outfit was: too cold, comfortable or too warm, and whether they loved it."""
+
+    warmth: Literal["", "cold", "good", "warm"] = ""
+    loved: bool = False
+    skipped: bool = False  # the question was closed without an answer
+
+
 class WornOut(ApiModel):
     day: str
     looks: list[OutfitOut]
     items: list[ItemOut]  # worn on their own, without a look
+    felt: FeltIO | None  # None until they have been asked
 
 
 @router.get("/diary")
@@ -219,9 +229,11 @@ def read_diary(session: Db, person_id: PersonId, start: date, end: date) -> list
     outfits = session.query(Outfit).filter(Outfit.id.in_({r.outfit_id for r in rows if r.outfit_id})).all()
     looks = {o.id: o for o in outfits_out(session, outfits, with_gone=True)}
     items = {i.id: i for i in session.query(ClothingItem).filter(ClothingItem.id.in_({r.item_id for r in rows}))}
+    said = session.query(WornDay).filter(WornDay.person_id == person_id, WornDay.day.between(start.isoformat(), end.isoformat()))
+    felt = {row.day: FeltIO.model_validate(row) for row in said}
     days: dict[str, WornOut] = {}
     for row in rows:
-        entry = days.setdefault(row.day, WornOut(day=row.day, looks=[], items=[]))
+        entry = days.setdefault(row.day, WornOut(day=row.day, looks=[], items=[], felt=felt.get(row.day)))
         look = looks.get(row.outfit_id) if row.outfit_id else None
         if look is None:
             if row.item_id in items:
@@ -229,6 +241,43 @@ def read_diary(session: Db, person_id: PersonId, start: date, end: date) -> list
         elif all(o.id != look.id for o in entry.looks):
             entry.looks.append(look)
     return list(days.values())
+
+
+async def _celsius_on(request: Request, session: Session, person_id: int, day: date) -> float | None:
+    """How warm a day was, at home or wherever they were."""
+    settings = settings_store.load()
+    trips = _trips_between(session, person_id, day, day)
+    lat, lon = (trips[0].lat, trips[0].lon) if trips else (settings.weatherLat, settings.weatherLon)
+    if lat is None or lon is None:
+        return None
+    try:
+        return daytime_celsius(await weather.on_day(request.app.state.http, lat, lon, settings.tempUnit, day))
+    except weather.WeatherError:
+        return None
+
+
+@router.put("/diary/{day}/felt")
+async def say_how_it_was(day: date, body: FeltIO, request: Request, session: Db, person_id: PersonId) -> FeltIO:
+    """Remembers how a day's outfit was, with the weather that day, so the next outfits suit them better."""
+    day = past_or_today(day)
+    if session.query(Wear).filter(Wear.person_id == person_id, Wear.day == day.isoformat()).count() == 0:
+        raise HTTPException(409, "Add what you wore that day first.")
+
+    def answer() -> WornDay | None:
+        return session.query(WornDay).filter(WornDay.person_id == person_id, WornDay.day == day.isoformat()).first()
+
+    row = answer()
+    celsius = row.celsius if row else None
+    if body.warmth and celsius is None:
+        celsius = await _celsius_on(request, session, person_id, day)
+        session.rollback()  # someone may have answered on another device meanwhile
+        row = answer()
+    if row is None:
+        row = WornDay(person_id=person_id, day=day.isoformat())
+        session.add(row)
+    row.warmth, row.loved, row.skipped, row.celsius = body.warmth, body.loved, body.skipped, celsius
+    session.commit()
+    return FeltIO.model_validate(row)
 
 
 # --- Trips -----------------------------------------------------------------------------

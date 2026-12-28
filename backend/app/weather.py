@@ -144,6 +144,28 @@ async def coming_days(client: httpx.AsyncClient, lat: float, lon: float, unit: s
     return days
 
 
+async def on_day(client: httpx.AsyncClient, lat: float, lon: float, unit: str, day: date) -> dict[str, Any] | None:
+    """What a recent day was like. The forecast service still knows the last three months."""
+    body = await _get(
+        client,
+        FORECAST_URL,
+        {
+            "latitude": lat,
+            "longitude": lon,
+            "daily": "weather_code,temperature_2m_max,temperature_2m_min",
+            "temperature_unit": "fahrenheit" if unit == "F" else "celsius",
+            "timezone": "auto",
+            "start_date": day.isoformat(),
+            "end_date": day.isoformat(),
+        },
+    )
+    try:
+        days = _read_days(body, unit, usual=False)
+    except (KeyError, TypeError, ValueError) as exc:
+        raise WeatherError("The weather service sent an unexpected reply.") from exc
+    return next((d for d in days if d["day"] == day.isoformat()), None)
+
+
 def _a_year_before(day: date) -> date:
     try:
         return day.replace(year=day.year - 1)

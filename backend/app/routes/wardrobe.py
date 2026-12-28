@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import io
 import uuid
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks, Form, HTTPException, UploadFile
@@ -546,6 +546,33 @@ def plan_to_leave(item_id: int, body: LeavingRequest, session: Db, person_id: Pe
         item.asking = body.asking
     session.commit()
     return item_out(item)
+
+
+@router.post("/items/{item_id}/keep")
+def keep_item(item_id: int, session: Db, person_id: PersonId) -> ItemOut:
+    """They hardly wear it and want to keep it, so it isn't pointed out again for a year."""
+    item = _item(session, item_id, person_id)
+    item.kept_on = today().isoformat()
+    session.commit()
+    return item_out(item)
+
+
+class UnwornRequest(ApiModel):
+    item_ids: list[int] = Field(max_length=1000)
+
+
+@router.post("/items/unworn")
+def say_unworn(body: UnwornRequest, session: Db, person_id: PersonId) -> list[ItemOut]:
+    """Which clothes they haven't worn in a year or more. Hemline only knows about wears since it was installed."""
+    mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.gone_on == "", ClothingItem.last_worn_at.is_(None))
+    chosen, a_year_ago = set(body.item_ids), (today() - timedelta(days=366)).isoformat()
+    for item in mine:
+        if item.id not in chosen:
+            item.idle_since = ""
+        elif not item.idle_since:
+            item.idle_since, item.kept_on = a_year_ago, ""
+    session.commit()
+    return list_items(session, person_id)
 
 
 class GoneRequest(ApiModel):

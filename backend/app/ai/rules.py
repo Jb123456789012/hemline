@@ -15,7 +15,7 @@ from typing import Any
 from ..models import ClothingItem, utcnow
 from ..wardrobe import is_one_piece, wear_order, worn_recently
 from .colors import COLOR_HEX, Shade, shade
-from .lookbook import Learned, color_family, piece_kinds
+from .lookbook import SHIFT, Learned, color_family, piece_kinds
 
 Weather = dict[str, Any]
 
@@ -79,9 +79,7 @@ def daytime_celsius(weather: Weather | None, taste: Taste | None = None) -> floa
     degrees += weather.get("feelsLike", 0) - weather.get("temperature", weather.get("feelsLike", 0))
     if weather.get("tempUnit", "F") == "F":
         degrees = (degrees - 32) / 1.8
-    if taste and taste.learned and taste.learned.warmth:
-        return degrees + taste.learned.shift(degrees)
-    return degrees + {"cold": -4, "hot": 4}.get(taste.runs if taste else "", 0)
+    return degrees + (taste.shift(degrees) if taste else 0)
 
 
 def is_wet(weather: Weather | None) -> bool:
@@ -101,6 +99,8 @@ def _layer_warmth(celsius: float) -> float:
 
 # --- What it knows about this person ------------------------------------------------
 
+FELT_REACH = 10  # degrees Celsius. A cold winter day says nothing about July
+FELT_MOST = 9.0
 
 @dataclass
 class Taste:
@@ -112,6 +112,18 @@ class Taste:
     learned: Learned | None = None  # from the outfits they picked
     liked: list[list[int]] = field(default_factory=list)  # item ids of looks they saved or wore
     rejected: list[list[int]] = field(default_factory=list)
+    felt: list[tuple[float, int]] = field(default_factory=list)  # how warm days were, and -1 for too cold or 1 for too warm
+    loved: list[list[int]] = field(default_factory=list)  # item ids of what they loved wearing
+
+    def felt_shift(self, celsius: float) -> float:
+        """Each day that was too cold or too warm moves days like it by a step. Comfortable days leave things as they are."""
+        steps = sum(way * max(0.0, 1 - abs(at - celsius) / FELT_REACH) for at, way in self.felt)
+        return max(-FELT_MOST, min(FELT_MOST, SHIFT * steps))
+
+    def shift(self, celsius: float) -> float:
+        """How much warmer or colder than usual to dress them at a temperature, in degrees."""
+        usual = self.learned.shift(celsius) if self.learned and self.learned.warmth else {"cold": -4.0, "hot": 4.0}.get(self.runs, 0.0)
+        return usual + self.felt_shift(celsius)
 
 
 _NEGATIVE = re.compile(r"\b(no|not|nothing|never|without|avoid|avoiding|hate|dislike|skip|except|don'?t|can'?t|won'?t)\b")
@@ -140,10 +152,26 @@ def _mentions(clause: str, item: ClothingItem) -> bool:
     return bool(colors)
 
 
+_COLOR = "|".join(sorted((*COLOR_HEX, "grey"), key=len, reverse=True))
+# "No black and blue together" and "never brown with black" are about the two together, not about each of them.
+_APART = re.compile(rf"\b(?:no|not|never|avoid|hate|dislike|don'?t (?:wear|like|mix|pair)|without)\b[^.,;!\n]*?\b(?:(?P<a>{_COLOR})\s+with\s+(?P<b>{_COLOR})\b|(?P<c>{_COLOR})\s+(?:and|or|&)\s+(?P<d>{_COLOR})\s+together\b)")
+
+
+def _plain(text: str) -> str:
+    return text.lower().replace("\u2019", "'")
+
+
+def kept_apart(text: str) -> list[tuple[str, str]]:
+    """Pairs of colors they don't want to wear together."""
+    found = [m.group("a", "b") if m["a"] else m.group("c", "d") for m in _APART.finditer(_plain(text))]
+    return [(a.replace("grey", "gray"), b.replace("grey", "gray")) for a, b in found]
+
+
 def asked_for(text: str, item: ClothingItem) -> int:
     """1 when the words ask for this item, -1 when they rule it out, 0 otherwise."""
     answer = 0
-    for clause in re.split(r"[.,;!\n]|\band\b|\bbut\b|\bor\b", text.lower().replace("\u2019", "'")):
+    text = _APART.sub("", _plain(text))
+    for clause in re.split(r"[.,;!\n]|\band\b|\bbut\b|\bor\b", text):
         if _mentions(clause, item):
             if _NEGATIVE.search(clause):
                 return -1
@@ -231,7 +259,8 @@ class Stylist:
             self.dressy += max((_STYLE_DRESSY.get(s.lower(), 0.0) for s in taste.styles), default=0.0)
             if taste.learned:
                 self.dressy += 0.6 * taste.learned.dressy
-        self.liked = Counter(pair for ids in taste.liked for pair in _pairs(ids))
+        self.liked = Counter(pair for ids in [*taste.liked, *taste.loved, *taste.loved] for pair in _pairs(ids))
+        self.apart = kept_apart(self.words)
         self.rejected = [frozenset(ids) for ids in taste.rejected]
         self.chance = chance or random.Random()
         self.now = utcnow()
@@ -296,11 +325,22 @@ class Stylist:
             return self.dressy >= 2.3
         return self.mood != "workout" or item.formality == "athletic"
 
-    @staticmethod
-    def _together(a: ClothingItem, b: ClothingItem) -> float:
-        color, _ = _match(item_shade(a), item_shade(b))
-        gap = abs(_DRESSY.get(a.formality, 1.0) - _DRESSY.get(b.formality, 1.0))
-        return color - 0.3 * max(0.0, gap - 0.5)
+    def _together(self, a: ClothingItem, b: ClothingItem) -> float:
+        unwanted = any((_is_color(a, one) and _is_color(b, two)) or (_is_color(a, two) and _is_color(b, one)) for one, two in self.apart)
+        return go_together(a, b) - (1.0 if unwanted else 0.0)
+
+    def suits_day(self, item: ClothingItem) -> bool:
+        """Whether an item has any business in an outfit that day: right for the weather, and not something they rule out."""
+        if asked_for(self.words, item) < 0:
+            return False
+        if self.celsius is None:  # then the time of year has to do
+            return not item.season or _SEASONS[self.now.month % 12 // 3] in item.season
+        if item.category == "outerwear" and not self.needs_layer:
+            return False
+        if item.category == "shoes":
+            open_shoes = bool(_OPEN_SHOES.search(item.sub_category.lower()))
+            return not (open_shoes and (self.wet or self.celsius < 17)) and not (item.warmth_score >= 4 and self.celsius >= 20)
+        return self._warmth(item) > -0.45
 
     def _cores(self, by: dict[str, list[ClothingItem]]) -> list[tuple[float, list[ClothingItem]]]:
         """Every way to cover top and bottom, scored."""
@@ -388,7 +428,7 @@ class Stylist:
             look = Look(wear_order(finished), score + extra)
             used.update(look.ids)
             looks.append(look)
-        self._describe(looks)
+        self.describe(looks)
         return looks
 
     @staticmethod
@@ -406,7 +446,8 @@ class Stylist:
 
     # --- In words ---
 
-    def _describe(self, looks: Sequence[Look]) -> None:
+    def describe(self, looks: Sequence[Look]) -> None:
+        """Gives each its name and a few sentences on why it works."""
         names = list(_NAMES.get(self.mood, _NAMES[""]))
         self.chance.shuffle(names)
         start = self.chance.randrange(3)
@@ -448,6 +489,25 @@ class Stylist:
             item = min(rested, key=lambda i: i.last_worn_at)  # type: ignore[arg-type, return-value]
             return f"You haven't worn the {_noun(item)} in {(self.now - item.last_worn_at).days // 7} weeks."  # type: ignore[operator]
         return ""
+
+
+_SEASONS = ("winter", "spring", "summer", "fall")
+
+
+def _is_color(item: ClothingItem, color: str) -> bool:
+    found = item_shade(item)
+    return color == item.primary_color.lower().replace("grey", "gray") or bool(found and found.name == color)
+
+
+def go_together(a: ClothingItem, b: ClothingItem) -> float:
+    """How well two items go together, from about 0 to 0.9, by color and by how dressed up they are."""
+    color, _ = _match(item_shade(a), item_shade(b))
+    gap = abs(_DRESSY.get(a.formality, 1.0) - _DRESSY.get(b.formality, 1.0))
+    return color - 0.3 * max(0.0, gap - 0.5)
+
+
+def bare_legs(item: ClothingItem) -> bool:
+    return item.category == "bottom" and bool(_BARE_LEGS.search(item.sub_category.lower()))
 
 
 def _pair(a: ClothingItem, b: ClothingItem) -> tuple[int, int]:

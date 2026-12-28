@@ -123,6 +123,12 @@ class ClothingItem(Base):
     # The day it left the closet, and what it sold for. It's kept for the diary, and in case it comes back.
     gone_on: Mapped[str] = mapped_column("goneOn", String(10), default="", server_default="")
     sold_for: Mapped[float] = mapped_column("soldFor", Float, default=0, server_default="0")
+    # The day since which they say they haven't worn it, from before Hemline kept track. "" when they haven't said.
+    idle_since: Mapped[str] = mapped_column("idleSince", String(10), default="", server_default="")
+    # The day they chose to keep it although they hardly wear it, so nobody asks again for a while.
+    kept_on: Mapped[str] = mapped_column("keptOn", String(10), default="", server_default="")
+    # The day they answered an outfit that brought it back.
+    offered_on: Mapped[str] = mapped_column("offeredOn", String(10), default="", server_default="")
     created_at: Mapped[datetime] = mapped_column("createdAt", UtcDateTime, default=utcnow)
 
     @property
@@ -185,6 +191,25 @@ class Wear(Base):
     item_id: Mapped[int] = mapped_column("itemId", Integer, index=True)
     outfit_id: Mapped[int | None] = mapped_column("outfitId", Integer, nullable=True)
     day: Mapped[str] = mapped_column(String(10), index=True)
+
+
+class WornDay(Base):
+    """What someone says about the clothes they wore on a day."""
+
+    __tablename__ = "WornDay"
+    __table_args__ = (UniqueConstraint("personId", "day"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    person_id: Mapped[int] = mapped_column("personId", Integer, index=True)
+    day: Mapped[str] = mapped_column(String(10), index=True)
+    warmth: Mapped[str] = mapped_column(String(4), default="", server_default="")  # "cold", "good", "warm" or ""
+    loved: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    # They closed the question without an answer.
+    skipped: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    # What the day was like where they were. Empty when that isn't known.
+    celsius: Mapped[float | None] = mapped_column(Float, nullable=True)
+    # The day they answered an offer to wear it again.
+    offered_on: Mapped[str] = mapped_column("offeredOn", String(10), default="", server_default="")
 
 
 class PlannedLook(Base):

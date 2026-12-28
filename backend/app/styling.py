@@ -15,6 +15,7 @@ from .ai.lookbook import Pick, learn
 from .ai.router import AiResult, AiRouter, AiTask, AiUnavailableError, T
 from .ai.rules import Look, Stylist, Taste
 from .ai.tasks import around, days_task, expected_outfits, outfit_task
+from .felt import felt_by
 from .fit import body_of, left_out
 from .models import ClothingItem, Outfit, Person, Wear
 from .pajamas import PAJAMAS
@@ -49,6 +50,7 @@ def taste_of(session: Session, person_id: int) -> Taste:
     worn = session.query(Wear.outfit_id).filter(Wear.person_id == person_id, Wear.outfit_id.is_not(None))
     liked = mine.filter(Outfit.is_rejected.is_(False), or_(Outfit.is_favorite, Outfit.id.in_(worn)))
     rejected = mine.filter(Outfit.is_rejected)
+    felt = felt_by(session, person_id)
     return Taste(
         styles=list(said.get("styles", [])),
         notes=str(said.get("notes", "")),
@@ -56,15 +58,18 @@ def taste_of(session: Session, person_id: int) -> Taste:
         learned=learn(picks_of(said)),
         liked=[o.item_ids for o in liked.order_by(Outfit.id.desc()).limit(REMEMBERED_LIKES)],
         rejected=[o.item_ids for o in rejected.order_by(Outfit.id.desc()).limit(REMEMBERED_REJECTIONS)],
+        felt=felt.days,
+        loved=felt.loved[:REMEMBERED_LIKES],
     )
 
 
-def available(session: Session, person_id: int) -> list[ClothingItem]:
+def available(session: Session, person_id: int, with_wash: bool = False) -> list[ClothingItem]:
     """Everything in someone's closet that isn't in the wash, on its way out, or left out because of how it fits."""
     mine = session.query(ClothingItem).filter(ClothingItem.person_id == person_id, ClothingItem.leaving == "", ClothingItem.gone_on == "")
     body = body_of(session.get(Person, person_id))
-    clean = mine.filter(ClothingItem.in_wash.is_(False)).order_by(ClothingItem.id).all()
-    return [item for item in clean if not left_out(item, body)]
+    if not with_wash:
+        mine = mine.filter(ClothingItem.in_wash.is_(False))
+    return [item for item in mine.order_by(ClothingItem.id) if not left_out(item, body)]
 
 
 def wearable(session: Session, person_id: int) -> list[ClothingItem]:

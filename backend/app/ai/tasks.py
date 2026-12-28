@@ -560,6 +560,17 @@ def _picked(learned: Learned) -> list[str]:
     return lines
 
 
+def _felt(taste: Taste) -> list[str]:
+    """What they said about being too cold or too warm, for the temperatures it was about."""
+    said = [(at, taste.felt_shift(at)) for at in sorted({round(at) for at, way in taste.felt if way})]
+    lines = []
+    for problem, how, days in (("cold", "warmer", [at for at, by in said if by <= -1]), ("warm", "lighter", [at for at, by in said if by >= 1])):
+        if days:
+            around = ", ".join(f"{at}°C ({round(at * 1.8 + 32)}°F)" for at in days[:6])
+            lines.append(f"They said they were too {problem} in what they wore at around {around}, so dress them {how} than usual on days like that")
+    return lines
+
+
 def _client(taste: Taste) -> str:
     """What the stylist knows about the person, for the prompt."""
     lines = []
@@ -569,10 +580,13 @@ def _client(taste: Taste) -> str:
         lines += _picked(taste.learned)
     elif taste.runs:
         lines.append(f"They often feel {taste.runs}, so dress them a little {'warmer' if taste.runs == 'cold' else 'lighter'}")
+    lines += _felt(taste)
     if taste.notes:
         lines.append(f"In their words: {taste.notes}")
     if taste.liked:
         lines.append(f"Item ids of looks they saved or wore: {json.dumps(taste.liked, separators=(',', ':'))}")
+    if taste.loved:
+        lines.append(f"Item ids of outfits they loved wearing. Combinations like these are welcome again: {json.dumps(taste.loved, separators=(',', ':'))}")
     if taste.rejected:
         lines.append(f"Item ids of looks they turned down. Don't suggest these again: {json.dumps(taste.rejected, separators=(',', ':'))}")
     return "".join(f"\n{line}" for line in lines)

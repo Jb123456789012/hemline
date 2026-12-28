@@ -26,7 +26,7 @@ from .db import init_db  # noqa: E402
 from .comfy_process import ComfyProcess  # noqa: E402
 from .comfy_setup import ComfySetup  # noqa: E402
 from .flatten import FlattenQueue  # noqa: E402
-from .routes import device, people, planner, settings, stylist, wardrobe  # noqa: E402
+from .routes import advice, device, people, planner, settings, stylist, wardrobe  # noqa: E402
 from .tryon import TryOnManager  # noqa: E402
 from .updates import Updates  # noqa: E402
 
@@ -107,5 +107,6 @@ app.include_router(settings.router)
 app.include_router(wardrobe.router)
 app.include_router(stylist.router)
 app.include_router(planner.router)
+app.include_router(advice.router)
 app.include_router(device.router)
 app.mount("/storage", StaticFiles(directory=config.STORAGE_DIR), name="storage")

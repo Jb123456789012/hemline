@@ -111,6 +111,8 @@ class ItemOut(ClothingTags):
     asking: float
     gone_on: str
     sold_for: float
+    idle_since: str
+    kept_on: str
     wear_count: int
     last_worn_at: datetime | None
     created_at: datetime
