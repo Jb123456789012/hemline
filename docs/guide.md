@@ -45,7 +45,7 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 - **How was today's outfit?** appears at the top in the evening, or the next morning, if you marked something as worn. Tap **Too cold**, **Just right** or **Too warm**, and **Loved it** if you did. Hemline compares your answer with the weather that day, so it needs your city. After "too cold", outfits for days with similar weather get a bit warmer. You can answer for any earlier day, or change an answer, under **Plan > Worn**.
 - **You haven't worn...** at the bottom shows an item you haven't worn for at least six weeks, in an outfit for the next day without a plan. Some days it's an outfit you loved a few weeks ago instead. **Plan for tomorrow** puts it in your plan, and **Not now** hides that one for a month. You need at least eight items, and you'll see one a day at most.
 - **Try it on** shows the outfit on your own photo. **On you** and **Clothes** switch between the two pictures.
-- **Mix and match** has a rail each for hats, tops, bottoms and shoes. Swipe them, and what stops in the middle is your outfit. You can add a layer or an accessory, lock what you like and shuffle the rest. It also tells you how well the clothes go together.
+- **Mix and match** has a rack each for hats, tops, bottoms and shoes. Swipe them, and what stops in the middle is your outfit. You can add a layer or an accessory, lock what you like and shuffle the rest. It also tells you how well the clothes go together.
 
 **Plan** has three parts:
 
@@ -57,7 +57,7 @@ New here? Open **You > How Hemline works** for a one-minute tour. New people als
 
 - **Thinking of buying something?** tells you if it's worth it. Take a photo of it in the store, or choose what it is and its color. You'll see how many new outfits it would give you, what it goes with, and whether you already own something like it. The photo isn't kept. An outfit here means a top with a bottom, or a dress. Shoes and jackets count the outfits that nothing you own goes well with yet.
 
-**Closet** has your clothes and saved outfits. Your clothes hang close together on a rail, sorted by kind and then by color. Swipe to slide through them, drag along the color strip, or tap a kind to go straight to it. Tap the item in the middle to open it, or press **Make an outfit** to start one with it. The button next to **Find** switches to tiles, and each device remembers which one you chose.
+**Closet** has your clothes and saved outfits. Your clothes hang close together on a rack, sorted by kind and then by color. Swipe to slide through them, drag along the color strip, or tap a kind to go straight to it. Tap the item in the middle to open it, or press **Make an outfit** to start one with it. The button next to **Find** switches to tiles, and each device remembers which one you chose.
 
 - **Doesn't fit** shows the clothes that are left out because of your measurements (see **You** below). You only see this button when there are any.
 - **Pajamas** are only for trips. Hemline puts them on your packing list and leaves them out of outfits. If you use something for both, file it under tops or bottoms instead.

@@ -211,7 +211,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
             Smooth out {unflattened.length}
           </Button>
         )}
-        <Button variant="quiet" className="px-3" aria-label={hangs ? "Show as tiles" : "Show on the rail"} title={hangs ? "Show as tiles" : "Show on the rail"} onClick={() => { keepOnRail(!hangs); setHangs(!hangs); }}>
+        <Button variant="quiet" className="px-3" aria-label={hangs ? "Show as tiles" : "Show on the rack"} title={hangs ? "Show as tiles" : "Show on the rack"} onClick={() => { keepOnRail(!hangs); setHangs(!hangs); }}>
           {hangs ? <LayoutGrid className="size-4.5" aria-hidden /> : <Shirt className="size-4.5" aria-hidden />}
         </Button>
         <Button variant="quiet" className="-mr-2 px-3.5" aria-expanded={filtersOpen} aria-controls="filters" icon={<SlidersHorizontal className="size-4" aria-hidden />} onClick={() => setFiltersOpen(!filtersOpen)}>

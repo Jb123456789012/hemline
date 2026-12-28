@@ -4,7 +4,8 @@
     "date": "2026-12-27",
     "changes": [
       "Closet > Insights and Clear out only say you have enough of something when the clothes are plain and really alike. Striped, flowered and dotted shirts no longer count as more of the same black t-shirt",
-      "What to buy and what to skip looks better on a computer, without the empty space"
+      "What to buy and what to skip looks better on a computer, without the empty space",
+      "What your clothes hang on is now called a rack"
     ]
   },
   {
@@ -24,7 +25,7 @@
     "date": "2026-12-27",
     "changes": [
       "Slide through your closet: your clothes hang close together, sorted by type and color, and sway as they move. Flick through them, drag along the color strip, or tap a type to jump to it",
-      "Mix and match has a rail each for hats, tops, bottoms and shoes. Swipe them, and what stops in the middle is your outfit",
+      "Mix and match has a rack each for hats, tops, bottoms and shoes. Swipe them, and what stops in the middle is your outfit",
       "Hemline can look for stains, rips and other damage in your photos, and tells you how to fix them or when it's time to let something go. Open an item and look under Condition, or check everything under You > Clear out",
       "Selling clothes is easier. Hemline writes the listing, suggests a price and gives you a photo on a white background, ready to copy to eBay, Facebook, Poshmark or Vinted",
       "Keep lists of what to sell, donate and recycle. Clothes that are gone leave your closet, and you can bring them back"
@@ -49,7 +50,7 @@
     "version": "1.18",
     "date": "2026-12-27",
     "changes": [
-      "Your clothes hang on a rail in the Closet, with shoes and accessories on shelves. Use the button next to Find to switch to tiles",
+      "Your clothes hang on a rack in the Closet, with shoes and accessories on shelves. Use the button next to Find to switch to tiles",
       "Clothes are shown at about the same size, so small photos don't look tiny",
       "Realistic try-on without a strong graphics card, also on a Mac. Connect your own free Cloudflare account under You > Try-on and smoothing. It's off until you turn it on, and it sends your photo to Cloudflare. This is its first version, so tell us if something doesn't work",
       "You can remove Hemline from the computer under You, and choose whether to keep your clothes and photos",
@@ -88,7 +89,7 @@
     "changes": [
       "The outfit quiz shows only the clothes you asked for: women's, men's or both",
       "New, clearer lettering everywhere, and larger small print",
-      "Your clothes slide in on a rail when you open the Closet",
+      "Your clothes slide in on a rack when you open the Closet",
       "See what your closet is worth, note gifts and materials, and get care tips for every piece",
       "A simpler page for putting Hemline on your phone, step by step"
     ]
