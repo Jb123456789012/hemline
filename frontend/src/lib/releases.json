@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.25",
+    "date": "2026-12-28",
+    "changes": [
+      "Hemline speaks Spanish. Choose it under You > Language, just for your own closet. Until you choose, Hemline follows the language of your device",
+      "You can add a photo of an item's back, in the camera, on the Add screen or later in your closet. It's optional, and adding clothes is as quick as before",
+      "Dresses, jumpsuits and bodysuits have their own group when you add clothes, so they no longer come up as tops",
+      "Camis and dresses hang by their straps on a hanger you can see, and strapless ones hang from clips",
+      "Photos you take with your phone's own camera only get a warning when they're very dark or blurry"
+    ]
+  },
+  {
     "version": "1.24",
     "date": "2026-12-28",
     "changes": [
