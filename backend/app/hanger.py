@@ -5,7 +5,6 @@ import math
 from dataclasses import dataclass
 from typing import Literal
 
-import cv2
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -58,27 +57,6 @@ def find(piece: Image.Image, middle: float) -> Hold:
     level = (float(top[left]) + float(top[right])) / 2
     drop = _ROOT + _SLOPE * half - _ARM - _STRAP - level
     return Hold("arms", axis, (half, float(top[left])), (half, float(top[right])), min(_LOWEST, max(0, drop)))
-
-
-def straps_lost(photo: Image.Image, smoothed: Image.Image) -> bool:
-    """Whether smoothing cut off thin straps, which it does when they lie a little differently in its drawing."""
-    before = _straps(photo)
-    return before > 500 and _straps(smoothed) < 0.7 * before
-
-
-def _straps(picture: Image.Image) -> int:
-    """How much of the upper part is narrow and long, at a width of 400 pixels."""
-    alpha = picture.getchannel("A")
-    box = alpha.point(lambda a: 255 if a > 24 else 0).getbbox()
-    if box is None:
-        return 0
-    alpha = alpha.crop(box)
-    small = alpha.resize((400, max(1, round(alpha.height * 400 / alpha.width))), Image.Resampling.BOX)
-    cloth = np.pad((np.asarray(small) > 127).astype(np.uint8), 24)
-    body = cv2.morphologyEx(cloth, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (23, 23)))
-    thin = (cloth & (1 - body))[: 24 + int(0.4 * small.height)]
-    stats = cv2.connectedComponentsWithStats(thin)[2][1:]
-    return int(stats[stats[:, cv2.CC_STAT_HEIGHT] >= 22, cv2.CC_STAT_AREA].sum())
 
 
 def _peak(top: np.ndarray) -> int:
