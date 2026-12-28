@@ -1,5 +1,3 @@
-import { pictureNow, prepare } from "./pictures";
-
 /**
  * Draws clothes on a rail that slides sideways. The one in the middle faces you, and the others are turned like
  * clothes in a closet. Each hangs from its hook as cloth: it swings, trails behind and ripples as the rail moves.
@@ -33,7 +31,7 @@ const LIFT = 6;
 const PICTURE = { width: 640, height: 900, hook: 26 }; // as in backend/app/shown.py
 const LOW = { width: 640, height: 560 };
 const DISTANCE = 900; // of the eye, in pixels
-const SPARE = 14; // textures kept besides those in view
+const SPARE = 36; // textures kept besides those in view, so a jump along the rail finds its clothes ready
 
 interface Hanging {
   texture: WebGLTexture | HTMLCanvasElement;
@@ -73,6 +71,8 @@ export class ClothRail {
   private time = 0;
   private lastPlace = -1;
   private arrival: number | null = null; // when they started to come in
+  private asked = 0; // when they were first allowed to be seen
+  private readonly unpacked = new Map<string, ImageBitmap | null>(); // null while a picture is on its way
   private open = false;
 
   /** `place` tells which piece is in the middle, also in between two. */
@@ -95,7 +95,8 @@ export class ClothRail {
   show(sliding: boolean) {
     if (this.open) return;
     this.open = true;
-    this.arrival = sliding && !this.still.matches ? performance.now() : null;
+    this.asked = performance.now();
+    this.arrival = sliding && !this.still.matches ? Infinity : null; // until the first ones are ready
     this.wake();
   }
 
@@ -122,6 +123,8 @@ export class ClothRail {
     cancelAnimationFrame(this.frame);
     this.frame = -1;
     for (const id of [...this.hanging.keys()]) this.forget(id);
+    for (const picture of this.unpacked.values()) picture?.close();
+    this.unpacked.clear();
     this.painter.end();
     this.painter.canvas.remove();
   }
@@ -171,18 +174,19 @@ export class ClothRail {
     const low = this.look.kind === "low";
     const around = Math.ceil((this.width / 2 + w * 0.3 - gap) / step) + 1;
 
-    let coming = 0;
-    if (this.arrival !== null) {
-      const part = Math.min(1, (now - this.arrival) / 1100);
-      coming = this.width * (1 - part) ** 3;
-      if (part === 1) this.arrival = null;
-    }
-
     const poses: Pose[] = [];
+    const sliding = Math.abs(place - this.lastPlace) > 0.05;
     let busy = this.arrival !== null || place !== this.lastPlace;
     this.lastPlace = place;
     const near = this.near(place, around);
-    if (this.fetch(near, now)) busy = true;
+    if (this.fetch(near, now, sliding)) busy = true;
+    let coming = 0;
+    if (this.arrival === Infinity && (now - this.asked > 1500 || near.every((n) => this.hanging.has(this.pieces[n]?.id ?? 0)))) this.arrival = now;
+    if (this.arrival !== null) {
+      const part = Math.min(1, Math.max(0, now - this.arrival) / 1100);
+      coming = this.arrival === Infinity ? this.width * 2 : this.width * (1 - part) ** 3;
+      if (part === 1) this.arrival = null;
+    }
     if (this.open) {
       for (const n of near) {
         const piece = this.pieces[n];
@@ -227,30 +231,60 @@ export class ClothRail {
   }
 
   /** Gets pictures ready to draw, a few at a time so the rail keeps sliding. True while there is more to do. */
-  private fetch(near: number[], now: number): boolean {
-    let room = 3;
+  private fetch(near: number[], now: number, sliding: boolean): boolean {
+    let room = sliding ? 5 : 3;
+    if (this.unpacked.size >= 24) {
+      // Pictures that went by before they were drawn make room for others.
+      const urls = new Set(near.map((n) => this.pieces[n]?.url));
+      for (const [url, picture] of this.unpacked) {
+        if (!picture || urls.has(url)) continue;
+        picture.close();
+        this.unpacked.delete(url);
+      }
+    }
     const wanted = new Set<number>();
-    for (const n of near) {
+    // What comes next is made ready too, one at a time while the rail is still.
+    const middle = near[0] ?? 0;
+    const beside = Array.from({ length: SPARE }, (_, n) => middle + (n % 2 ? 1 : -1) * (Math.ceil(near.length / 2) + (n >> 1)));
+    for (const n of sliding ? near : [...near, ...beside]) {
       const piece = this.pieces[n];
       if (!piece) continue;
+      if (wanted.size >= near.length) room = Math.min(room, 1);
       wanted.add(piece.id);
       const known = this.hanging.get(piece.id);
       if (known?.url === piece.url) continue;
-      const image = pictureNow(piece.url);
+      const image = this.unpacked.get(piece.url);
       if (!image) {
-        void prepare(piece.url).then(() => pictureNow(piece.url) && this.frame !== -1 && this.wake());
+        if (image === undefined && this.unpacked.size < 24) void this.unpack(piece.url);
         continue;
       }
       if (room-- <= 0) return true;
       const texture = this.painter.load(dress(image, piece, this.look.kind === "low", this.textureWidth));
+      image.close();
+      this.unpacked.delete(piece.url);
       if (known) this.painter.drop(known.texture);
-      this.hanging.set(piece.id, { texture, url: piece.url, born: known?.born ?? (this.arrival === null ? now : 0) });
+      this.hanging.set(piece.id, { texture, url: piece.url, born: known?.born ?? (sliding || this.arrival !== null ? 0 : now) });
     }
     for (const id of [...this.hanging.keys()]) {
       if (this.hanging.size <= wanted.size + SPARE) break;
       if (!wanted.has(id)) this.forget(id);
     }
     return false;
+  }
+
+  /** Unpacks a picture beside the page's own work, so the rail doesn't stop for it. */
+  private async unpack(url: string) {
+    this.unpacked.set(url, null);
+    try {
+      const answer = await fetch(url);
+      if (!answer.ok) throw new Error(url);
+      const picture = await createImageBitmap(await answer.blob());
+      if (this.frame === -1) return picture.close();
+      this.unpacked.set(url, picture);
+      this.wake();
+    } catch {
+      setTimeout(() => this.unpacked.delete(url), 4000); // then it's tried again when the rail moves
+    }
   }
 
   /** `x` is in widths of a piece, so large and small rails move alike. */
@@ -288,7 +322,7 @@ export class ClothRail {
 const HOOK = "M297 36A25 25 0 1 1 334 42Q320 52 320 74V124";
 
 /** Clothes on their hanger. On a low shelf, what stands there fills its room. */
-function dress(image: HTMLImageElement, piece: Piece, low: boolean, width: number): HTMLCanvasElement {
+function dress(image: ImageBitmap, piece: Piece, low: boolean, width: number): HTMLCanvasElement {
   const size = low ? LOW : PICTURE;
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -341,9 +375,9 @@ function dress(image: HTMLImageElement, piece: Piece, low: boolean, width: numbe
 }
 
 /** The part of a picture that isn't empty. */
-function filled(image: HTMLImageElement) {
+function filled(image: ImageBitmap) {
   const [across, down] = [64, 90];
-  const { naturalWidth: width, naturalHeight: height } = image;
+  const { width, height } = image;
   const canvas = document.createElement("canvas");
   canvas.width = across;
   canvas.height = down;

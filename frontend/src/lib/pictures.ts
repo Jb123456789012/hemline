@@ -19,12 +19,6 @@ export function prepare(url: string): Promise<void> {
   return entry.ready;
 }
 
-/** A picture that can be drawn at once, or null. */
-export function pictureNow(url: string): HTMLImageElement | null {
-  const known = pictures.get(url);
-  return known?.done ? known.image : null;
-}
-
 const isReady = (url: string) => pictures.get(url)?.done ?? false;
 
 /** Turns true when all of these are ready, or after `patience` milliseconds, and then stays true. */
