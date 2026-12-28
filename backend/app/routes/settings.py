@@ -7,6 +7,7 @@ from typing import Any
 import httpx
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, UploadFile
 
+from ..language import t
 from .. import config, settings_store, share, updates
 from ..ai import lmstudio
 from ..ai.router import GEMINI_BASE, OPENROUTER_BASE, ProviderError
@@ -44,7 +45,7 @@ def update_settings(update: SettingsUpdate, flatten: Flatten, later: BackgroundT
     nullable = {"weatherLat", "weatherLon"}
     values = {k: v for k, v in values.items() if v is not None or k in nullable}
     if values.get("vtonMode") == "cloudflare" and not settings_store.load().cloudflareTokens:
-        raise HTTPException(409, "Connect Cloudflare first.")
+        raise HTTPException(409, t("Connect Cloudflare first."))
     if "providerEnabled" in values:
         values["providerEnabled"] = {**settings_store.load().providerEnabled, **values["providerEnabled"]}
     if values.get("autoFlatten"):
@@ -110,9 +111,9 @@ async def test_provider(provider: ProviderName, request: Request, ai: Ai) -> Pro
     keys: list[str] = getattr(settings, KEY_FIELDS[provider])
     models = [settings.geminiModel] if provider == "gemini" else settings.openrouterFreeModels
     if not keys:
-        return ProviderTestResult(ok=False, message="Add an API key first.")
+        return ProviderTestResult(ok=False, message=t("Add an API key first."))
     if not models:
-        return ProviderTestResult(ok=False, message="Add at least one free model first.")
+        return ProviderTestResult(ok=False, message=t("Add at least one free model first."))
 
     results: list[KeyTestResult] = []
     latency: int | None = None
@@ -126,7 +127,7 @@ async def test_provider(provider: ProviderName, request: Request, ai: Ai) -> Pro
         if ok and latency is None:
             latency, active = taken, model
     working = sum(r.ok for r in results)
-    message = f"{working} of {len(keys)} keys working" if working else results[0].message
+    message = t("{working} of {all} keys working", working=working, all=len(keys)) if working else results[0].message
     return ProviderTestResult(ok=working > 0, latency_ms=latency, model=active, message=message, keys=results)
 
 
@@ -151,31 +152,31 @@ async def _test_local(
         models = await lmstudio.list_models(client, settings.lmStudioUrl)
     except (httpx.HTTPError, ValueError, KeyError):
         return ProviderTestResult(
-            ok=False, message=f"Nothing answered at {settings.lmStudioUrl}. Start the server in LM Studio's Developer tab."
+            ok=False, message=t("Nothing answered at {lmStudioUrl}. Start the server in LM Studio's Developer tab.", lmStudioUrl=settings.lmStudioUrl)
         )
     latency = round((time.perf_counter() - started) * 1000)
     model = lmstudio.pick_model(models, settings.lmStudioModel, needs_vision=True)
     if not model:
         return ProviderTestResult(
-            ok=False, latency_ms=latency, message="The server is running, but it has no vision model for tagging photos."
+            ok=False, latency_ms=latency, message=t("The server is running, but it has no vision model for tagging photos.")
         )
     known = next((m for m in models if m.id == model), None)
     if known is None:
-        return ProviderTestResult(ok=False, latency_ms=latency, message=f"The server doesn't have a model called {model}.")
+        return ProviderTestResult(ok=False, latency_ms=latency, message=t("The server doesn't have a model called {model}.", model=model))
     if not known.vision:
         return ProviderTestResult(
-            ok=True, latency_ms=latency, model=model, message="Connected. This model can't see photos, so tagging needs another."
+            ok=True, latency_ms=latency, model=model, message=t("Connected. This model can't see photos, so tagging needs another.")
         )
     if not known.loaded:
         # Loading several GB just for a test could disturb whatever is using the GPU.
         return ProviderTestResult(
-            ok=True, latency_ms=latency, model=model, message="Connected. The model loads the first time it's needed."
+            ok=True, latency_ms=latency, model=model, message=t("Connected. The model loads the first time it's needed.")
         )
     try:
         latency = await ai.ping_local(settings.lmStudioUrl, model)
     except ProviderError as exc:
         return ProviderTestResult(ok=False, latency_ms=latency, model=model, message=str(exc))
-    return ProviderTestResult(ok=True, latency_ms=latency, model=model, message="Connected and loaded.")
+    return ProviderTestResult(ok=True, latency_ms=latency, model=model, message=t("Connected and loaded."))
 
 
 @router.get("/providers/{provider}/models")
@@ -229,8 +230,8 @@ async def ping_comfyui(request: Request) -> dict[str, Any]:
     except ComfyError as exc:
         return {"ok": False, "message": str(exc)}
     if missing:
-        return {"ok": False, "message": f"Connected, but this mode needs nodes ComfyUI doesn't have: {', '.join(missing)}.", **info}
-    return {"ok": True, "message": "Connected", **info}
+        return {"ok": False, "message": t("Connected, but this mode needs nodes ComfyUI doesn't have: {missing}.", missing=', '.join(missing)), **info}
+    return {"ok": True, "message": t("Connected"), **info}
 
 
 @router.get("/comfyui/setup")
@@ -290,14 +291,14 @@ async def upload_workflow(file: UploadFile) -> SettingsOut:
     try:
         raw = json.loads(data.decode("utf-8-sig"))
     except ValueError as exc:
-        raise HTTPException(422, "That file isn't valid JSON.") from exc
+        raise HTTPException(422, t("That file isn't valid JSON.")) from exc
     return _install_workflow(raw, (file.filename or "workflow_api.json")[:120])
 
 
 @router.post("/comfyui/workflow/preset/{preset}")
 def use_workflow_preset(preset: str) -> SettingsOut:
     if preset not in WORKFLOW_PRESETS:
-        raise HTTPException(404, "There is no built-in workflow with that name.")
+        raise HTTPException(404, t("There is no built-in workflow with that name."))
     return settings_store.to_public(
         settings_store.save({"customWorkflowName": WORKFLOW_PRESETS[preset], "vtonMode": "custom_workflow"})
     )

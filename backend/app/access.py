@@ -8,6 +8,7 @@ import sys
 import threading
 import time
 
+from .language import t
 from . import settings_store
 from .db import init_db, session_scope
 from .models import AppSetting
@@ -74,7 +75,7 @@ def check(password: str) -> bool:
     with _lock:
         _wrong[:] = [t for t in _wrong if now - t < TRY_WINDOW]
         if len(_wrong) >= MAX_TRIES:
-            raise TooManyTries("Too many wrong passwords. Wait five minutes, then try again.")
+            raise TooManyTries(t("Too many wrong passwords. Wait five minutes, then try again."))
     salt, expected = stored.split(":")
     if hmac.compare_digest(_hash(password, bytes.fromhex(salt)), expected):
         return True

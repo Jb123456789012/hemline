@@ -14,6 +14,7 @@ from typing import Any
 import cv2
 import psutil
 
+from .language import t
 from . import config
 
 _TAILSCALE_RANGE = ipaddress.ip_network("100.64.0.0/10")
@@ -63,20 +64,20 @@ def _tailscale_program() -> str | None:
 def _tailscale(*arguments: str, timeout: float = 4) -> str:
     program = _tailscale_program()
     if program is None:
-        raise SecureError("Tailscale isn't installed on this computer.")
+        raise SecureError(t("Tailscale isn't installed on this computer."))
     try:
         answer = subprocess.run([program, *arguments], capture_output=True, timeout=timeout, creationflags=_NO_WINDOW, env={**os.environ, "TAILSCALE_BE_CLI": "1"})
         said, failed = answer.stdout + b"\n" + answer.stderr, answer.returncode != 0
     except subprocess.TimeoutExpired as exc:  # it waits for the page it asks to open
         said, failed = (exc.stdout or b"") + b"\n" + (exc.stderr or b""), True
     except OSError as exc:
-        raise SecureError("Tailscale couldn't be started.") from exc
+        raise SecureError(t("Tailscale couldn't be started.")) from exc
     text = said.decode("utf-8", "replace").strip()
     if not failed:
         return answer.stdout.decode("utf-8", "replace")
     if link := re.search(r"https://login\.tailscale\.com/\S+", text):
-        raise SecureError("Tailscale needs you to turn on secure addresses for your account first. It's free.", link[0])
-    raise SecureError(f"Tailscale said: {text.splitlines()[-1][:200]}" if text else "Tailscale didn't answer.")
+        raise SecureError(t("Tailscale needs you to turn on secure addresses for your account first. It's free."), link[0])
+    raise SecureError(t("Tailscale said: {text}", text=text.splitlines()[-1][:200]) if text else t("Tailscale didn't answer."))
 
 
 def _serve_config() -> dict[str, Any]:
@@ -94,11 +95,11 @@ def turn_on_secure(port: int) -> None:
     taken = {str(number) for number in config.get("TCP") or {}}
     free = next((number for number in _HTTPS_PORTS if str(number) not in taken), None)
     if free is None:
-        raise SecureError("Other apps on this computer already use all of Tailscale's usual secure addresses.")
+        raise SecureError(t("Other apps on this computer already use all of Tailscale's usual secure addresses."))
     _tailscale("serve", "--bg", f"--https={free}", f"http://127.0.0.1:{port}", timeout=10)
     _MADE_HERE.write_text(str(free), "utf-8")
     if not _secure_urls(port, _serve_config()):
-        raise SecureError("Tailscale is still setting up the address. Try again in a minute.")
+        raise SecureError(t("Tailscale is still setting up the address. Try again in a minute."))
 
 
 def turn_off_secure(port: int) -> None:

@@ -14,7 +14,7 @@ import { UpdateCard } from "@/components/update";
 import { WearAgain } from "@/components/wear-again";
 import { Picture } from "@/components/picture";
 import { PersonButton, useWardrobe } from "@/components/wardrobe-gate";
-import { dayKey, daysUntil, isToday, pickedOn } from "@/lib/format";
+import { dayKey, daysUntil, isToday, pickedOn, sky } from "@/lib/format";
 import { locale, rich, t } from "@/lib/i18n";
 import { MOODS, stillNeeded } from "@/lib/looks";
 import { clearAround, pickLooks, useKept, usePicking, useStore } from "@/lib/store";
@@ -168,7 +168,7 @@ function Masthead({ weather, loading }: { weather: Weather | null | undefined; l
         <PersonButton className="-mr-1 inline-flex md:hidden" />
       </div>
       <h1 className={`mt-1 min-h-[1.05em] text-[2.75rem] leading-[1.05] font-medium md:text-7xl ${loading ? "" : "appear"}`}>
-        {loading ? "\u00a0" : weather ? t("{temperature}° and {condition}", { temperature: weather.temperature, condition: weather.condition.toLowerCase() }) : t("What to wear today")}
+        {loading ? "\u00a0" : weather ? t("{temperature}° and {condition}", { temperature: weather.temperature, condition: sky(weather.condition) }) : t("What to wear today")}
       </h1>
       {weather === null && !loading ? (
         <Link href="/settings/weather" transitionTypes={["forward"]} className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-accent">

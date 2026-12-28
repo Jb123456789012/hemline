@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import httpx
 import psutil
 
+from .language import later, t
 from . import config, settings_store
 from .comfyui_client import ComfyClient, ComfyError
 from .settings_store import Settings
@@ -22,7 +23,7 @@ log = logging.getLogger(__name__)
 
 WINDOWS = sys.platform == "win32"
 START_TIMEOUT = 240  # the first start after an install compiles thousands of files
-NOT_SET_UP = "ComfyUI isn't set up yet. Open Settings and press Set up ComfyUI."
+NOT_SET_UP = later("ComfyUI isn't set up yet. Open Settings and press Set up ComfyUI.")
 
 
 @dataclass(frozen=True)
@@ -168,8 +169,8 @@ class ComfyProcess:
                 await comfy.ping()  # raises with the address that didn't answer
             install = await asyncio.to_thread(find_install, settings)
             if install is None:
-                raise ComfyError(NOT_SET_UP)
-            report("Starting ComfyUI")
+                raise ComfyError(t(NOT_SET_UP))
+            report(t("Starting ComfyUI"))
             await self._start(install, settings)
         return comfy
 
@@ -193,12 +194,12 @@ class ComfyProcess:
             )
         for _ in range(START_TIMEOUT):
             if self._process.poll() is not None:
-                raise ComfyError(f"ComfyUI stopped while starting. The reason is at the end of {config.COMFYUI_LOG}.")
+                raise ComfyError(t("ComfyUI stopped while starting. The reason is at the end of {COMFYUI_LOG}.", COMFYUI_LOG=config.COMFYUI_LOG))
             if await self.answers(settings):
                 return
             await asyncio.sleep(1)
         self.stop()
-        raise ComfyError(f"ComfyUI took too long to start. {config.COMFYUI_LOG} has the details.")
+        raise ComfyError(t("ComfyUI took too long to start. {COMFYUI_LOG} has the details.", COMFYUI_LOG=config.COMFYUI_LOG))
 
     def stop(self) -> None:
         if not self.started_here or self._process is None:

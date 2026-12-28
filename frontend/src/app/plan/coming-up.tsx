@@ -10,7 +10,7 @@ import { useToast } from "@/components/toast";
 import { BackButton, Button, buttonClass, Loading, Pill, Row, Sheet, SheetFoot } from "@/components/ui";
 import { WeatherIcon } from "@/components/weather-icon";
 import { api } from "@/lib/api";
-import { dayName, daysUntil, fromKey, onDay, sentenceCase, shortDate } from "@/lib/format";
+import { dayName, daysUntil, fromKey, onDay, sentenceCase, shortDate, sky } from "@/lib/format";
 import { t } from "@/lib/i18n";
 import { MOODS, stillNeeded } from "@/lib/looks";
 import { reload, useKept, useStore } from "@/lib/store";
@@ -147,7 +147,7 @@ function PlanWeek({ days, onClose }: { days: PlanDay[]; onClose: () => void }) {
 function forecast(weather: DayWeather, trip: string | null): string {
   const chance = weather.precipitationChance;
   const rain = chance !== null && chance >= 20 ? t(" {chance}% chance of rain or snow.", { chance }) : "";
-  const condition = weather.condition.toLowerCase();
+  const condition = sky(weather.condition);
   return `${trip ? t("In {trip}: ", { trip }) : ""}${t("{condition}, high {high}°, low {low}°.", { condition: trip ? condition : sentenceCase(condition), high: weather.high, low: weather.low })}${rain}`;
 }
 

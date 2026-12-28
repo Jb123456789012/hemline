@@ -479,7 +479,7 @@ export interface ProviderTest {
 }
 
 export interface ComfySetup {
-  job: { running: boolean; message: string; error: string | null; doneBytes: number; totalBytes: number };
+  job: { running: boolean; paused: boolean; message: string; error: string | null; doneBytes: number; totalBytes: number };
   ready: boolean;
   comfyRunning: boolean;
   needsInstall: boolean;

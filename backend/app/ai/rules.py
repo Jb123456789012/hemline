@@ -12,6 +12,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..language import later, t
+from ..words import color_word, said_of
 from ..models import ClothingItem, utcnow
 from ..wardrobe import is_one_piece, wear_order, worn_recently
 from .colors import COLOR_HEX, Shade, shade
@@ -55,13 +57,13 @@ def _match(a: Shade | None, b: Shade | None) -> tuple[float, str]:
 _DRESSY = {"athletic": 0.5, "casual": 1.0, "smart-casual": 2.0, "formal": 3.0}
 _MOOD_DRESSY = {"work": 2.0, "sharp": 2.4, "date night": 2.0, "relaxed": 1.0, "cozy": 1.0, "outdoors": 0.9, "workout": 0.5}
 _NAMES = {
-    "work": ("Work", "Office", "Workday"),
-    "sharp": ("Sharp", "Polished", "Dressed-Up"),
-    "date night": ("Evening", "Date Night", "Night Out"),
-    "cozy": ("Cozy", "Comfy", "Lazy Day"),
-    "outdoors": ("Outdoor", "Trail", "Walking"),
-    "workout": ("Gym", "Training", "Workout"),
-    "": ("Easy", "Casual", "Weekend", "Everyday", "Relaxed"),
+    "work": (later("Work {color}"), later("Office {color}"), later("Workday {color}")),
+    "sharp": (later("Sharp {color}"), later("Polished {color}"), later("Dressed-Up {color}")),
+    "date night": (later("Evening {color}"), later("Date Night {color}"), later("Night Out {color}")),
+    "cozy": (later("Cozy {color}"), later("Comfy {color}"), later("Lazy Day {color}")),
+    "outdoors": (later("Outdoor {color}"), later("Trail {color}"), later("Walking {color}")),
+    "workout": (later("Gym {color}"), later("Training {color}"), later("Workout {color}")),
+    "": (later("Easy {color}"), later("Casual {color}"), later("Weekend {color}"), later("Everyday {color}"), later("Relaxed {color}")),
 }
 
 _COLD_ONLY = re.compile("scarf|beanie|glove|mitten|earmuff")
@@ -448,14 +450,15 @@ class Stylist:
 
     def describe(self, looks: Sequence[Look]) -> None:
         """Gives each its name and a few sentences on why it works."""
-        names = list(_NAMES.get(self.mood, _NAMES[""]))
-        self.chance.shuffle(names)
+        called = list(_NAMES.get(self.mood, _NAMES[""]))
+        self.chance.shuffle(called)
         start = self.chance.randrange(3)
         for n, look in enumerate(looks):
             core = [i for i in look.items if i.category in ("top", "bottom")]
             accent = next((i for i in core if (s := item_shade(i)) and not s.neutral), core[0])
-            color = accent.primary_color.title() or accent.sub_category.title() or "Outfit"
-            look.name = f"{names[n % len(names)]} {color}"[:120]
+            color = accent.primary_color or accent.sub_category or "outfit"
+            # English names are in title case, and other languages start with the color.
+            look.name = t(called[n % len(called)], color=color.title(), Color=_start(color_word(color)))[:120]
             lines = (self.weather_line(look.items, start + n), color_line(look.items, start + n), self._rested(look.items))
             look.reasoning = " ".join(line for line in lines if line)
 
@@ -468,26 +471,26 @@ class Stylist:
         warmest = max((i.warmth_score for i in items if i.category in ("top", "outerwear")), default=3)
         shoes = next((i for i in items if i.category == "shoes"), None)
         if self.wet and shoes and _WET_SHOES.search(shoes.sub_category.lower()):
-            return f"It looks wet out, and the {_noun(shoes)} can handle it."
+            return t("It looks wet out, and the {shoes} can handle it.", **said_of("shoes", _noun(shoes)))
         if self.wet and layer:
-            return _say(turn, f"It looks wet out, so bring the {_noun(layer)}.", f"Take the {_noun(layer)} in case it rains or snows.", f"There's a good chance of rain or snow, so wear the {_noun(layer)}.")
+            return _say(turn, t("It looks wet out, so bring the {layer}.", **said_of("layer", _noun(layer))), t("Take the {layer} in case it rains or snows.", **said_of("layer", _noun(layer))), t("There's a good chance of rain or snow, so wear the {layer}.", **said_of("layer", _noun(layer))))
         if self.needs_layer and layer:
-            return _say(turn, f"The high is only {high}, so you'll want the {_noun(layer)}.", f"It only gets up to {high}, so wear the {_noun(layer)} on top.", f"The {_noun(layer)} will keep you warm, with a high of {high}.")
+            return _say(turn, t("The high is only {high}, so you'll want the {layer}.", high=high, **said_of("layer", _noun(layer))), t("It only gets up to {high}, so wear the {layer} on top.", high=high, **said_of("layer", _noun(layer))), t("The {layer} will keep you warm, with a high of {high}.", **said_of("layer", _noun(layer)), high=high))
         if self.needs_layer and warmest < 4:
-            return f"It only gets up to {high}, so add something warm on top."
+            return t("It only gets up to {high}, so add something warm on top.", high=high)
         if self.celsius >= 24 and warmest > 2:
-            return f"This may be too warm for {high} unless you'll be indoors."
+            return t("This may be too warm for {high} unless you'll be indoors.", high=high)
         if self.celsius >= 24:
-            return _say(turn, f"This is light enough for a high of {high}.", f"It'll get up to {high}, and this should keep you cool.", f"This is a good one for a {high} day.")
+            return _say(turn, t("This is light enough for a high of {high}.", high=high), t("It'll get up to {high}, and this should keep you cool.", high=high), t("This is a good one for a {high} day.", high=high))
         if self.celsius < 14:
-            return f"This is warm enough for a high of {high}."
-        return _say(turn, f"This should be comfortable with a high of {high}.", f"This is about right for a {high} day.", f"It'll get up to {high}, so you shouldn't need anything warmer.")
+            return t("This is warm enough for a high of {high}.", high=high)
+        return _say(turn, t("This should be comfortable with a high of {high}.", high=high), t("This is about right for a {high} day.", high=high), t("It'll get up to {high}, so you shouldn't need anything warmer.", high=high))
 
     def _rested(self, items: Sequence[ClothingItem]) -> str:
         rested = [i for i in items if i.last_worn_at is not None and (self.now - i.last_worn_at).days >= 21]
         if rested:
             item = min(rested, key=lambda i: i.last_worn_at)  # type: ignore[arg-type, return-value]
-            return f"You haven't worn the {_noun(item)} in {(self.now - item.last_worn_at).days // 7} weeks."  # type: ignore[operator]
+            return t("You haven't worn the {item} in {weeks} weeks.", **said_of("item", _noun(item)), weeks=(self.now - item.last_worn_at).days // 7)  # type: ignore[operator]
         return ""
 
 
@@ -522,6 +525,10 @@ def _noun(item: ClothingItem) -> str:
     return item.sub_category.lower() or {"outerwear": "jacket", "accessory": "accessory"}.get(item.category, item.category)
 
 
+def _start(text: str) -> str:
+    return text[:1].upper() + text[1:]
+
+
 def _say(turn: int, *wordings: str) -> str:
     return wordings[turn % len(wordings)]
 
@@ -532,31 +539,32 @@ def color_line(items: Sequence[ClothingItem], turn: int = 0) -> str:
     if not core:
         return ""
     if len(core) == 1:
-        name = core[0].primary_color.lower()
+        name = color_word(core[0].primary_color)
         found = item_shade(core[0])
         if not name:
             return ""
-        return f"{name.capitalize()} goes with almost anything." if found and found.neutral else f"The {name} stands out on its own."
+        return t("{Name} goes with almost anything.", Name=_start(name)) if found and found.neutral else t("The {name} stands out on its own.", name=name)
     a, b = core[0], core[1]
     first, second = item_shade(a), item_shade(b)
     kind = _match(first, second)[1]
-    one, two = a.primary_color.lower(), b.primary_color.lower()
+    one, two = color_word(a.primary_color.lower()), color_word(b.primary_color.lower())
+    One = _start(one)
     if kind == "unknown" or not first or not second:
         return ""
     if kind == "same":
-        return f"Wearing {one} on top and bottom looks put together."
+        return t("Wearing {one} on top and bottom looks put together.", one=one)
     if kind == "neutral":
         if abs(first.light - second.light) > 0.35:
-            return _say(turn, f"{one.capitalize()} and {two} always look good together.", f"You get a nice contrast with {one} and {two}.", f"You can't go wrong with {one} and {two}.")
-        return _say(turn, f"{one.capitalize()} and {two} are both easy to wear.", f"{one.capitalize()} goes well with {two}.", f"{one.capitalize()} and {two} are a simple match.")
+            return _say(turn, t("{One} and {two} always look good together.", One=One, two=two), t("You get a nice contrast with {one} and {two}.", one=one, two=two), t("You can't go wrong with {one} and {two}.", one=one, two=two))
+        return _say(turn, t("{One} and {two} are both easy to wear.", One=One, two=two), t("{One} goes well with {two}.", One=One, two=two), t("{One} and {two} are a simple match.", One=One, two=two))
     if kind == "anchor":
         loud, quiet = (two, one) if first.neutral else (one, two)
-        return _say(turn, f"The {quiet} keeps it simple, so the {loud} stands out.", f"The {loud} adds some color to the {quiet}.", f"The {loud} and {quiet} go well together.")
+        return _say(turn, t("The {quiet} keeps it simple, so the {loud} stands out.", quiet=quiet, loud=loud), t("The {loud} adds some color to the {quiet}.", loud=loud, quiet=quiet), t("The {loud} and {quiet} go well together.", loud=loud, quiet=quiet))
     if kind == "close":
-        return f"{one.capitalize()} and {two} are similar colors, so they go well together."
+        return t("{One} and {two} are similar colors, so they go well together.", One=One, two=two)
     if kind == "opposite":
-        return f"{one.capitalize()} and {two} are nearly opposite colors, so they both stand out."
-    return f"{one.capitalize()} and {two} can be hard to wear together. Try swapping one for a neutral color."
+        return t("{One} and {two} are nearly opposite colors, so they both stand out.", One=One, two=two)
+    return t("{One} and {two} can be hard to wear together. Try swapping one for a neutral color.", One=One, two=two)
 
 
 # --- A second opinion on someone's own look --------------------------------------------
@@ -568,8 +576,8 @@ def review(items: Sequence[ClothingItem], weather: Weather | None, taste: Taste)
     categories = {i.category for i in items}
     dressed = any(is_one_piece(i) for i in items) or {"top", "bottom"} <= categories
     if not dressed:
-        missing = "a bottom" if "top" in categories else "a top" if "bottom" in categories else "a top and a bottom"
-        return {"verdict": "unfinished", "lines": [f"Add {missing} to finish the outfit."]}
+        missing = t("Add a bottom to finish the outfit.") if "top" in categories else t("Add a top to finish the outfit.") if "bottom" in categories else t("Add a top and a bottom to finish the outfit.")
+        return {"verdict": "unfinished", "lines": [missing]}
     core = [i for i in items if i.category in ("top", "bottom")]
     color = min((_match(item_shade(a), item_shade(b))[0] for n, a in enumerate(core) for b in core[n + 1 :]), default=0.8)
     lines = [line for line in (color_line(items),) if line]
@@ -578,7 +586,7 @@ def review(items: Sequence[ClothingItem], weather: Weather | None, taste: Taste)
     if gap >= 1.5:
         dressiest = max((i for i in items if i.category != "accessory"), key=lambda i: _DRESSY.get(i.formality, 1.0))
         plainest = min((i for i in items if i.category != "accessory"), key=lambda i: _DRESSY.get(i.formality, 1.0))
-        lines.append(f"The {_noun(dressiest)} is a lot dressier than the {_noun(plainest)}.")
+        lines.append(t("The {dressiest} is a lot dressier than the {plainest}.", **said_of("dressiest", _noun(dressiest)), **said_of("plainest", _noun(plainest))))
     weather_line = stylist.weather_line(items)
     if weather_line:
         lines.append(weather_line)

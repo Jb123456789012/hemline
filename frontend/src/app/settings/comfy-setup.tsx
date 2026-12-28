@@ -88,7 +88,7 @@ export function ComfySetupPanel({ onSettings }: { onSettings: (settings: Setting
     );
   }
 
-  const started = job.message === "Paused" || job.error !== null;
+  const started = job.paused || job.error !== null;
   return (
     <div className="rounded-2xl bg-tile p-4">
       <p className="text-sm font-semibold">{state.needsInstall ? t("Set up ComfyUI") : t("Finish setting up ComfyUI")}</p>

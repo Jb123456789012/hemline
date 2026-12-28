@@ -6,6 +6,8 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from functools import cached_property
 
+from .language import later, plural, t
+from .words import several
 from .ai.colors import shade
 from .ai.lookbook import piece_kinds
 from .ai.rules import Stylist, Taste, asked_for, bare_legs, suits_picks, suits_style
@@ -68,8 +70,8 @@ def called(item: ClothingItem) -> str:
     """Several of an item, such as "black t-shirts"."""
     _, kind, color = likeness(item)
     name = _CALLED.get(kind, kind)
-    several = name if name.endswith("s") and not name.endswith("ss") else f"{name}es" if name.endswith(("ch", "sh", "ss", "x")) else f"{name}s"
-    return " ".join(filter(None, (color, several)))
+    many = name if name.endswith("s") and not name.endswith("ss") else f"{name}es" if name.endswith(("ch", "sh", "ss", "x")) else f"{name}s"
+    return several(many, color)
 
 
 @dataclass
@@ -90,12 +92,11 @@ class Opinion:
     goes_with: list[ClothingItem]
 
 
+_NUMBERS = tuple(map(later, ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")))
+
+
 def _number(n: int) -> str:
-    return ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")[n] if n < 10 else str(n)
-
-
-def _outfits(n: int) -> str:
-    return f"{n} {'outfit' if n == 1 else 'outfits'}"
+    return t(_NUMBERS[n]) if n < 10 else str(n)
 
 
 class Closet:
@@ -213,26 +214,30 @@ class Closet:
     def opinion(self, item: ClothingItem) -> Opinion:
         alike, goes_with = self.alike(item), self.partners(item)
         outfits = self.adds(item)
-        what = {"shoes": "shoes", "outerwear": "a jacket or coat"}.get(item.category)
+        finishes = item.category in ("shoes", "outerwear")
         if asked_for(self.taste.notes, item) < 0:
-            verdict, title, text = "skip", "You said you don't wear this", "It's in your notes under You > My style."
+            verdict, title, text = "skip", t("You said you don't wear this"), t("It's in your notes under You > My style.")
         elif len(alike) >= ENOUGH:
-            verdict, title, text = "skip", f"You already own {_number(len(alike))} like this", "You can probably skip it, unless one of yours is worn out."
+            verdict, title, text = "skip", t("You already own {number} like this", number=_number(len(alike))), t("You can probably skip it, unless one of yours is worn out.")
         elif alike:
-            verdict, title = "maybe", f"You already own {_number(len(alike))} like this"
-            text = "Get it if you wear yours a lot, or if yours is worn out." if len(alike) == 1 else "Get it if you wear yours a lot, or if one is worn out."
+            verdict, title = "maybe", t("You already own {number} like this", number=_number(len(alike)))
+            text = t("Get it if you wear yours a lot, or if yours is worn out.") if len(alike) == 1 else t("Get it if you wear yours a lot, or if one is worn out.")
         elif item.category == "accessory":
-            verdict, title, text = "maybe", "You don't own one like this", "Accessories go with most outfits, so it's up to you."
+            verdict, title, text = "maybe", t("You don't own one like this"), t("Accessories go with most outfits, so it's up to you.")
         elif item.category == "pajamas":
-            verdict, title, text = "maybe", "You don't own any like this", "Pajamas aren't part of outfits, so it's up to you."
+            verdict, title, text = "maybe", t("You don't own any like this"), t("Pajamas aren't part of outfits, so it's up to you.")
         elif is_one_piece(item):
-            finished = f"You have {_number(len(goes_with))} {'pair' if len(goes_with) == 1 else 'pairs'} of shoes that {'goes' if len(goes_with) == 1 else 'go'} well with it."
-            verdict, title, text = "buy" if goes_with else "maybe", "You don't own one like this", finished if goes_with or self.of["shoes"] else "It's an outfit on its own."
+            pairs = len(goes_with)
+            finished = plural(pairs, "You have one pair of shoes that goes well with it.", "You have {number} pairs of shoes that go well with it.", number=_number(pairs))
+            verdict, title, text = "buy" if goes_with else "maybe", t("You don't own one like this"), finished if goes_with or self.of["shoes"] else t("It's an outfit on its own.")
         elif not goes_with:
-            verdict, title, text = "skip", "This doesn't go with much you own", "You'd need to buy something else to wear it with."
+            verdict, title, text = "skip", t("This doesn't go with much you own"), t("You'd need to buy something else to wear it with.")
         elif outfits == 0:
-            verdict, title, text = "maybe", "You already have what you need", f"It goes with your clothes, but every outfit it suits already has {what} to go with it."
+            verdict, title, text = "maybe", t("You already have what you need"), t("It goes with your clothes, but every outfit it suits already has shoes to go with it.") if item.category == "shoes" else t("It goes with your clothes, but every outfit it suits already has a jacket or coat to go with it.")
         else:
-            verdict, title = "buy" if outfits >= WORTH_IT else "maybe", f"This would give you {outfits} new {'outfit' if outfits == 1 else 'outfits'}"
-            text = f"None of your {'shoes go' if item.category == 'shoes' else 'jackets and coats go'} well with those yet." if what else f"It goes well with {len(goes_with)} of your {'bottoms' if item.category == 'top' else 'tops'}."
+            verdict, title = "buy" if outfits >= WORTH_IT else "maybe", plural(outfits, "This would give you {n} new outfit", "This would give you {n} new outfits")
+            if finishes:
+                text = t("None of your shoes go well with those yet.") if item.category == "shoes" else t("None of your jackets and coats go well with those yet.")
+            else:
+                text = t("It goes well with {n} of your bottoms.", n=len(goes_with)) if item.category == "top" else t("It goes well with {n} of your tops.", n=len(goes_with))
         return Opinion(verdict, title, text, outfits, alike, goes_with)

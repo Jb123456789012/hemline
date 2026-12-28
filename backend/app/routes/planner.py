@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import Field, model_validator
 from sqlalchemy.orm import Session
 
+from ..language import everywhere, later, plural, t
 from .. import pajamas, settings_store, styling, weather
 from ..ai.rules import daytime_celsius
 from ..models import ClothingItem, Outfit, PlannedLook, Trip, Wear, WornDay
@@ -126,7 +127,7 @@ def plan_look(body: PlanIn, session: Db, person_id: PersonId) -> PlannedOut:
 def _planned_look(session: Session, planned_id: int, person_id: int) -> PlannedLook:
     row = session.get(PlannedLook, planned_id)
     if row is None or row.person_id != person_id:
-        raise HTTPException(404, "That outfit is no longer in your plan.")
+        raise HTTPException(404, t("That outfit is no longer in your plan."))
     return row
 
 
@@ -261,7 +262,7 @@ async def say_how_it_was(day: date, body: FeltIO, request: Request, session: Db,
     """Remembers how a day's outfit was, with the weather that day, so the next outfits suit them better."""
     day = past_or_today(day)
     if session.query(Wear).filter(Wear.person_id == person_id, Wear.day == day.isoformat()).count() == 0:
-        raise HTTPException(409, "Add what you wore that day first.")
+        raise HTTPException(409, t("Add what you wore that day first."))
 
     def answer() -> WornDay | None:
         return session.query(WornDay).filter(WornDay.person_id == person_id, WornDay.day == day.isoformat()).first()
@@ -299,9 +300,9 @@ class TripIn(ApiModel):
     @model_validator(mode="after")
     def _in_order(self) -> TripIn:
         if self.end_day < self.start_day:
-            raise ValueError("The trip ends before it starts.")
+            raise ValueError(t("The trip ends before it starts."))
         if (self.end_day - self.start_day).days >= MAX_TRIP_DAYS:
-            raise ValueError(f"Trips can be up to {MAX_TRIP_DAYS} days long.")
+            raise ValueError(t("Trips can be up to {MAX_TRIP_DAYS} days long.", MAX_TRIP_DAYS=MAX_TRIP_DAYS))
         return self
 
 
@@ -347,24 +348,24 @@ async def _trip_days(request: Request, trip: Trip) -> list[dict[str, Any]]:
     return [{**entry, "weather": forecast.get(entry["day"], entry["weather"])} for entry in trip.days]
 
 
-_PAJAMAS = "Pajamas"  # for people who have none in their closet
-_REMINDERS = (_PAJAMAS, "Sleepwear")  # as earlier versions called it
+_PAJAMAS = later("Pajamas")  # for people who have none in their closet
+_REMINDERS = {*everywhere(_PAJAMAS), "Sleepwear"}  # as earlier versions called it
 
 
 def _bag(nights: int, conditions: list[dict[str, Any]], has_pajamas: bool) -> list[dict[str, Any]]:
     """Things nobody photographs but everybody forgets."""
     days = nights + 1
-    names = [f"Underwear for {days} {'day' if days == 1 else 'days'}", f"Socks for {days} {'day' if days == 1 else 'days'}"]
+    names = [plural(days, "Underwear for {n} day", "Underwear for {n} days"), plural(days, "Socks for {n} day", "Socks for {n} days")]
     if nights:
-        names += [*([] if has_pajamas else [_PAJAMAS]), "Toothbrush and toiletries"]
-    names.append("Phone charger")
+        names += [*([] if has_pajamas else [t(_PAJAMAS)]), t("Toothbrush and toiletries")]
+    names.append(t("Phone charger"))
     if any((d.get("precipitationChance") or 0) >= 40 or d["icon"] in ("rain", "storm") for d in conditions):
-        names.append("Umbrella")
+        names.append(t("Umbrella"))
     hot = [d for d in conditions if d["high"] >= (77 if d["tempUnit"] == "F" else 25)]
     if hot:
-        names += ["Sunscreen", "Sunglasses"]
+        names += [t("Sunscreen"), t("Sunglasses")]
     if any(d["low"] <= (36 if d["tempUnit"] == "F" else 2) for d in conditions):
-        names.append("Hat and gloves")
+        names.append(t("Hat and gloves"))
     return [{"name": name, "packed": False} for name in names]
 
 
@@ -466,7 +467,7 @@ async def add_trip(body: TripIn, request: Request, session: Db, ai: Ai, person_i
 def _trip(session: Session, trip_id: int, person_id: int) -> Trip:
     trip = session.get(Trip, trip_id)
     if trip is None or trip.person_id != person_id:
-        raise HTTPException(404, "That trip no longer exists.")
+        raise HTTPException(404, t("That trip no longer exists."))
     return trip
 
 
@@ -488,7 +489,7 @@ async def update_trip(trip_id: int, body: TripUpdate, request: Request, session:
         )
         trip.pajama_ids = [row.id for row in mine.order_by(ClothingItem.id)]
         others = [e for e in trip.extras if e["name"] not in _REMINDERS]
-        trip.extras = others if trip.pajama_ids else [{"name": _PAJAMAS, "packed": False}, *others]
+        trip.extras = others if trip.pajama_ids else [{"name": t(_PAJAMAS), "packed": False}, *others]
     session.commit()
     return await _trip_out(request, session, trip)
 
@@ -499,7 +500,7 @@ async def repack_day(trip_id: int, day: date, request: Request, session: Db, ai:
     trip = _trip(session, trip_id, person_id)
     entry = next((d for d in trip.days if d["day"] == day.isoformat()), None)
     if entry is None:
-        raise HTTPException(404, "That day isn't part of the trip.")
+        raise HTTPException(404, t("That day isn't part of the trip."))
     others = [d["outfitId"] for d in trip.days if d is not entry]
     used = Counter(i for o in session.query(Outfit).filter(Outfit.id.in_(others)) for i in o.item_ids)
     old = session.get(Outfit, entry["outfitId"])

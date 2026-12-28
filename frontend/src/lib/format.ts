@@ -1,4 +1,4 @@
-import { locale, t } from "./i18n";
+import { later, locale, t } from "./i18n";
 import { small, word } from "./words";
 
 export function titleCase(text: string): string {
@@ -142,3 +142,8 @@ export const isPlural = (item: { subCategory: string }) => /[^s]s$/i.test(item.s
 
 /** A season, material or occasion by itself, such as "Summer". */
 export const heading = (text: string) => sentenceCase(word(text));
+
+/** The weather as the backend names it, for in a sentence. */
+const SKIES: string[] = [later("Clear"), later("Partly cloudy"), later("Overcast"), later("Fog"), later("Drizzle"), later("Rain"), later("Snow"), later("Rain showers"), later("Snow showers"), later("Thunderstorm"), later("Mixed")];
+
+export const sky = (condition: string) => (SKIES.includes(condition) ? t(condition) : condition).toLowerCase();

@@ -61,7 +61,9 @@ function noun(names: Names, name: string): { text: string; form: Form } {
     const form = found.slice(cut + 1) as Form;
     const more = known(words.slice(0, from), (text) => {
       const forms = names.kinds[text] ?? names.colors[text];
-      return forms && agree(forms, form);
+      if (forms) return agree(forms, form);
+      const mixed = shade(names, text, form); // such as "dark green"
+      return mixed === text ? undefined : mixed;
     });
     return { text: [found.slice(0, cut), ...more.reverse()].join(" "), form };
   }

@@ -8,6 +8,8 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from pydantic.alias_generators import to_camel
 
+from .language import t
+
 Category = Literal["top", "bottom", "outerwear", "shoes", "accessory", "pajamas"]
 Formality = Literal["casual", "smart-casual", "formal", "athletic"]
 Season = Literal["spring", "summer", "fall", "winter"]
@@ -253,7 +255,7 @@ class SettingsUpdate(ApiModel):
             return None
         value = value.strip().rstrip("/")
         if not value.startswith(("http://", "https://")):
-            raise ValueError("The address must start with http:// or https://")
+            raise ValueError(t("The address must start with http:// or https://"))
         return value
 
     @field_validator("gemini_model", "lm_studio_model")
@@ -270,14 +272,14 @@ class SettingsUpdate(ApiModel):
         for model in cleaned:
             # This check is what keeps the app at $0.
             if not model.endswith(":free"):
-                raise ValueError(f"'{model}' is not a free model. OpenRouter free models end in ':free'.")
+                raise ValueError(t("'{model}' is not a free model. OpenRouter free models end in ':free'.", model=model))
         return cleaned
 
     @field_validator("provider_priority")
     @classmethod
     def _complete_priority(cls, value: list[ProviderName] | None) -> list[ProviderName] | None:
         if value is not None and sorted(value) != sorted(PROVIDERS):
-            raise ValueError("Priority must list every provider exactly once.")
+            raise ValueError(t("Priority must list every provider exactly once."))
         return value
 
 
@@ -296,7 +298,7 @@ class CloudflareConnection(ApiModel):
         # People can also paste the address of their dashboard, which has the ID in it.
         found = re.search(r"(?<![0-9a-f])[0-9a-f]{32}(?![0-9a-f])", value.lower())
         if not found:
-            raise ValueError("An account ID is 32 letters and numbers.")
+            raise ValueError(t("An account ID is 32 letters and numbers."))
         return found.group()
 
     @field_validator("token")
@@ -304,7 +306,7 @@ class CloudflareConnection(ApiModel):
     def _check_token(cls, value: str) -> str:
         value = value.strip().removeprefix("Bearer ").strip()
         if not re.fullmatch(r"[\w-]{20,}", value, re.ASCII):
-            raise ValueError("That doesn't look like a Cloudflare API token.")
+            raise ValueError(t("That doesn't look like a Cloudflare API token."))
         return value
 
 

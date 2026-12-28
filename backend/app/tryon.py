@@ -7,7 +7,7 @@ import logging
 import time
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +15,8 @@ import httpx
 
 from PIL import Image
 
+from .language import again, t, together
+from .words import garment
 from . import config, dress, gpu, imaging
 from .ai import lmstudio
 from .cloudflare import Cloudflare, editor as cloudflare_editor
@@ -51,7 +53,7 @@ class TryOnJob:
     mode: str
     status: str = "running"  # running, done, failed or cancelled
     progress: float = 0
-    message: str = "Getting ready"
+    message: str = field(default_factory=lambda: t("Getting ready"))
     render_url: str | None = None
     note: str | None = None
     finished_at: float | None = None
@@ -64,9 +66,9 @@ class TryOnJob:
             "mode": self.mode,
             "status": self.status,
             "progress": round(min(1.0, max(0.0, self.progress)), 3),
-            "message": self.message,
+            "message": again(self.message),
             "renderUrl": self.render_url,
-            "note": self.note,
+            "note": again(self.note),
         }
 
 
@@ -147,17 +149,17 @@ class TryOnManager:
                 image = await asyncio.to_thread(imaging.flat_lay, pieces, avatar)
             else:
                 if avatar is None:
-                    raise ComfyError("Add a full-body reference photo in Settings first.")
+                    raise ComfyError(t("Add a full-body reference photo in Settings first."))
                 image = await self._render(job, settings, garments, avatar)
             await asyncio.to_thread(self._store, job, image)
-            job.progress, job.status, job.message = 1, "done", "Ready"
+            job.progress, job.status, job.message = 1, "done", t("Ready")
         except asyncio.CancelledError:
-            job.status, job.message = "cancelled", "Stopped"
+            job.status, job.message = "cancelled", t("Stopped")
         except (ComfyError, gpu.GpuBusyError) as exc:
             job.status, job.message = "failed", str(exc)
         except Exception:
             log.exception("Try-on job failed")
-            job.status, job.message = "failed", "The preview couldn't be made. The server window has the details."
+            job.status, job.message = "failed", t("The preview couldn't be made. The server window has the details.")
         finally:
             job.finished_at = time.monotonic()
 
@@ -179,7 +181,7 @@ class TryOnManager:
         if job.mode == "cloudflare":
             return await self._dress_at_cloudflare(job, settings, garments, avatar)
         workflow = load_workflow(job.mode, settings.customWorkflowName)
-        job.message = "Connecting to ComfyUI"
+        job.message = t("Connecting to ComfyUI")
 
         def report(message: str) -> None:
             job.message = message
@@ -188,8 +190,7 @@ class TryOnManager:
         missing = await comfy.missing_nodes(workflow)
         if missing:
             raise ComfyError(
-                f"ComfyUI is missing nodes this workflow needs: {', '.join(missing)}. "
-                "For the built-in one, press Set up ComfyUI in Settings. The README covers the others."
+                t("ComfyUI is missing nodes this workflow needs: {missing}. For the built-in one, press Set up ComfyUI in Settings. The README covers the others.", missing=', '.join(missing))
             )
 
         if uses_built_in(job.mode, settings.customWorkflowName):
@@ -198,17 +199,17 @@ class TryOnManager:
         per_garment = GARMENT in tokens_in(workflow)
         if per_garment:
             passes = [[g] for g in sorted(garments, key=lambda g: WEAR_ORDER.get(g.category, 9)) if g.category in WEAR_ORDER]
-            left_out = [g.description for g in garments if g.category not in WEAR_ORDER]
+            left_out = [garment(g.description) for g in garments if g.category not in WEAR_ORDER]
             if left_out:
-                job.note = f"This try-on model only handles clothes, so it leaves out: {', '.join(left_out)}."
+                job.note = t("This try-on model only handles clothes, so it leaves out: {items}.", items=', '.join(left_out))
         else:
             passes = [garments]
             if any(g.category == "shoes" for g in garments):
-                job.note = "Shoes often keep their original look in this preview."
+                job.note = t("Shoes often keep their original look in this preview.")
         if not passes:
-            raise ComfyError("This outfit has nothing the try-on model can render.")
+            raise ComfyError(t("This outfit has nothing the try-on model can render."))
 
-        job.message = "Waiting for the graphics card"
+        job.message = t("Waiting for the graphics card")
         async with gpu.exclusive(wait_seconds=600):
             await lmstudio.unload_all(self._client, settings.lmStudioUrl)
             gpu.comfy_models_loaded = True
@@ -222,7 +223,7 @@ class TryOnManager:
     async def _dress(
         self, job: TryOnJob, comfy: ComfyClient, settings: Settings, garments: list[Garment], avatar: Path
     ) -> Image.Image:
-        job.message = "Waiting for the graphics card"
+        job.message = t("Waiting for the graphics card")
         async with gpu.exclusive(wait_seconds=600):
             await lmstudio.unload_all(self._client, settings.lmStudioUrl)
             gpu.comfy_models_loaded = True
@@ -232,7 +233,7 @@ class TryOnManager:
         self, job: TryOnJob, settings: Settings, garments: list[Garment], avatar: Path
     ) -> Image.Image:
         if not settings.cloudflareTokens:
-            raise ComfyError("Cloudflare isn't connected. Connect it under You > Try-on and smoothing.")
+            raise ComfyError(t("Cloudflare isn't connected. Connect it under You > Try-on and smoothing."))
         cloudflare = Cloudflare(self._client, settings.cloudflareAccount, settings.cloudflareTokens[0])
         return await self._put_on(job, garments, avatar, lambda progress: cloudflare_editor(cloudflare, progress))
 
@@ -256,7 +257,7 @@ class TryOnManager:
         with Image.open(avatar) as photo:
             picture = photo.convert("RGB")
         result, note = await dress.dress(picture, steps, editor(progress), begin)
-        job.note = " ".join(filter(None, (hidden, note))) or None
+        job.note = together(hidden, note)
         return result
 
     async def _pass(
@@ -294,6 +295,6 @@ class TryOnManager:
 
         def report(fraction: float, message: str) -> None:
             job.progress = (index + max(0.0, fraction)) / total
-            job.message = message if total == 1 else f"{message} ({index + 1} of {total} garments)"
+            job.message = message if total == 1 else together(message, t("({n} of {total} garments)", n=index + 1, total=total)) or ""
 
         return await asyncio.to_thread(imaging.decode_image, await comfy.run(filled, report))

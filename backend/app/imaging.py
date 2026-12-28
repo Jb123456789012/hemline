@@ -15,6 +15,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageOps, UnidentifiedImageError
 from pillow_heif import register_heif_opener
 from scipy import ndimage
 
+from .language import t
 from . import config
 
 register_heif_opener()
@@ -30,12 +31,12 @@ class ImageError(ValueError):
 
 def decode_image(data: bytes) -> Image.Image:
     if not data:
-        raise ImageError("The file is empty.")
+        raise ImageError(t("The file is empty."))
     try:
         image = Image.open(io.BytesIO(data))
         image.load()
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError, SyntaxError) as exc:
-        raise ImageError("That file isn't a readable photo. Use JPG, PNG, WebP or HEIC.") from exc
+        raise ImageError(t("That file isn't a readable photo. Use JPG, PNG, WebP or HEIC.")) from exc
     image = ImageOps.exif_transpose(image)
     if image.mode in ("RGBA", "LA", "P", "PA"):
         rgba = image.convert("RGBA")
@@ -163,14 +164,14 @@ def remove_background(image: Image.Image) -> Cutout:
             raw: Image.Image = remove(source, session=_rembg_session(), only_mask=True)
         mask = refine_mask(source, np.asarray(raw.convert("L")))
     except Exception as exc:  # model download or inference failure must not lose the photo
-        return Cutout(source.convert("RGBA"), False, f"Background removal failed, so the full photo is used. ({exc})")
+        return Cutout(source.convert("RGBA"), False, t("Background removal failed, so the full photo is used. ({exc})", exc=exc))
 
     solid = mask > 24
     if solid.mean() < 0.01:
         return Cutout(
             source.convert("RGBA"),
             False,
-            "The item was hard to find in this photo, so the full photo is used. A plain background helps.",
+            t("The item was hard to find in this photo, so the full photo is used. A plain background helps."),
         )
     result = source.convert("RGBA")
     result.putalpha(Image.fromarray(mask))
@@ -182,7 +183,7 @@ def remove_background(image: Image.Image) -> Cutout:
         min(result.width, int(cols[-1]) + 1 + pad),
         min(result.height, int(rows[-1]) + 1 + pad),
     )
-    warning = "Part of this item is outside the photo. Step back and take it again to get all of it."
+    warning = t("Part of this item is outside the photo. Step back and take it again to get all of it.")
     return Cutout(result.crop(box), True, warning if _cut_by_frame(mask) else None)
 
 
