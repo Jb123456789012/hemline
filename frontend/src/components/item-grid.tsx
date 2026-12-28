@@ -1,20 +1,20 @@
 import { Check } from "lucide-react";
-import { CATEGORY_LABELS } from "@/lib/looks";
-import { CATEGORIES, type Item } from "@/lib/types";
+import { GROUP_LABELS, groupOf, GROUPS } from "@/lib/clothes";
+import type { Item } from "@/lib/types";
 import { cloth, fullName, Garment } from "./garment";
 
-/** Clothes by category, to tap several of. */
+/** Clothes by group, to tap several of. */
 export function ItemGrid({ items, chosen, onChange }: { items: Item[]; chosen: Set<number>; onChange: (chosen: Set<number>) => void }) {
   function toggle(id: number) {
     const next = new Set(chosen);
     if (!next.delete(id)) next.add(id);
     onChange(next);
   }
-  return CATEGORIES.map((category) => {
-    const mine = items.filter((item) => item.category === category);
+  return GROUPS.map((group) => {
+    const mine = items.filter((item) => groupOf(item) === group);
     return mine.length > 0 && (
-      <section key={category} className="mb-5">
-        <h3 className="mb-2 font-sans text-sm font-semibold tracking-normal text-muted">{CATEGORY_LABELS[category]}</h3>
+      <section key={group} className="mb-5">
+        <h3 className="mb-2 font-sans text-sm font-semibold tracking-normal text-muted">{GROUP_LABELS[group]}</h3>
         <ul className="grid grid-cols-4 gap-2 sm:grid-cols-5">
           {mine.map((item) => {
             const on = chosen.has(item.id);

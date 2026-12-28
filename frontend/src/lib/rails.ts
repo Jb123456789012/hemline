@@ -1,6 +1,7 @@
+import { groupOf } from "./clothes";
 import { swatch } from "./format";
 import { later } from "./i18n";
-import { isOnePiece, wornAs } from "./looks";
+import { wornAs } from "./looks";
 import type { Item } from "./types";
 
 type Named = Pick<Item, "category" | "subCategory">;
@@ -30,7 +31,7 @@ const KINDS: [name: string, where: ReturnType<typeof wornAs>[], words: RegExp][]
 
 /** From left to right on the rail. */
 const ORDER: string[] = [
-  later("Dresses"), later("Tank tops"), later("T-shirts"), later("Polos"), later("Shirts"), later("Long sleeves"), later("Other tops"), later("Hoodies"), later("Sweaters"), later("Jackets"), later("Coats"),
+  later("Dresses and bodysuits"), later("Tank tops"), later("T-shirts"), later("Polos"), later("Shirts"), later("Long sleeves"), later("Other tops"), later("Hoodies"), later("Sweaters"), later("Jackets"), later("Coats"),
   later("Shorts"), later("Skirts"), later("Jeans"), later("Pants"), later("Leggings"), later("Sweatpants"), later("Pajamas"), later("Hats"), later("Accessories"), later("Shoes"),
 ];
 const REST = { top: later("Other tops"), outerwear: later("Jackets"), bottom: later("Pants"), shoes: later("Shoes"), accessory: later("Accessories") };
@@ -38,7 +39,7 @@ const REST = { top: later("Other tops"), outerwear: later("Jackets"), bottom: la
 /** The kind of clothes an item hangs with, such as "T-shirts". Say it with t(). */
 export function kindOf(item: Named): string {
   if (item.category === "pajamas") return later("Pajamas");
-  if (isOnePiece(item)) return later("Dresses");
+  if (groupOf(item) === "dress") return later("Dresses and bodysuits");
   if (isHat(item)) return later("Hats");
   const name = item.subCategory.toLowerCase();
   const where = wornAs(item);

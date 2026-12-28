@@ -3,8 +3,8 @@ import { CATEGORY_LABELS, isOnePiece } from "./looks";
 import { CATEGORIES, type Category, type ClothingTags, type Formality, type Season } from "./types";
 
 /**
- * What people choose from when they add clothes. Dresses and bodysuits have a place of their own there. They are kept
- * as tops with a name that tells them apart, because that's where they are worn.
+ * The groups people see clothes in, everywhere in the app. Dresses and bodysuits have one of their own. They are kept
+ * as tops with a name that tells them apart, because that's where they are worn. So count and list by this, not by category.
  */
 export type Group = Category | "dress";
 export const GROUPS: Group[] = CATEGORIES.flatMap((category): Group[] => (category === "bottom" ? ["bottom", "dress"] : [category]));

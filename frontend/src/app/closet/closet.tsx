@@ -2,7 +2,7 @@
 
 import { Dices, LayoutGrid, LoaderCircle, Plus, Ruler, ScanText, Search, Shirt, SlidersHorizontal, Sparkles, WashingMachine } from "lucide-react";
 import Link from "next/link";
-import { addTransitionType, startTransition, useCallback, useEffect, useMemo, useState, ViewTransition, type CSSProperties, type ReactNode } from "react";
+import { addTransitionType, startTransition, useCallback, useEffect, useMemo, useRef, useState, ViewTransition, type CSSProperties, type ReactNode } from "react";
 import { cloth, Garment, itemName } from "@/components/garment";
 import { useItems } from "@/components/item-provider";
 import { OutfitCard } from "@/components/outfit-card";
@@ -10,16 +10,17 @@ import { CARRY, Settled } from "@/components/screen";
 import { useToast } from "@/components/toast";
 import { Button, buttonClass, inputClass, Loading, PageTitle, Pill, Segmented, Select } from "@/components/ui";
 import { api } from "@/lib/api";
+import { GROUP_LABELS, groupOf, GROUPS, type Group } from "@/lib/clothes";
 import { LEAVING } from "@/lib/condition";
 import { heading, lastWorn, sentenceCase } from "@/lib/format";
 import { plural, t } from "@/lib/i18n";
-import { canFlatten, CATEGORY_LABELS, stillNeeded } from "@/lib/looks";
+import { canFlatten, stillNeeded } from "@/lib/looks";
 import { firstPictures, keepOnRail, ON_SCREEN, onRail, useAllReady } from "@/lib/pictures";
 import { railOrder, railStart } from "@/lib/rails";
 import { readPrints, stopReading, useReading } from "@/lib/reading";
 import { find } from "@/lib/search";
 import { put, useKept, useStore } from "@/lib/store";
-import { CATEGORIES, SEASONS, WARMTH, type Category, type Item, type Outfit, type Season } from "@/lib/types";
+import { SEASONS, WARMTH, type Item, type Outfit, type Season } from "@/lib/types";
 import { middle, valueOf } from "@/lib/value";
 import { colorWord } from "@/lib/words";
 import { Insights } from "./insights";
@@ -80,7 +81,7 @@ export function Closet() {
 function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => void }) {
   const { data: items, error } = useStore("items");
   const { flatten, open, openFrom } = useItems();
-  const [category, setCategory] = useKept<Category | null>("closet.category", null);
+  const [category, setCategory] = useKept<Group | null>("closet.category", null);
   const [color, setColor] = useKept("closet.color", "");
   const [brand, setBrand] = useKept("closet.brand", "");
   const [season, setSeason] = useKept<Season | "">("closet.season", "");
@@ -105,7 +106,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
     () =>
       find(items ?? [], search).filter(
         (i) =>
-          (hangs || !category || i.category === category) &&
+          (hangs || !category || groupOf(i) === category) &&
           (!washing || i.inWash) &&
           (!color || i.primaryColor === color || i.secondaryColors.includes(color)) &&
           (!brand || i.brand === brand) &&
@@ -124,7 +125,7 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
   // Nothing comes in before its picture is there, so no hanger is ever empty.
   const [place, setPlace] = useKept<number | null>("closet.place", null);
   const start = useMemo(() => {
-    const wanted = category ? shown.findIndex((i) => i.category === category) : shown.findIndex((i) => i.id === place);
+    const wanted = category ? shown.findIndex((i) => groupOf(i) === category) : shown.findIndex((i) => i.id === place);
     return wanted >= 0 ? wanted : railStart(shown.length);
   }, [shown, category, place]);
   const ready = useAllReady(firstPictures(shown, hangs, start), PATIENCE);
@@ -134,6 +135,14 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
     const timer = setTimeout(onArrived, 2200);
     return () => clearTimeout(timer);
   }, [hung, onArrived]);
+
+  // On a phone the chosen group can be further along the row than the screen is wide.
+  const groups = useRef<HTMLDivElement>(null);
+  const loaded = items !== undefined;
+  useEffect(() => {
+    const pill = groups.current?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (groups.current && pill) groups.current.scrollLeft = pill.offsetLeft - (groups.current.clientWidth - pill.offsetWidth) / 2;
+  }, [loaded, hangs, category]);
 
   if (!items) return <Loading error={error} />;
   if (items.length === 0) {
@@ -260,10 +269,10 @@ function Clothes({ arriving, onArrived }: { arriving: boolean; onArrived: () => 
         </div>
       )}
       {(!hangs || shown.length === 0) && (
-        <div className="mb-4"><Pills>
+        <div className="mb-4"><Pills ref={groups}>
           {!hangs && <Pill selected={category === null} onClick={() => rearrange(() => setCategory(null))}>{t("All")}</Pill>}
-          {!hangs && CATEGORIES.filter((c) => items.some((i) => i.category === c)).map((c) => (
-            <Pill key={c} selected={category === c} onClick={() => rearrange(() => setCategory(category === c ? null : c))}>{CATEGORY_LABELS[c]}</Pill>
+          {!hangs && GROUPS.filter((c) => items.some((i) => groupOf(i) === c)).map((c) => (
+            <Pill key={c} selected={category === c} onClick={() => rearrange(() => setCategory(category === c ? null : c))}>{GROUP_LABELS[c]}</Pill>
           ))}
           {special}
         </Pills></div>

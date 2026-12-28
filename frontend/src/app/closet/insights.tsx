@@ -11,12 +11,13 @@ import { SpreadsheetButton } from "@/components/spreadsheet-button";
 import { useToast } from "@/components/toast";
 import { Button, buttonClass, Loading } from "@/components/ui";
 import { api } from "@/lib/api";
+import { GROUP_LABELS, groupOf, GROUPS, type Group } from "@/lib/clothes";
 import { unwornForAYear } from "@/lib/condition";
 import { lastWorn, plainColor, sentenceCase, swatch, titleCase, when } from "@/lib/format";
 import { locale, plural, t } from "@/lib/i18n";
-import { CATEGORY_LABELS, currencyCode, money } from "@/lib/looks";
+import { currencyCode, money } from "@/lib/looks";
 import { keep, putItem, useStore } from "@/lib/store";
-import { CATEGORIES, type Buying, type Category, type Item } from "@/lib/types";
+import type { Buying, Item } from "@/lib/types";
 import { hasAiEstimate, middle, range, total, valueOf } from "@/lib/value";
 import { colorWord, garment } from "@/lib/words";
 
@@ -47,8 +48,8 @@ export function Insights({ onShow }: { onShow: () => void }) {
 
   const overAYear = items.filter(unwornForAYear).length;
 
-  const show = (category: Category) => {
-    keep("closet.category", category);
+  const show = (group: Group) => {
+    keep("closet.category", group);
     onShow();
   };
 
@@ -198,16 +199,16 @@ function Colors({ items }: { items: Item[] }) {
   );
 }
 
-function Kinds({ items, onShow }: { items: Item[]; onShow: (category: Category) => void }) {
-  const counts = CATEGORIES.map((category) => ({ category, count: items.filter((item) => item.category === category).length }));
+function Kinds({ items, onShow }: { items: Item[]; onShow: (group: Group) => void }) {
+  const counts = GROUPS.map((group) => ({ group, count: items.filter((item) => groupOf(item) === group).length }));
   const longest = Math.max(...counts.map(({ count }) => count));
   return (
     <Section title={t("What you own")}>
       <ul className="-my-1">
-        {counts.map(({ category, count }) => (
-          <li key={category}>
-            <button type="button" disabled={count === 0} onClick={() => onShow(category)} className="grid min-h-11 w-full grid-cols-[6.5rem_1fr] items-center gap-3 rounded-xl text-left transition hover:text-accent disabled:cursor-default">
-              <span className="font-medium">{CATEGORY_LABELS[category]}</span>
+        {counts.map(({ group, count }) => (
+          <li key={group}>
+            <button type="button" disabled={count === 0} onClick={() => onShow(group)} className="grid min-h-11 w-full grid-cols-[6.5rem_1fr] items-center gap-3 rounded-xl text-left transition hover:text-accent disabled:cursor-default">
+              <span className="leading-tight font-medium">{GROUP_LABELS[group]}</span>
               <span className="flex items-center gap-2.5">
                 <span className="h-3 rounded-r-[4px] bg-accent" style={{ width: `${(count / longest) * 82}%` }} aria-hidden />
                 <span className="text-sm text-muted tabular-nums">{count}</span>

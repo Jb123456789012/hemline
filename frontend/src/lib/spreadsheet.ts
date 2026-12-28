@@ -1,9 +1,10 @@
+import { GROUP_LABELS, groupOf, GROUPS } from "./clothes";
 import { fullName } from "@/components/garment";
 import { CONDITIONS, flawText, LEAVING, openFlaws } from "./condition";
 import { dayKey, heading, listed, sentenceCase } from "./format";
 import { t } from "./i18n";
-import { CATEGORY_LABELS, currencyCode } from "./looks";
-import { CATEGORIES, SEASONS, WARMTH, type Item } from "./types";
+import { currencyCode } from "./looks";
+import { SEASONS, WARMTH, type Item } from "./types";
 import { valueOf } from "./value";
 import { colorWord, garment, word } from "./words";
 
@@ -29,7 +30,7 @@ function columns(): Column[] {
   };
   return [
     { title: t("Item"), width: 32, of: fullName },
-    { title: t("Category"), width: 13, of: (item) => CATEGORY_LABELS[item.category] },
+    { title: t("Category"), width: 22, of: (item) => GROUP_LABELS[groupOf(item)] },
     { title: t("Type"), width: 20, of: (item) => sentenceCase(garment(item.subCategory)) },
     { title: t("Color"), width: 13, of: (item) => sentenceCase(colorWord(item.primaryColor)) },
     { title: t("Other colors"), width: 18, of: (item) => sentenceCase(listed(item.secondaryColors.map(colorWord))) },
@@ -94,7 +95,7 @@ function parts(items: Item[]): Record<string, string> {
     return `<c r="${at}" s="${style}" t="s"><v>${texts.get(value)}</v></c>`;
   };
   const row = (n: number, cells: string[]) => `<row r="${n}">${cells.join("")}</row>`;
-  const sorted = CATEGORIES.flatMap((category) => items.filter((item) => item.category === category).sort((a, b) => a.subCategory.localeCompare(b.subCategory)));
+  const sorted = GROUPS.flatMap((group) => items.filter((item) => groupOf(item) === group).sort((a, b) => a.subCategory.localeCompare(b.subCategory)));
   const rows = [
     row(1, shown.map(({ title }, n) => cell(title, `${letter(n)}1`, HEADER))),
     ...sorted.map((item, i) => row(i + 2, shown.map(({ of, format = "text" }, n) => cell(of(item), `${letter(n)}${i + 2}`, STYLE[format])))),
